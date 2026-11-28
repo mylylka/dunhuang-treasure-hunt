@@ -25,6 +25,7 @@ const entrySchema = z.object({
   token: z.string().regex(/^[a-f0-9]{32}$/),
   levelId: z.literal(FIRST_GALLERY_EASEL_LEVEL),
   artworkVersion: z.string().min(1),
+  inactive: z.literal(true).optional(),
   sourceArtworkId: z.string().min(1).optional(),
   draft: z.object({
     colors: z.record(z.string().regex(/^[1-9]\d*$/), z.string().regex(/^#[0-9a-fA-F]{6}$/)),
@@ -51,36 +52,45 @@ function isEaselReturnPoint(checkpoint: WorldCheckpoint): boolean {
 export function startGalleryColoring(checkpoint: WorldCheckpoint, artworkVersion: string, storage?: StorageLike, sourceArtworkId?: string):
   { ok: true; entry: FirstGalleryColoringEntry } | { ok: false; message: string } {
   try {
+    const target = storage ?? window.sessionStorage;
+    const previous = loadGalleryColoringEntry(target);
+    const draft = previous?.inactive && previous.artworkVersion === artworkVersion &&
+      previous.sourceArtworkId === sourceArtworkId ? previous.draft : undefined;
     const entry = entrySchema.parse({
-      version: 1, token: newGallerySubmissionId(), levelId: FIRST_GALLERY_EASEL_LEVEL, artworkVersion, checkpoint, sourceArtworkId,
+      version: 1, token: newGallerySubmissionId(), levelId: FIRST_GALLERY_EASEL_LEVEL, artworkVersion, checkpoint, sourceArtworkId, draft,
     });
     if (!isEaselReturnPoint(entry.checkpoint)) {
       return { ok: false, message: '请走到院内画架前，再打开填色。' };
     }
-    (storage ?? window.sessionStorage).setItem(FIRST_GALLERY_ENTRY_KEY, JSON.stringify(entry));
+    target.setItem(FIRST_GALLERY_ENTRY_KEY, JSON.stringify(entry));
     return { ok: true, entry };
   } catch {
     return { ok: false, message: '暂时无法记录画架入口，请重试。' };
   }
 }
 
-/** The claim comes from the current history entry, never from a URL parameter. */
-export function readGalleryColoringEntry(claim: unknown, storage?: StorageLike): FirstGalleryColoringEntry | null {
-  if (typeof claim !== 'string' || !/^[a-f0-9]{32}$/.test(claim)) return null;
+function loadGalleryColoringEntry(storage?: StorageLike): FirstGalleryColoringEntry | null {
   try {
     const raw = (storage ?? window.sessionStorage).getItem(FIRST_GALLERY_ENTRY_KEY);
-    if (!raw) return null;
-    const entry = entrySchema.parse(JSON.parse(raw));
-    return entry.token === claim && isEaselReturnPoint(entry.checkpoint) ? entry : null;
+    return raw ? entrySchema.parse(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-export function clearGalleryColoringEntry(token: string, storage?: StorageLike): void {
+/** The claim comes from the current history entry, never from a URL parameter. */
+export function readGalleryColoringEntry(claim: unknown, storage?: StorageLike): FirstGalleryColoringEntry | null {
+  if (typeof claim !== 'string' || !/^[a-f0-9]{32}$/.test(claim)) return null;
+  const entry = loadGalleryColoringEntry(storage);
+  return entry?.token === claim && !entry.inactive && isEaselReturnPoint(entry.checkpoint) ? entry : null;
+}
+
+export function clearGalleryColoringEntry(token: string, storage?: StorageLike, keepDraft = false): void {
   try {
     const target = storage ?? window.sessionStorage;
-    if (readGalleryColoringEntry(token, target)) target.setItem(FIRST_GALLERY_ENTRY_KEY, '');
+    const entry = readGalleryColoringEntry(token, target);
+    // Reopening from the easel can restore this draft with a new claim.
+    if (entry) target.setItem(FIRST_GALLERY_ENTRY_KEY, keepDraft && entry.draft ? JSON.stringify({ ...entry, inactive: true }) : '');
   } catch { /* The consumed history entry is separately removed by the caller. */ }
 }
 

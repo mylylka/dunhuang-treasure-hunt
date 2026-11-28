@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
 import type { ColoringLevel } from '../../src/types';
@@ -165,37 +165,56 @@ test('普通填色保存后原画架提示、作品和操作同屏，新收藏�
   expect(Object.values(data.artworks)).toContainEqual(expect.objectContaining({ materials: { 36: 'sparkle-silver-v001' } }));
 });
 
-test('现场画架正常完成后自动回到同一站位并挂画', async ({ page, isMobile }) => {
+test('画架任务完成前只能给线稿设色，回到原位后才可欣赏和上架旧作', async ({ page, isMobile }) => {
   test.setTimeout(120000);
   await selectClassicTraveler(page);
+  const submittedAt = '2020-01-01T00:00:00.000Z';
+  const oldColors = { 36: '#a9a9a9' };
+  const oldMaterials = { 36: 'sparkle-silver-v001' };
+  const oldArtworkId = `legacy:${rawLevel.id}:${rawLevel.artworkVersion}:${submittedAt}`;
+  const ordinaryArtworks = JSON.stringify({ version: 2, artworks: { [rawLevel.id]: { [rawLevel.artworkVersion]: {
+    colors: oldColors, materials: oldMaterials, submittedAt, updatedAt: submittedAt,
+  } } } });
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: oldArtworksKey, value: ordinaryArtworks });
   await page.goto(`${galleryPath}?view=easel`);
   await confirmClassicTraveler(page);
   const interact = page.getByTestId('gallery-interact');
   const world = page.getByTestId('world-host');
+  const activate = (control: Locator) => isMobile ? control.tap() : control.click();
+  const readGallery = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), galleryKey);
+  const readOrdinaryArtworks = () => page.evaluate(key => localStorage.getItem(key), oldArtworksKey);
   await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 45000 });
   await acceptEaselInvitation(page);
+  expect(await readGallery()).toMatchObject({
+    coloringCompleted: false, displayedArtworkId: null, artworks: {
+      [oldArtworkId]: { colors: oldColors, materials: oldMaterials },
+    },
+  });
   const worldCanvas = await world.locator('canvas').elementHandle();
   const source = await page.evaluate(() => {
     const terrain = Reflect.get(window, '__terrain');
     return terrain.inspect().checkpoint;
   });
-  if (isMobile) await interact.tap();
-  else await interact.click();
-  const open = page.getByRole('button', { name: '开始设色', exact: true });
-  if (isMobile) await open.tap();
-  else await open.click();
+  await activate(interact);
+  const easel = page.getByRole('dialog', { name: '画架设色' });
+  const open = easel.getByRole('button', { name: '开始设色', exact: true });
+  await expect(open).toBeVisible();
+  await expect(easel.getByRole('button', { name: /作品库|欣赏|挂到画架上|再配一版/ })).toHaveCount(0);
+  await activate(open);
   await expect(page).toHaveURL(/#\/play\/coloring-feitian-lotus$/);
   await expect(world).toBeHidden();
   expect(await worldCanvas!.evaluate(canvas => canvas.isConnected)).toBe(true);
   await expect(page.getByRole('button', { name: '1×', exact: true })).toBeEnabled({ timeout: 45000 });
+  const finish = page.getByRole('button', { name: '完成作品', exact: true });
+  await expect(finish).toBeDisabled();
   const host = page.getByTestId('phaser-player');
   const layout = JSON.parse((await host.getAttribute('data-layout'))!);
   const point = rawLevel.regions.find(item => item.id === 36)!.point;
   const position = { x: layout.image.x + point.x * layout.image.width, y: layout.image.y + point.y * layout.image.height };
   if (isMobile) await host.locator('canvas').tap({ position });
   else await host.locator('canvas').click({ position });
-  const finish = page.getByRole('button', { name: '完成作品', exact: true });
   await expect(finish).toBeEnabled();
+  expect(await readOrdinaryArtworks()).toBe(ordinaryArtworks);
   const savingFeedback = await finish.evaluateHandle(button => {
     const observed = { disabled: false, observer: new MutationObserver(() => {
       if (button.textContent?.includes('正在保存')) observed.disabled = (button as HTMLButtonElement).disabled;
@@ -203,8 +222,7 @@ test('现场画架正常完成后自动回到同一站位并挂画', async ({ pa
     observed.observer.observe(button, { subtree: true, childList: true, characterData: true, attributes: true });
     return observed;
   });
-  if (isMobile) await finish.tap();
-  else await finish.click();
+  await activate(finish);
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.locator('.traveler-selection')).toHaveCount(0);
   await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 45000 });
@@ -219,9 +237,33 @@ test('现场画架正常完成后自动回到同一站位并挂画', async ({ pa
   }), galleryKey);
   expect(result.checkpoint).toEqual(source);
   expect(result.progress.coloringCompleted).toBe(true);
-  expect(Object.keys(result.progress.artworks)).toEqual([result.progress.displayedArtworkId]);
+  expect(result.progress.muralParts).toEqual([]);
+  expect(result.progress.caissonCompleted).toBe(false);
+  expect(result.progress.displayedArtworkId).not.toBe(oldArtworkId);
+  expect(Object.keys(result.progress.artworks)).toEqual([oldArtworkId, result.progress.displayedArtworkId]);
   expect(Object.keys(result.progress.artworks[result.progress.displayedArtworkId].colors)).toEqual(['36']);
   expect(result.claim).toBeUndefined();
+
+  const subtitle = page.locator('.gallery-subtitle');
+  await expect(subtitle).toContainText('真的挂上去了', { timeout: 15000 });
+  await activate(subtitle);
+  await expect(subtitle).toContainText('敦煌纹样的色彩丰富而鲜明', { timeout: 15000 });
+  await activate(subtitle);
+  await expect(interact).toHaveText('欣赏或更换画作', { timeout: 15000 });
+  await activate(interact);
+  await expect(easel.getByRole('button', { name: '欣赏当前作品' })).toBeVisible();
+  await activate(easel.getByRole('button', { name: '从作品库更换画作' }));
+  const library = page.getByRole('dialog', { name: '我的填色作品库' });
+  const thumbnails = library.locator('.gallery-artwork');
+  await expect(thumbnails).toHaveCount(2);
+  await activate(thumbnails.last());
+  const preview = page.getByRole('dialog', { name: '欣赏画作' });
+  await expect(preview.getByTestId('coloring-result-canvas')).toBeVisible();
+  const beforeHanging = await readGallery();
+  await activate(preview.getByRole('button', { name: '挂到画架上' }));
+  await expect(preview).toBeHidden();
+  expect(await readGallery()).toEqual({ ...beforeHanging, displayedArtworkId: oldArtworkId });
+  expect(await readOrdinaryArtworks()).toBe(ordinaryArtworks);
 });
 
 test('3D 素材加载失败仍可重试，未通关时小游戏保持锁定', async ({ page }) => {

@@ -43,8 +43,14 @@ describe('第一馆进度、画架和作品库', () => {
     expect(canOpenFirstGalleryRoute(state, { page: 'play', id: level.id }, catalog, entry, false)).toBe(true);
     expect(canOpenFirstGalleryRoute(state, { page: 'play', id: 'coloring-rabbit' }, catalog, entry, true)).toBe(false);
     expect(canOpenFirstGalleryRoute(state, { page: 'result', id: level.id }, catalog, entry, true)).toBe(false);
-    clearGalleryColoringEntry(entry.token, session);
+    expect(saveGalleryColoringDraft(entry.token, red, {}, session)?.draft?.colors).toEqual(red);
+    clearGalleryColoringEntry(entry.token, session, true);
     expect(readGalleryColoringEntry(entry.token, session)).toBeNull();
+    const reopened = begin(session);
+    expect(reopened.token).not.toBe(entry.token);
+    expect(reopened.draft?.colors).toEqual(red);
+    clearGalleryColoringEntry(reopened.token, session);
+    expect(begin(session).draft).toBeUndefined();
   });
 
   it('提交失败不会提前挂画或发印记，重试同编号只创建一幅，并保存材质', () => {
@@ -89,8 +95,20 @@ describe('第一馆进度、画架和作品库', () => {
   it('从旧收藏再配一版，刷新恢复本次草稿，提交另存而不覆盖旧作', () => {
     const store = memory(), session = memory();
     expect(submitGalleryArtwork({ level, requestId, colors: red, materials: {} }, store).ok).toBe(true);
+    const play = { page: 'play', id: level.id } as const;
+    const premature = startGalleryColoring(checkpoint, level.artworkVersion, session, requestId);
+    if (!premature.ok) throw Error(premature.message);
+    expect(canOpenFirstGalleryRoute(loadFirstGallery(store).data, play, catalog, premature.entry, false)).toBe(false);
+    expect(submitGalleryArtwork({
+      level, requestId: premature.entry.token, easelClaim: premature.entry.token, colors: blue, materials: {},
+    }, store, session).ok).toBe(false);
+    expect(loadFirstGallery(store).data).toMatchObject({ coloringCompleted: false, displayedArtworkId: null });
+
+    const first = begin(session);
+    expect(submitGalleryArtwork({ level, requestId: first.token, easelClaim: first.token, colors: blue, materials: {} }, store, session).ok).toBe(true);
     const started = startGalleryColoring(checkpoint, level.artworkVersion, session, requestId);
     if (!started.ok) throw Error(started.message);
+    expect(canOpenFirstGalleryRoute(loadFirstGallery(store).data, play, catalog, started.entry, false)).toBe(true);
     const { token } = started.entry;
     expect(saveGalleryColoringDraft(token, blue, { 1: 'sparkle-silver-v001' }, session)?.draft?.colors).toEqual(blue);
     const resumed = readGalleryColoringEntry(token, session);

@@ -94,7 +94,7 @@ export function canOpenFirstGalleryRoute(state: FirstGalleryState, route: Route,
   catalog: Pick<ContentCatalog, 'levels'>, easel: FirstGalleryColoringEntry | null, compatibility: boolean): boolean {
   if (route.page === 'home') return true;
   if (easel) {
-    return route.page === 'play' && route.id === FIRST_GALLERY_EASEL_LEVEL &&
+    return (!easel.sourceArtworkId || state.coloringCompleted) && route.page === 'play' && route.id === FIRST_GALLERY_EASEL_LEVEL &&
       catalog.levels.some(level => level.id === route.id && level.gameType === 'coloring' && level.artworkVersion === easel.artworkVersion);
   }
   if (route.page === 'help' || route.page === 'settings' || route.page === 'missing') return true;
@@ -208,13 +208,12 @@ interface ArtworkSubmission {
 export function submitGalleryArtwork(submission: ArtworkSubmission, storage?: StorageLike, session?: StorageLike): FirstGallerySave {
   const { requestId, level, colors, materials, submittedAt = new Date().toISOString(), easelClaim } = submission;
   if (!/^[a-f0-9]{32}$/.test(requestId)) return { ok: false, message: '作品提交编号无效，请重新打开关卡。' };
-  if (easelClaim !== undefined) {
-    const entry = readGalleryColoringEntry(easelClaim, session);
-    if (!entry || entry.token !== requestId || level.id !== FIRST_GALLERY_EASEL_LEVEL || entry.artworkVersion !== level.artworkVersion) {
-      return { ok: false, message: '画架入口已失效。请返回庭院，再从画架打开填色。' };
-    }
+  const entry = easelClaim === undefined ? null : readGalleryColoringEntry(easelClaim, session);
+  if (easelClaim !== undefined && (!entry || entry.token !== requestId || level.id !== FIRST_GALLERY_EASEL_LEVEL || entry.artworkVersion !== level.artworkVersion)) {
+    return { ok: false, message: '画架入口已失效。请返回庭院，再从画架打开填色。' };
   }
   return updateFirstGallery(previous => {
+    if (entry?.sourceArtworkId && !previous.coloringCompleted) throw new Error('Easel task is not completed');
     const existing = previous.artworks[requestId];
     if (existing) {
       if (existing.levelId !== level.id || existing.artworkVersion !== level.artworkVersion) throw new Error('Artwork request collision');
