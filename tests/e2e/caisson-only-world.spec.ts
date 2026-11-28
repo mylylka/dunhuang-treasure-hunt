@@ -317,14 +317,27 @@ test('精简两项旧档尚未看过仪式时须完成画架才解锁', async ({
   await expect(header.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
 });
 
-test('已有 2D 作品导入精简作品库但不算完成画架', async ({ page }) => {
+test('已有 2D 作品可从精简作品库上架，第一馆仍需完成现场设色', async ({ page, isMobile }) => {
   test.setTimeout(90_000);
   const artworkKey = 'dunhuang:artworks:v2';
+  const worldKey = 'dunhuang:first-gallery-caisson-world:v1';
+  const work = JSON.parse(readFileSync('src/content/levels/coloring-lotus-rosette.json', 'utf8')) as ColoringLevel;
   const timestamp = '2026-11-03T00:00:00.000Z';
-  const prior = JSON.stringify({ version: 2, artworks: { [coloringLevel.id]: { [coloringLevel.artworkVersion]: {
-    colors: { '36': '#a85030' }, materials: {}, updatedAt: timestamp, submittedAt: timestamp,
+  const colors = { [work.regions[0].id]: '#4c775e' };
+  const prior = JSON.stringify({ version: 2, artworks: { [work.id]: { [work.artworkVersion]: {
+    colors, materials: {}, updatedAt: timestamp, submittedAt: timestamp,
   } } } });
-  await page.addInitScript(({ artworkKey, prior }) => localStorage.setItem(artworkKey, prior), { artworkKey, prior });
+  if (isMobile) await page.setViewportSize({ width: 667, height: 320 });
+  const position = toTerrainPoint('courtyard', { x: -6.5, z: -3.9 });
+  const yaw = TERRAIN_REGIONS.courtyard.yaw;
+  await page.addInitScript(({ artworkKey, prior, galleryKey, record, worldKey, position, yaw }) => {
+    if (!localStorage.getItem(artworkKey)) localStorage.setItem(artworkKey, prior);
+    if (!localStorage.getItem(galleryKey)) localStorage.setItem(galleryKey, JSON.stringify(record));
+    if (!sessionStorage.getItem(worldKey)) sessionStorage.setItem(worldKey, JSON.stringify({
+      version: 1, position, heading: yaw, cameraYaw: yaw, visitedEvents: [],
+    }));
+  }, { artworkKey, prior, galleryKey: compactSaveKey, worldKey, position, yaw,
+    record: { ...emptyFirstGallery, muralParts: restoredMuralParts, caissonCompleted: true, introductionsSeen: ['easel'] } });
   await page.goto('/');
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
@@ -340,9 +353,36 @@ test('已有 2D 作品导入精简作品库但不算完成画架', async ({ page
   expect(data.original).toBe(prior);
   expect(data.full).toBeNull();
   expect(data.compact).toMatchObject({ coloringCompleted: false, displayedArtworkId: null, ceremonySeen: false });
-  expect(Object.values(data.compact.artworks)).toContainEqual(expect.objectContaining({
-    levelId: coloringLevel.id, artworkVersion: coloringLevel.artworkVersion, colors: { '36': '#a85030' }, submittedAt: timestamp,
-  }));
+  const artworkId = Object.keys(data.compact.artworks)[0];
+  expect(data.compact.artworks[artworkId]).toMatchObject({
+    levelId: work.id, artworkVersion: work.artworkVersion, colors, submittedAt: timestamp,
+  });
+
+  const interact = page.getByTestId('gallery-interact');
+  await interact.click();
+  await page.getByRole('button', { name: '从作品库更换画作' }).click();
+  await page.getByRole('dialog', { name: '我的填色作品库' }).getByRole('button', { name: /莲瓣团花/ }).click();
+  const preview = page.getByRole('dialog', { name: '欣赏画作' });
+  const mount = preview.getByRole('button', { name: '挂到画架上' });
+  const exportPng = preview.getByRole('button', { name: '导出PNG' });
+  await expect(exportPng).toBeEnabled();
+  await expect(exportPng).toBeInViewport({ ratio: 1 });
+  await expect(mount).toBeInViewport({ ratio: 1 });
+  await mount.click();
+  await expect(page.getByText('这幅画挂好了。', { exact: true })).toBeVisible();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), compactSaveKey)).toMatchObject({
+    displayedArtworkId: artworkId, coloringCompleted: false, firstSuccessSeen: false, ceremonySeen: false,
+  });
+  await expect(page.getByTestId('gallery-portal-notice')).toHaveCount(0);
+  await expect(roamingGameWorldLink(page)).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await expect(interact).toHaveText('欣赏或更换画作', { timeout: 30_000 });
+  await interact.click();
+  await expect(page.getByRole('button', { name: '开始设色' })).toBeVisible();
+  await page.getByRole('button', { name: '欣赏当前作品' }).click();
+  await expect(preview.getByRole('img', { name: '莲瓣团花，你的填色作品' })).toBeVisible();
 });
 
 test('精简版完成前两项后使用完整画架，挂画讲解结束再解锁画卷', async ({ page, isMobile, browserName }) => {

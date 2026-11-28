@@ -111,6 +111,13 @@ describe('第一馆进度、画架和作品库', () => {
       expect(state).toMatchObject({ muralParts: compactGallery.muralParts, caissonCompleted: true,
         coloringCompleted: false, ceremonySeen: false, displayedArtworkId: null });
       expect(isFirstGalleryCeremonyReady(state, true)).toBe(false);
+      const [savedArtwork] = Object.values(state.artworks);
+      expect(selectGalleryArtwork(savedArtwork.artworkId, store).ok).toBe(true);
+      const afterSelection = loadFirstGallery(store).data;
+      expect(getGalleryEaselArtwork(afterSelection, true)).toEqual(savedArtwork);
+      expect(afterSelection).toMatchObject({ coloringCompleted: false, firstSuccessSeen: false, ceremonySeen: false });
+      expect(isFirstGalleryCeremonyReady(afterSelection, true)).toBe(false);
+      expect(store.getItem(FIRST_GALLERY_STORAGE_KEY)).toBe(fullGallery);
     } finally {
       vi.unstubAllGlobals();
     }

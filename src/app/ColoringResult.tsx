@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getAssetUrl } from '../content';
 import { renderColoringArtwork } from '../games/coloring/render';
 import type { ColoringLevel, ContentCatalog, RegionColors, RegionMaterials } from '../types';
 import '../styles/coloring-result.css';
 
-export function ColoringResult({ level, catalog, colors, materials }: { level: ColoringLevel; catalog: ContentCatalog; colors: RegionColors; materials?: RegionMaterials }) {
+export function ColoringResult({ level, catalog, colors, materials, actions }: {
+  level: ColoringLevel; catalog: ContentCatalog; colors: RegionColors; materials?: RegionMaterials; actions?: ReactNode;
+}) {
   const slot = useRef<HTMLDivElement>(null);
   const artwork = useRef<HTMLCanvasElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +37,11 @@ export function ColoringResult({ level, catalog, colors, materials }: { level: C
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     }, 'image/png');
   }
+  const exportButton = <button type="button" className="button button-secondary button-small" disabled={!ready} onClick={exportPng}><span className="button-label">导出PNG</span></button>;
   return <div className="coloring-result-art">
     <div className="coloring-artwork-slot" ref={slot} data-testid="coloring-result-artwork" />
     {!ready && !error && <p role="status">正在展示你的作品…</p>}
     {error && <div className="notice notice-error" role="alert"><p>{error}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>重试预览</button></div>}
-    <button type="button" className="button button-secondary button-small" disabled={!ready} onClick={exportPng}><span className="button-label">导出PNG</span></button>
+    {actions ? <div className="coloring-result-art-actions">{actions}{exportButton}</div> : exportButton}
   </div>;
 }
