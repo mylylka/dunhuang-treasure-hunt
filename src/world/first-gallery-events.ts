@@ -6,6 +6,7 @@ import type { WorldPoint } from './types';
 
 export interface FirstGallerySnapshot {
   nearby: GalleryInteraction | null;
+  easelInvitation: boolean;
   easelReady: boolean;
   line: GalleryLine | null;
   cue: GalleryLine | null;
@@ -43,15 +44,19 @@ export function galleryBlockedRegion(point: WorldPoint, unlocked: boolean, cliff
 /** One short cue at a time. No timers survive leaving or a new input. */
 export function createFirstGalleryEvents(initialSeen: readonly GalleryInteraction[] = []) {
   const seen = new Set<GalleryInteraction>(initialSeen);
-  let nearby: GalleryInteraction | null = null, queue: readonly GalleryLine[] = [], index = 0, time = 0, still = 0, cueId = 0;
+  let nearby: GalleryInteraction | null = null, queue: readonly GalleryLine[] = [], index = 0, time = 0, cueId = 0;
   let introduction: GalleryInteraction | null = null, finishedIntroduction: GalleryInteraction | null = null;
   let gate: string | null = null, gateTime = 0;
   let easelCompleted = false;
+  let easelInvitationDismissed = false;
+  let introductionsAllowed = false;
   let retainWhileMoving = false;
   let pauseRemaining = 0;
   const current = () => queue[index] ?? null;
-  function cancel() { introduction = null; queue = []; index = 0; time = 0; still = 0; pauseRemaining = 0; retainWhileMoving = false; cueId++; }
+  function cancel() { introduction = null; queue = []; index = 0; time = 0; pauseRemaining = 0; retainWhileMoving = false; cueId++; }
   function say(lines: readonly GalleryLine[], retain = false) { introduction = null; queue = lines; index = 0; time = 0; pauseRemaining = 0; cueId++; retainWhileMoving = retain; }
+  const easelInvitation = () => introductionsAllowed && nearby === 'easel' && !easelInvitationDismissed &&
+    !current() && !easelCompleted && !seen.has('easel');
   function nextCue() {
     index++; time = 0; cueId++;
     if (!current()) {
@@ -74,6 +79,14 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
   }
   return {
     cancel, say, advanceCue,
+    respondToEaselInvitation(response: 'look' | 'explore') {
+      if (!easelInvitation()) return false;
+      if (response === 'look') {
+        say(GALLERY_INTRO.easel);
+        introduction = 'easel';
+      } else easelInvitationDismissed = true;
+      return true;
+    },
     cancelOnMotion() { if (!retainWhileMoving) cancel(); },
     consumeIntroduction() { const id = finishedIntroduction; finishedIntroduction = null; return id; },
     block(region: 'music' | 'stories' | 'third-locked' | 'loading' | 'failed') {
@@ -88,16 +101,13 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
     },
     update(point: WorldPoint, moving: boolean, dt: number, completed: { mural: boolean; caisson: boolean; easel: boolean; unlocked: boolean }, allowIntroduction = true, audioManaged = false, elapsedSeconds = dt) {
       easelCompleted = completed.easel;
+      introductionsAllowed = allowIntroduction;
       const next = galleryNearby(point, nearby);
-      if (next !== nearby) { cancel(); nearby = next; }
+      if (next !== nearby) { cancel(); nearby = next; easelInvitationDismissed = false; }
       gateTime -= dt; if (gateTime <= 0) gate = null;
-      if (moving) {
-        still = 0;
-        if (!retainWhileMoving) { if (current()) cancel(); return; }
-      } else still += dt;
-      if (allowIntroduction && !current() && nearby === 'easel' && still > .7 && !easelCompleted && !seen.has('easel')) {
-        say(GALLERY_INTRO.easel);
-        introduction = 'easel';
+      if (moving && !retainWhileMoving) {
+        if (current()) cancel();
+        return;
       }
       if (current()) {
         if (pauseRemaining > 0) {
@@ -113,7 +123,7 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
     snapshot(): FirstGallerySnapshot {
       const cue = current();
       const betweenLines = pauseRemaining > 0;
-      return { nearby, easelReady: easelCompleted || seen.has('easel'),
+      return { nearby, easelInvitation: easelInvitation(), easelReady: easelCompleted || seen.has('easel'),
         line: !betweenLines && (cue?.narration || time >= .55) ? cue : null, cue, cueId, gate, betweenLines };
     },
   };

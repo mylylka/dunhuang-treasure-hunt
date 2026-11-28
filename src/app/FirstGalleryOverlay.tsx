@@ -231,6 +231,14 @@ export function FirstGalleryOverlay(props: Props) {
       (nearby !== 'easel' || easelReady) &&
       (nearby !== 'caisson' || (!caissonAssist && !caissonReady)) &&
       <button className="gallery-interact gallery-text-cue" data-testid="gallery-interact" onClick={() => props.onInteract(nearby)}>{nearby === 'caisson' ? '抬头看看' : nearby === 'easel' && easelArtwork ? '欣赏或更换画作' : nearby === 'mural' ? '重看壁画' : nearby === 'scroll' && unlocked ? '进入游戏世界' : GALLERY_LABELS[nearby]}</button>}
+    {!muralVisible && !portalPlaying && !occupied && ready && !blocked && snapshot.gallery?.easelInvitation &&
+      <section className="gallery-mural-hud gallery-mural-invite" data-testid="gallery-easel-invite" aria-label="画架设色邀请">
+        <p className="gallery-text-cue">要看看这个画架吗？</p>
+        <div className="gallery-mural-actions">
+          <button type="button" className="gallery-primary" onClick={() => runtime?.respondToGalleryEasel?.('look')}>看看画架</button>
+          <button type="button" onClick={() => runtime?.respondToGalleryEasel?.('explore')}>自由探索</button>
+        </div>
+      </section>}
     {!blocked && !occupied && muralPreparation && <p className="gallery-gate gallery-text-cue" role="status">{muralPreparation === 'loading' ? '壁画正在准备…' : '壁画暂时未能载入，可以继续探索。'}</p>}
     {portal === 'question' && !blocked && <aside className="gallery-mural-hud gallery-portal-question" data-testid="gallery-portal-question"><p className="gallery-skippable gallery-text-cue" role="status" onClick={skipCue}>发生了什么？</p></aside>}
     {portalWalking && !blocked && <aside className="gallery-mural-hud" data-testid="gallery-portal-guide">

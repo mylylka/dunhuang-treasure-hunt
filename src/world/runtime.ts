@@ -1648,6 +1648,16 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       return true;
     },
     setGalleryArtwork(artwork) { galleryArtwork = artwork; galleryDisplay?.setArtwork(artwork); schedule(); },
+    respondToGalleryEasel(response) {
+      if (!canControlCamera() || !inFirstGallery() || !gallery?.respondToEaselInvitation(response)) return;
+      if (response === 'look') {
+        input.clear();
+        moving = false;
+        syncGalleryNarration();
+      }
+      canvas.focus({ preventScroll: true });
+      schedule(); emit();
+    },
     requestGalleryMural() {
       if (!canControlCamera() || !galleryState || galleryMuralPreparation) return;
       mural?.request(checkpoint.position, galleryState.muralParts);

@@ -62,6 +62,7 @@ export interface WorldRuntime {
   /** Original image UV corners TL, TR, BR, BL in viewport CSS pixels. */
   galleryCaissonQuad?(): readonly { x: number; y: number }[] | null;
   setGalleryArtwork?(canvas: HTMLCanvasElement): void;
+  respondToGalleryEasel?(response: 'look' | 'explore'): void;
   requestGalleryMural?(): void;
   startGalleryMural?(): void;
   declineGalleryMural?(): void;

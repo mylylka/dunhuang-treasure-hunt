@@ -18,6 +18,17 @@ async function confirmClassicTraveler(page: Page) {
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
 }
 
+async function acceptEaselInvitation(page: Page) {
+  const invitation = page.getByTestId('gallery-easel-invite');
+  const subtitle = page.locator('.gallery-subtitle');
+  await expect(invitation.getByRole('button', { name: '自由探索' })).toBeVisible({ timeout: 45000 });
+  await expect(subtitle).toHaveCount(0);
+  await invitation.getByRole('button', { name: '看看画架' }).click();
+  await expect(subtitle).toContainText('怎么一点颜色都没有');
+  await expect(subtitle).toContainText('旁边还有颜料呢', { timeout: 15000 });
+  await expect(page.getByTestId('gallery-interact')).toBeVisible({ timeout: 15000 });
+}
+
 async function denySaveTo(page: Page, key: string) {
   await page.evaluate(key => {
     const original = Storage.prototype.setItem;
@@ -143,6 +154,7 @@ test('现场画架正常完成后自动回到同一站位并挂画', async ({ pa
   const interact = page.getByTestId('gallery-interact');
   const world = page.getByTestId('world-host');
   await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 45000 });
+  await acceptEaselInvitation(page);
   const worldCanvas = await world.locator('canvas').elementHandle();
   const source = await page.evaluate(() => {
     const terrain = Reflect.get(window, '__terrain');
@@ -216,6 +228,7 @@ test('画架限制相邻关，刷新、后退和保存失败都保护来源与�
   await selectClassicTraveler(page);
   await page.goto(`${galleryPath}?view=easel`);
   await confirmClassicTraveler(page);
+  await acceptEaselInvitation(page);
   const interact = page.getByTestId('gallery-interact');
   const enter = async () => {
     await expect(interact).toBeVisible({ timeout: 45000 });
