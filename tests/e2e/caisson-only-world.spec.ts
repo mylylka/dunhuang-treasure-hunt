@@ -25,6 +25,9 @@ const finishedEasel = {
   } },
 };
 
+const roamingGameWorldLink = (page: Page) => page.getByRole('navigation', { name: '世界导航' })
+  .getByRole('link', { name: '游戏世界', exact: true });
+
 function isUnavailableWorldAsset(url: string) {
   const path = new URL(url).pathname;
   return path.includes('/assets/world/') && /music-|mogao|flying-history|pattern-interactives/.test(path)
@@ -66,6 +69,8 @@ test('精简首页在原有活动范围内显示新版近景和远景', async ({
   await page.goto('/');
   await page.getByRole('button', { name: '开启敦煌之旅' }).click({ timeout: 30_000 });
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.getByRole('navigation', { name: '世界导航' })).toBeVisible();
+  await expect(roamingGameWorldLink(page)).toHaveCount(0);
   const scenery = await page.waitForFunction(() => {
     const state = Reflect.get(window, '__terrain')?.inspect();
     const oasis = state?.desertOasis;
@@ -237,6 +242,7 @@ test('精简版补齐壁画后从庆祝页打开观艺卷，再进入纹样小�
   await expect(folio.getByRole('heading', { name: '敦煌纹样观艺卷' })).toBeVisible();
   await folio.getByRole('button', { name: '合上观艺卷' }).click();
   await collection.getByRole('button', { name: '关闭图鉴' }).click();
+  await expect(roamingGameWorldLink(page)).toBeVisible();
   await page.getByTestId('world-task-toggle').click();
   const tasks = page.getByTestId('world-task-panel');
   await expect(tasks.getByRole('listitem').filter({ hasText: '借物补画' })).toHaveText(/借物补画\s*3 \/ 3/);
@@ -272,6 +278,7 @@ test('精简两项旧档已看过仪式时仍可使用画卷并保持原存档',
   await page.goto('/');
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(roamingGameWorldLink(page)).toBeVisible();
   await expect(page.getByTestId('gallery-interact')).toHaveText('进入游戏世界');
   await expect(page.getByTestId('gallery-portal-notice')).toHaveCount(0);
 
@@ -300,9 +307,14 @@ test('精简两项旧档尚未看过仪式时须完成画架才解锁', async ({
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   await expect(page.getByTestId('gallery-portal-question')).toHaveCount(0);
   await expect(page.getByTestId('gallery-portal-notice')).toHaveCount(0);
+  await expect(roamingGameWorldLink(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '进入游戏世界' })).toHaveCount(0);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), compactSaveKey))
     .toMatchObject({ caissonCompleted: true, coloringCompleted: false, ceremonySeen: false });
+  await page.getByRole('navigation', { name: '世界导航' }).getByRole('link', { name: '设置' }).click();
+  const header = page.getByRole('navigation', { name: '主导航' });
+  await expect(header).toBeVisible();
+  await expect(header.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
 });
 
 test('已有 2D 作品导入精简作品库但不算完成画架', async ({ page }) => {

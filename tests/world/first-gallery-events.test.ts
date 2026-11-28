@@ -7,20 +7,20 @@ import { isTerrainWalkable, TERRAIN_SPAWN, toTerrainPoint } from '../../src/worl
 const state = { mural: false, caisson: false, easel: false, unlocked: false };
 const courtyard = (x: number, z: number) => toTerrainPoint('courtyard', { x, z });
 describe('first gallery exploration cues and access', () => {
-  it('walking towards the easel does not consume the cue before stopping', () => {
-    const events = createFirstGalleryEvents(), position = GALLERY_TARGETS.easel;
+  it.each([false, true])('waits for the easel invitation and reoffers an interrupted introduction (compact: %s)', (compact) => {
+    const events = createFirstGalleryEvents([], compact), position = GALLERY_TARGETS.easel;
     for (let i = 0; i < 20; i++) { events.cancel(); events.update(position, true, .05, state); }
-    expect(events.snapshot()).toMatchObject({ nearby: 'easel', cue: null, easelReady: false });
+    expect(events.snapshot()).toMatchObject({ nearby: 'easel', cue: null, easelInvitation: true, easelReady: false });
     for (let i = 0; i < 30; i++) events.update(position, false, .05, state);
+    expect(events.snapshot()).toMatchObject({ cue: null, easelInvitation: true });
+    expect(events.respondToEaselInvitation('look')).toBe(true);
     expect(events.snapshot().line?.target).toBe('easel');
     for (let i = 0; i < 100; i++) events.update(position, false, .05, state);
     expect(events.snapshot().line?.target).toBe('pigments');
     events.update(toTerrainPoint('courtyard', { x: -20, z: 0 }), true, .05, state);
     expect(events.consumeIntroduction()).toBeNull();
     events.update(position, false, .05, state);
-    expect(events.snapshot()).toMatchObject({ line: null, easelReady: false });
-    events.update(position, false, .8, state, true, true);
-    expect(events.snapshot().line?.narration).toBe('easel-discover');
+    expect(events.snapshot()).toMatchObject({ line: null, easelInvitation: true, easelReady: false });
   });
   it('keeps the enlarged easel approach available during small overshoots inside the courtyard', () => {
     const events = createFirstGalleryEvents();
@@ -29,13 +29,21 @@ describe('first gallery exploration cues and access', () => {
     expect(isTerrainWalkable(overshoot, true)).toBe(true);
     expect(galleryNearby(overshoot)).toBeNull();
     events.update(approach, true, 1, state, true, true);
-    expect(events.snapshot()).toMatchObject({ nearby: 'easel', cue: null, easelReady: false });
+    expect(events.snapshot()).toMatchObject({ nearby: 'easel', cue: null, easelInvitation: true, easelReady: false });
     events.update(overshoot, false, .8, state, true, true);
-    expect(events.snapshot()).toMatchObject({ nearby: 'easel', line: { narration: 'easel-discover' } });
+    expect(events.snapshot()).toMatchObject({ nearby: 'easel', cue: null, easelInvitation: true });
+    expect(events.respondToEaselInvitation('explore')).toBe(true);
+    events.update(approach, false, .8, state, true, true);
+    expect(events.snapshot()).toMatchObject({ nearby: 'easel', cue: null, easelInvitation: false });
     events.update(outside, true, .05, state, true, true);
     expect(events.snapshot()).toMatchObject({ nearby: null, cue: null });
+    expect(events.respondToEaselInvitation('look')).toBe(false);
     events.update(overshoot, false, .8, state, true, true);
     expect(events.snapshot()).toMatchObject({ nearby: null, cue: null });
+    events.update(approach, false, .8, state, false, true);
+    expect(events.respondToEaselInvitation('look')).toBe(false);
+    events.update(approach, false, .8, state, true, true);
+    expect(events.snapshot()).toMatchObject({ cue: null, easelInvitation: true });
 
     expect(galleryNearby(TERRAIN_SPAWN)).toBeNull();
     expect(galleryNearby(courtyard(-3.3, 3.3), false, false, 'easel')).toBeNull();
@@ -94,7 +102,7 @@ describe('first gallery exploration cues and access', () => {
   it.each([false, true])('offers the easel after both introduction lines (compact: %s)', (compact) => {
     const events = createFirstGalleryEvents([], compact), position = GALLERY_TARGETS.easel;
     events.update(position, false, .8, state, true, true);
-    if (compact) expect(events.respondToEaselInvitation('look')).toBe(true);
+    expect(events.respondToEaselInvitation('look')).toBe(true);
     expect(events.snapshot().line?.narration).toBe('easel-discover');
     expect(events.advanceCue()).toBe(true);
     expect(events.snapshot()).toMatchObject({ line: null, betweenLines: true, easelReady: false });

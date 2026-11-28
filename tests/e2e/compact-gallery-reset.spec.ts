@@ -72,6 +72,7 @@ test('精简版确认清除第一馆整馆或单项任务，保留作品和完�
 
   const fullPage = await context.newPage();
   await fullPage.goto('/first-gallery-v001.html#/settings');
+  await fullPage.getByRole('link', { name: '开发者功能', exact: true }).click();
   const fullSelect = fullPage.getByLabel('选择要清除进度的展馆');
   await expect(fullSelect.locator('option')).toHaveText(['请选择展馆', '第一馆 · 纹彩院', '第二馆 · 乐舞坊', '第三馆 · 九层楼']);
   await fullPage.evaluate(({ fullWorldKey, fullMarker, checkpoint }) => {
@@ -155,6 +156,8 @@ test('精简版确认清除第一馆整馆或单项任务，保留作品和完�
   await page.getByTestId('world-return').click();
   await page.getByRole('button', { name: '开启敦煌之旅' }).click({ timeout: 30_000 });
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.getByRole('navigation', { name: '世界导航' })
+    .getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
   await page.getByTestId('world-task-toggle').click();
   const tasks = page.getByTestId('world-task-panel');
   await expect(tasks.getByText('三兔共耳')).toBeVisible();

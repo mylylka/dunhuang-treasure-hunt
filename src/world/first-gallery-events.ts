@@ -44,7 +44,7 @@ export function galleryBlockedRegion(point: WorldPoint, unlocked: boolean, cliff
 /** One short cue at a time. No timers survive leaving or a new input. */
 export function createFirstGalleryEvents(initialSeen: readonly GalleryInteraction[] = [], caissonOnly = false) {
   const seen = new Set<GalleryInteraction>(initialSeen);
-  let nearby: GalleryInteraction | null = null, queue: readonly GalleryLine[] = [], index = 0, time = 0, still = 0, cueId = 0;
+  let nearby: GalleryInteraction | null = null, queue: readonly GalleryLine[] = [], index = 0, time = 0, cueId = 0;
   let introduction: GalleryInteraction | null = null, finishedIntroduction: GalleryInteraction | null = null;
   let gate: string | null = null, gateTime = 0;
   let easelCompleted = false;
@@ -53,14 +53,10 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
   let retainWhileMoving = false;
   let pauseRemaining = 0;
   const current = () => queue[index] ?? null;
-  function cancel() { introduction = null; queue = []; index = 0; time = 0; still = 0; pauseRemaining = 0; retainWhileMoving = false; cueId++; }
+  function cancel() { introduction = null; queue = []; index = 0; time = 0; pauseRemaining = 0; retainWhileMoving = false; cueId++; }
   function say(lines: readonly GalleryLine[], retain = false) { introduction = null; queue = lines; index = 0; time = 0; pauseRemaining = 0; cueId++; retainWhileMoving = retain; }
-  const easelIntroAvailable = () => introductionsAllowed && nearby === 'easel' && !current() && !easelCompleted && !seen.has('easel');
-  const easelInvitation = () => caissonOnly && !easelInvitationDismissed && easelIntroAvailable();
-  function introduceEasel() {
-    say(GALLERY_INTRO.easel);
-    introduction = 'easel';
-  }
+  const easelInvitation = () => introductionsAllowed && nearby === 'easel' && !easelInvitationDismissed &&
+    !current() && !easelCompleted && !seen.has('easel');
   function nextCue() {
     index++; time = 0; cueId++;
     if (!current()) {
@@ -85,8 +81,10 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
     cancel, say, advanceCue,
     respondToEaselInvitation(response: 'look' | 'explore') {
       if (!easelInvitation()) return false;
-      if (response === 'look') introduceEasel();
-      else easelInvitationDismissed = true;
+      if (response === 'look') {
+        say(GALLERY_INTRO.easel);
+        introduction = 'easel';
+      } else easelInvitationDismissed = true;
       return true;
     },
     cancelOnMotion() { if (!retainWhileMoving) cancel(); },
@@ -107,11 +105,10 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
       const next = galleryNearby(point, caissonOnly, completed.unlocked, nearby);
       if (next !== nearby) { cancel(); nearby = next; easelInvitationDismissed = false; }
       gateTime -= dt; if (gateTime <= 0) gate = null;
-      if (moving) {
-        still = 0;
-        if (!retainWhileMoving) { if (current()) cancel(); return; }
-      } else still += dt;
-      if (!caissonOnly && still > .7 && easelIntroAvailable()) introduceEasel();
+      if (moving && !retainWhileMoving) {
+        if (current()) cancel();
+        return;
+      }
       if (current()) {
         if (pauseRemaining > 0) {
           pauseRemaining = Math.max(0, pauseRemaining - elapsedSeconds);

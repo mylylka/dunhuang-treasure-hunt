@@ -19,6 +19,7 @@ async function expectInsideViewport(page: Page, locator: Locator) {
 test('2D 填色完成后显示原有画架提示，结果页在视口内', async ({ page, isMobile }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (isMobile) await page.setViewportSize({ width: 667, height: 320 });
   await page.goto('/#/play/coloring-feitian-lotus');
   const swatch = page.getByRole('button', { name: '选择赭红', exact: true });
   await expect(swatch).toBeEnabled({ timeout: 45_000 });
@@ -39,6 +40,7 @@ test('2D 填色完成后显示原有画架提示，结果页在视口内', async
   await expect(notice).toHaveText('可以到 3D 世界的画架，从作品库选择这幅画来展示。');
   await expectInsideViewport(page, notice);
   await expectInsideViewport(page, result.getByTestId('coloring-result-canvas'));
+  if (isMobile) expect((await result.getByTestId('coloring-result-canvas').boundingBox())!.height).toBeGreaterThanOrEqual(120);
   await expectInsideViewport(page, result.getByRole('button', { name: '导出PNG' }));
   await expectInsideViewport(page, result.getByTestId('result-primary-action'));
   await expectInsideViewport(page, result.getByRole('button', { name: '继续创作' }));

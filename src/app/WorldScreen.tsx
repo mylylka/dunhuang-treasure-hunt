@@ -189,7 +189,7 @@ export default function WorldScreen(props: Props) {
   const revisitIntro = exhibit.intro?.first === false ? exhibit.intro.hall : null;
   const arrivalActive = !!arrival || !!directFirstIntro;
   const mogaoGameUnlocked = exhibitPreview && (exhibit.receivedBoth || storedMogaoGameAccess);
-  const gameWorldAvailable = caissonOnly || props.gameWorldAvailable || !!musicGallery?.unlocked || mogaoGameUnlocked;
+  const gameWorldAvailable = props.gameWorldAvailable || (!caissonOnly && (!!musicGallery?.unlocked || mogaoGameUnlocked));
   const exhibitRef = useRef(exhibit);
   exhibitRef.current = exhibit;
   const portal = snapshot.gallery?.portal;

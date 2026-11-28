@@ -18,6 +18,17 @@ async function confirmClassicTraveler(page: Page) {
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
 }
 
+async function acceptEaselInvitation(page: Page) {
+  const invitation = page.getByTestId('gallery-easel-invite');
+  const subtitle = page.locator('.gallery-subtitle');
+  await expect(invitation.getByRole('button', { name: '自由探索' })).toBeVisible({ timeout: 45000 });
+  await expect(subtitle).toHaveCount(0);
+  await invitation.getByRole('button', { name: '看看画架' }).click();
+  await expect(subtitle).toContainText('怎么一点颜色都没有');
+  await expect(subtitle).toContainText('旁边还有颜料呢', { timeout: 15000 });
+  await expect(page.getByTestId('gallery-interact')).toBeVisible({ timeout: 15000 });
+}
+
 async function denySaveTo(page: Page, key: string) {
   await page.evaluate(key => {
     const original = Storage.prototype.setItem;
@@ -88,7 +99,7 @@ test('3D仍在加载时可直接进入游戏世界，飞天只显示可玩的两
   }
 });
 
-test('普通填色两次保存都成功才进结果，新收藏不会改动画架展品', async ({ page }) => {
+test('普通填色保存后原画架提示、作品和操作同屏，新收藏不替换展品', async ({ page, isMobile }) => {
   const exhibit = {
     artworkId: 'exhibit',
     levelId: rawLevel.id,
@@ -100,7 +111,7 @@ test('普通填色两次保存都成功才进结果，新收藏不会改动画�
   await page.addInitScript(({ key, exhibit, legacyKey, version, id }) => {
     if (localStorage.getItem(key) !== null) return;
     localStorage.setItem(key, JSON.stringify({
-      version: 1, muralParts: [], caissonCompleted: false, coloringCompleted: true, ceremonySeen: false,
+      version: 1, muralParts: ['lotus', 'bird', 'grapes'], caissonCompleted: true, coloringCompleted: true, ceremonySeen: true,
       artworks: { exhibit }, displayedArtworkId: exhibit.artworkId,
     }));
     localStorage.setItem(legacyKey, JSON.stringify({ version: 2, artworks: { [id]: { [version]: {
@@ -112,21 +123,40 @@ test('普通填色两次保存都成功才进结果，新收藏不会改动画�
   await expect(finish).toBeEnabled({ timeout: 45000 });
   await denySaveTo(page, oldArtworksKey);
   await finish.click();
-  const retry = page.getByRole('button', { name: '重试收藏作品' });
-  await expect(retry).toBeVisible();
+  const retrySave = page.getByRole('button', { name: '重试保存作品' });
+  await expect(retrySave).toBeVisible();
   await expect(page).toHaveURL(/#\/play\/coloring-feitian-lotus$/);
   expect(await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)!).artworks), galleryKey)).toEqual(['exhibit']);
   await restoreSave(page);
   await denySaveTo(page, galleryKey);
-  await retry.click();
-  await expect(retry).toBeVisible();
+  await retrySave.click();
+  const retryCollection = page.getByRole('button', { name: '重试收藏作品' });
+  await expect(retryCollection).toBeVisible();
   await expect(page).toHaveURL(/#\/play\/coloring-feitian-lotus$/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dunhuang:progress:v1') ?? '{}').completed?.['coloring-feitian-lotus'])).toBeUndefined();
   await restoreSave(page);
-  await retry.click();
+  await retryCollection.click();
   await expect(page).toHaveURL(/#\/result\/coloring-feitian-lotus$/);
-  await expect(page.getByTestId('coloring-result-canvas')).toBeVisible();
-  await expect(page.getByText('可以到 3D 世界的画架，从作品库选择这幅画来展示。')).toBeVisible();
+  const result = page.getByTestId('coloring-result-page');
+  const notice = result.getByText('可以到 3D 世界的画架，从作品库选择这幅画来展示。', { exact: true });
+  const artwork = result.getByTestId('coloring-result-canvas');
+  const exportButton = result.getByRole('button', { name: '导出PNG', exact: true });
+  await expect(result.getByTestId('result-primary-action')).toBeVisible();
+  await expect(result.getByRole('button', { name: '继续创作', exact: true })).toBeVisible();
+  for (const element of [notice, artwork]) {
+    await expect(element).toBeVisible();
+    await expect(element).toBeInViewport({ ratio: 1 });
+  }
+  for (const action of [exportButton, ...await result.locator('.result-actions :is(a, button)').all()]) {
+    await expect(action).toBeEnabled();
+    await expect(action).toBeInViewport({ ratio: 1 });
+    if (isMobile) {
+      const bounds = (await action.boundingBox())!;
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+  if (isMobile) expect((await artwork.boundingBox())!.height).toBeGreaterThanOrEqual(120);
   await expect(page.getByTestId('world-host')).toHaveCount(0);
   const data = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), galleryKey);
   expect(data.displayedArtworkId).toBe(exhibit.artworkId);
@@ -143,6 +173,7 @@ test('现场画架正常完成后自动回到同一站位并挂画', async ({ pa
   const interact = page.getByTestId('gallery-interact');
   const world = page.getByTestId('world-host');
   await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 45000 });
+  await acceptEaselInvitation(page);
   const worldCanvas = await world.locator('canvas').elementHandle();
   const source = await page.evaluate(() => {
     const terrain = Reflect.get(window, '__terrain');
@@ -193,7 +224,7 @@ test('现场画架正常完成后自动回到同一站位并挂画', async ({ pa
   expect(result.claim).toBeUndefined();
 });
 
-test('3D 素材确实加载失败才提供兼容游玩，回世界重新遵守门禁', async ({ page }) => {
+test('3D 素材加载失败仍可重试，未通关时小游戏保持锁定', async ({ page }) => {
   test.setTimeout(90000);
   await selectClassicTraveler(page);
   await page.route('**/*.glb', route => route.abort());
@@ -201,14 +232,12 @@ test('3D 素材确实加载失败才提供兼容游玩，回世界重新遵守�
   await confirmClassicTraveler(page);
   const failure = page.getByTestId('world-error');
   await expect(failure).toBeVisible({ timeout: 45000 });
-  await failure.getByRole('button', { name: '兼容游玩 · 纹样小游戏' }).click();
-  await expect(page).toHaveURL(/#\/theme\/patterns\/games$/);
-  await page.evaluate(() => { location.hash = '/play/coloring-feitian-lotus'; });
-  await expect(page.getByRole('button', { name: '1×', exact: true })).toBeEnabled({ timeout: 45000 });
-  await page.evaluate(() => { location.hash = '/'; });
-  await expect(failure).toBeVisible({ timeout: 45000 });
+  await expect(failure.getByRole('button', { name: '重新加载' })).toBeEnabled();
+  await expect(failure.getByRole('button', { name: '兼容游玩 · 纹样小游戏' })).toHaveCount(0);
+  await expect(failure.getByRole('link', { name: '直接进入游戏世界' })).toHaveCount(0);
   await page.evaluate(() => { location.hash = '/play/coloring-feitian-lotus'; });
   await expect(page.getByRole('heading', { name: '这个入口尚未开放' })).toBeVisible();
+  await expect(page.getByTestId('phaser-player')).toHaveCount(0);
 });
 
 test('画架限制相邻关，刷新、后退和保存失败都保护来源与现场', async ({ page }) => {
@@ -216,6 +245,7 @@ test('画架限制相邻关，刷新、后退和保存失败都保护来源与�
   await selectClassicTraveler(page);
   await page.goto(`${galleryPath}?view=easel`);
   await confirmClassicTraveler(page);
+  await acceptEaselInvitation(page);
   const interact = page.getByTestId('gallery-interact');
   const enter = async () => {
     await expect(interact).toBeVisible({ timeout: 45000 });
