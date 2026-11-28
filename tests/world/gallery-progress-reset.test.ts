@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOGAO_EXHIBIT } from '../../src/content/world/mogao-exhibit-v001';
 import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
 import { ARTWORKS_KEY, LEGACY_ARTWORKS_KEY } from '../../src/services/artworks';
-import { CAISSON_ONLY_MURAL_MARKER_KEY, CAISSON_ONLY_WORLD_SESSION_KEY, FIRST_GALLERY_ENTRY_KEY, FIRST_GALLERY_MURAL_MARKER_KEY, FIRST_GALLERY_WORLD_SESSION_KEY } from '../../src/services/first-gallery-entry';
+import { CAISSON_ONLY_ENTRY_KEY, CAISSON_ONLY_MURAL_MARKER_KEY, CAISSON_ONLY_WORLD_SESSION_KEY, FIRST_GALLERY_ENTRY_KEY, FIRST_GALLERY_MURAL_MARKER_KEY, FIRST_GALLERY_WORLD_SESSION_KEY } from '../../src/services/first-gallery-entry';
 import { CAISSON_ONLY_GALLERY_STORAGE_KEY, emptyFirstGallery, FIRST_GALLERY_STORAGE_KEY, loadFirstGallery } from '../../src/services/first-gallery';
 import { unlockedGameThemes } from '../../src/services/game-world-access';
 import { clearGallerySessionProgress, galleryForProgressResetKey, galleryProgressResetKey, galleryResetScopeForKey,
@@ -79,6 +79,8 @@ describe('按馆清除进度', () => {
     }));
     stores.session.setItem(CAISSON_ONLY_WORLD_SESSION_KEY, JSON.stringify(checkpoint));
     stores.session.setItem(CAISSON_ONLY_MURAL_MARKER_KEY, '1');
+    const compactDraft = { ...draft, inactive: true };
+    stores.session.setItem(CAISSON_ONLY_ENTRY_KEY, JSON.stringify(compactDraft));
 
     expect(resetGalleryProgress('first', stores, CAISSON_ONLY_WORLD_SESSION_KEY, undefined, true)).toEqual({ ok: true });
     expect(JSON.parse(stores.local.getItem(CAISSON_ONLY_GALLERY_STORAGE_KEY)!)).toEqual({ ...emptyFirstGallery(), artworks });
@@ -86,8 +88,9 @@ describe('按馆清除进度', () => {
     expect(stores.local.getItem(PROGRESS_KEY)).toBe(originalProgress);
     expect(local.values.get(LEGACY_ARTWORKS_KEY)).toBe('older ordinary artwork');
     expect(local.values.get(ARTWORKS_KEY)).toBe('current ordinary artwork');
-    expect(session.values.get(CAISSON_ONLY_WORLD_SESSION_KEY)).toBe(JSON.stringify({ ...checkpoint,
-      visitedEvents: ['story-demo', 'novice-story', 'flying'] }));
+    const next = { ...checkpoint, visitedEvents: ['story-demo', 'novice-story', 'flying'] };
+    expect(session.values.get(CAISSON_ONLY_WORLD_SESSION_KEY)).toBe(JSON.stringify(next));
+    expect(session.values.get(CAISSON_ONLY_ENTRY_KEY)).toBe(JSON.stringify({ ...compactDraft, checkpoint: next }));
     expect(session.values.has(CAISSON_ONLY_MURAL_MARKER_KEY)).toBe(false);
     expect(stores.session.getItem(FIRST_GALLERY_WORLD_SESSION_KEY)).toBe(originalWorld);
     expect(stores.session.getItem(FIRST_GALLERY_MURAL_MARKER_KEY)).toBe('1');
@@ -148,6 +151,8 @@ describe('按馆清除进度', () => {
   it('clears the first gallery through its original record while keeping submitted work and the current draft', () => {
     const { local, session, stores } = seed();
     const ordinaryProgress = stores.local.getItem(PROGRESS_KEY);
+    const compactDraft = JSON.stringify({ ...draft, inactive: true });
+    stores.session.setItem(CAISSON_ONLY_ENTRY_KEY, compactDraft);
     expect(unlockedGameThemes(stores.local)).toEqual(['patterns', 'music', 'stories']);
     expect(resetGalleryProgress('first', stores)).toEqual({ ok: true });
     expect(loadFirstGallery(stores.local).data).toEqual({ ...emptyFirstGallery(), artworks });
@@ -159,6 +164,7 @@ describe('按馆清除进度', () => {
     const next = { ...checkpoint, visitedEvents: ['story-demo', 'novice-story', 'flying'] };
     expect(session.values.get(FIRST_GALLERY_WORLD_SESSION_KEY)).toBe(JSON.stringify(next));
     expect(session.values.get(FIRST_GALLERY_ENTRY_KEY)).toBe(JSON.stringify({ ...draft, checkpoint: next }));
+    expect(session.values.get(CAISSON_ONLY_ENTRY_KEY)).toBe(compactDraft);
     expect(session.values.get(MUSIC_COMPANION_SESSION_KEY_V2)).toBe(JSON.stringify(checkpoint));
   });
 

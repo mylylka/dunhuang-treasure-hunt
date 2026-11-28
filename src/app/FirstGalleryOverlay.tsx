@@ -107,6 +107,7 @@ export function FirstGalleryOverlay(props: Props) {
   const compact = isCaissonOnlyMode();
   const [loaded, setLoaded] = useState(loadFirstGallery);
   const data = loaded.data, unlocked = isFirstGalleryCeremonyReady(data, compact);
+  const canManageArtworks = compact || data.coloringCompleted;
   const [panel, setPanel] = useState<'easel' | 'library' | 'artwork' | 'caisson' | 'scroll' | null>(null);
   const [caissonOrigin, setCaissonOrigin] = useState<readonly { x: number; y: number }[] | null>(null);
   const [selected, setSelected] = useState<FirstGalleryArtwork | null>(null);
@@ -138,7 +139,14 @@ export function FirstGalleryOverlay(props: Props) {
   const caissonView = panel === 'caisson' || caissonAssist;
   const caissonReady = nearby === 'caisson' && snapshot.gallery?.caissonOffer;
   const cue = snapshot.gallery?.line;
-  useEffect(() => subscribeFirstGallery(() => setLoaded(loadFirstGallery())), []);
+  useEffect(() => subscribeFirstGallery(() => {
+    const next = loadFirstGallery();
+    setLoaded(next);
+    if (!compact && !next.data.coloringCompleted) {
+      setPanel(current => current === 'library' || current === 'artwork' ? 'easel' : current);
+      setSelected(null);
+    }
+  }), [compact]);
   useEffect(() => () => cancelAnimationFrame(portalNavigation.current), []);
   useEffect(() => { props.onOccupied(occupied || muralActive || portalPlaying); }, [occupied, muralActive, portalPlaying, props.onOccupied]);
   useEffect(() => { runtime?.setGalleryInteractionBlocked?.(occupied); }, [occupied, runtime]);
@@ -285,18 +293,18 @@ export function FirstGalleryOverlay(props: Props) {
     {panel && panel !== 'caisson' && <GalleryDialog title={panel === 'scroll' ? '纹样游戏画卷' : panel === 'library' ? '我的填色作品库' : panel === 'artwork' ? '欣赏画作' : '画架设色'} blocked={blocked} onClose={close}>
       {panel === 'easel' && <><p className="gallery-text-cue">{displayedArtwork ? '这幅画是你的创作。可以静静欣赏，也可以换一幅。' : '画稿和颜料都准备好了，试着给它添上颜色吧。'}</p><div className="gallery-actions">
         {displayedArtwork && <button onClick={() => { setSelected(displayedArtwork); setPanel('artwork'); }}>欣赏当前作品</button>}
-        <button onClick={() => setPanel('library')}>{compact || displayedArtwork ? '从作品库更换画作' : '查看作品库'}</button>
+        {canManageArtworks && <button onClick={() => setPanel('library')}>从作品库更换画作</button>}
         <button onClick={() => beginColoring()}>{data.coloringCompleted ? '再画一幅' : '开始设色'}</button>
       </div></>}
       {panel === 'library' && <>{Object.keys(data.artworks).length ? <div className="gallery-artworks">{Object.values(data.artworks).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, libraryLimit).map(record => <ArtworkThumb key={record.artworkId} record={record} catalog={catalog} onChoose={() => { setSelected(record); setPanel('artwork'); }} />)}</div> : <p>还没有收藏。完成一幅填色作品后，它就会出现在这里。</p>}{Object.keys(data.artworks).length > libraryLimit && <button onClick={() => setLibraryLimit(limit => limit + 6)}>查看更多作品</button>}</>}
       {panel === 'artwork' && selected && chooseArtwork?.gameType === 'coloring' &&
         <ColoringResult catalog={catalog} level={chooseArtwork} colors={selected.colors} materials={selected.materials} actions={<>
-          {(compact || data.coloringCompleted) && selected.artworkId !== artworkId && <button type="button" className="gallery-primary" onClick={() => {
+          {canManageArtworks && selected.artworkId !== artworkId && <button type="button" className="gallery-primary" onClick={() => {
             const result = selectGalleryArtwork(selected.artworkId);
             if (!result.ok) setNotice(result.message);
             else { close(); runtime?.showGalleryCue?.([{ text: '这幅画挂好了。', target: 'easel' }]); }
           }}>挂到画架上</button>}
-          {selected.levelId === FIRST_GALLERY_EASEL_LEVEL && <button type="button" onClick={() => beginColoring(selected.artworkId)}>再配一版</button>}
+          {data.coloringCompleted && selected.levelId === FIRST_GALLERY_EASEL_LEVEL && <button type="button" onClick={() => beginColoring(selected.artworkId)}>再配一版</button>}
         </>} />}
       {panel === 'scroll' && <p className="gallery-text-cue">完成馆内任务，会有惊喜发生！</p>}
       {notice && <p role="alert" className="gallery-notice gallery-text-cue">{notice}</p>}

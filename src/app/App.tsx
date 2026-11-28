@@ -217,7 +217,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
 
   const returnToGalleryEasel = useCallback((entry: FirstGalleryColoringEntry, submitted: boolean) => {
     persistWorld(entry.checkpoint);
-    clearGalleryColoringEntry(entry.token);
+    clearGalleryColoringEntry(entry.token, undefined, !submitted);
     easelEntry.current = null;
     galleryRetry.current = null;
     setGallerySaveError(null);
@@ -407,8 +407,9 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       return false;
     }
     if (artworkId) {
-      const source = loadFirstGallery().data.artworks[artworkId];
-      if (!source || source.levelId !== level.id || source.artworkVersion !== level.artworkVersion) {
+      const currentGallery = loadFirstGallery().data;
+      const source = currentGallery.artworks[artworkId];
+      if (!currentGallery.coloringCompleted || !source || source.levelId !== level.id || source.artworkVersion !== level.artworkVersion) {
         setWorldWarning('这幅作品暂时无法在当前画架上重新配色。');
         return false;
       }
@@ -471,8 +472,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       const savedSource = entry?.sourceArtworkId ? gallery?.data.artworks[entry.sourceArtworkId] : undefined;
       const source = entry?.draft ?? (savedSource?.levelId === level.id && savedSource.artworkVersion === level.artworkVersion ? savedSource : undefined);
       const save = (colors: RegionColors, materials: RegionMaterials) => {
-        persistArtworks(withArtwork(artworksRef.current, level, colors, false, undefined, materials));
         if (entry) easelEntry.current = saveGalleryColoringDraft(entry.token, colors, materials) ?? easelEntry.current;
+        else persistArtworks(withArtwork(artworksRef.current, level, colors, false, undefined, materials));
         // Undoing a failed submission opens a new edit. Do not let its retry
         // button publish the previous version of what is now on the canvas.
         if (galleryRetry.current) {
@@ -509,13 +510,13 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
         capture();
       };
       return <ColoringScreen key={entry?.token ?? level.id} level={level} catalog={catalog}
-        initialColors={source?.colors ?? artworkColors(artworks, level)}
-        initialMaterials={source?.materials ?? artworkMaterials(artworks, level)}
+        initialColors={entry ? source?.colors ?? {} : artworkColors(artworks, level)}
+        initialMaterials={entry ? source?.materials ?? {} : artworkMaterials(artworks, level)}
         reducedMotion={progress.settings.reducedMotion} onChange={save}
         galleryEntry={!!entry} backLabel={entry ? '返回院内画架' : undefined} onBack={entry ? leaveGalleryEasel : () => goTo(levelsPath(theme.id, 'coloring'))}
         onComplete={complete}
-        saveNotice={<>{hasOlderArtwork(artworks, level) && <p className="notice" role="status">线稿版本已更新，旧作品已保留。本页使用新线稿。</p>}
-          {gallerySaveError ? renderGallerySaveNotice() : renderArtworkNotice()}</>} />;
+        saveNotice={<>{!entry && hasOlderArtwork(artworks, level) && <p className="notice" role="status">线稿版本已更新，旧作品已保留。本页使用新线稿。</p>}
+          {gallerySaveError ? renderGallerySaveNotice() : !entry && renderArtworkNotice()}</>} />;
     }
     return <SpotDifferenceScreen key={level.id} level={level} catalog={catalog}
       reducedMotion={progress.settings.reducedMotion} onEvent={onGameEvent}

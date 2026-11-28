@@ -1,7 +1,7 @@
 import { MOGAO_EXHIBIT_SESSION_KEY } from '../world/mogao-exhibit-session';
 import { MUSIC_COMPANION_SESSION_KEY_V2 } from '../world/music-companion-session-v002';
 import type { DiscoveryId, WorldCheckpoint } from '../world/types';
-import { CAISSON_ONLY_MURAL_MARKER_KEY, CAISSON_ONLY_WORLD_SESSION_KEY, FIRST_GALLERY_ENTRY_KEY, FIRST_GALLERY_MURAL_MARKER_KEY, FIRST_GALLERY_WORLD_SESSION_KEY } from './first-gallery-entry';
+import { CAISSON_ONLY_ENTRY_KEY, CAISSON_ONLY_MURAL_MARKER_KEY, CAISSON_ONLY_WORLD_SESSION_KEY, FIRST_GALLERY_ENTRY_KEY, FIRST_GALLERY_MURAL_MARKER_KEY, FIRST_GALLERY_WORLD_SESSION_KEY } from './first-gallery-entry';
 import { CAISSON_ONLY_GALLERY_STORAGE_KEY, FIRST_GALLERY_STORAGE_KEY, firstGalleryRecordWithoutProgress, firstGalleryRecordWithoutTask } from './first-gallery';
 import { galleryTaskResetOptions, type GalleryTaskArea, type GalleryTaskId } from './gallery-tasks';
 import { MOGAO_EXHIBIT_PROGRESS_KEY } from './mogao-exhibit-progress';
@@ -124,8 +124,10 @@ function stageSessionChanges(changes: StorageChange[], gallery: GalleryTaskArea,
   extraCheckpointKey?: string, task?: GalleryTaskId, compact = false) {
   const discoveries = discoveriesForReset(gallery, task);
   if (compact) {
-    // The shared coloring-entry key can contain an unfinished draft from the full experience.
-    if (discoveries) stage(changes, store, CAISSON_ONLY_WORLD_SESSION_KEY, raw => withoutStoredVisits(raw, discoveries));
+    if (discoveries) {
+      stage(changes, store, CAISSON_ONLY_WORLD_SESSION_KEY, raw => withoutStoredVisits(raw, discoveries));
+      stage(changes, store, CAISSON_ONLY_ENTRY_KEY, raw => withoutStoredVisits(raw, discoveries, true));
+    }
     if (!task || task === 'mural') stage(changes, store, CAISSON_ONLY_MURAL_MARKER_KEY, () => null);
     return;
   }

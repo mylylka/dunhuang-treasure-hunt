@@ -8,7 +8,7 @@ import { CAISSON_ONLY_GALLERY_STORAGE_KEY, canOpenFirstGalleryRoute, completeGal
   FIRST_GALLERY_STORAGE_KEY, getFirstGalleryAccess, getGalleryEaselArtwork, importGalleryArtworks, isFirstGalleryCeremonyReady,
   isFirstGalleryUnlocked, loadFirstGallery,
   markGalleryCeremonySeen, markGalleryColoringFeedbackSeen, markGalleryIntroductionSeen, selectGalleryArtwork, submitGalleryArtwork } from '../../src/services/first-gallery';
-import { clearGalleryColoringEntry, readGalleryColoringEntry, saveGalleryColoringDraft, startGalleryColoring } from '../../src/services/first-gallery-entry';
+import { CAISSON_ONLY_ENTRY_KEY, FIRST_GALLERY_ENTRY_KEY, clearGalleryColoringEntry, readGalleryColoringEntry, saveGalleryColoringDraft, startGalleryColoring } from '../../src/services/first-gallery-entry';
 import type { StorageLike } from '../../src/services/progress';
 
 const level: ColoringLevel = { ...rawLevel, schemaVersion: 1, gameType: 'coloring' };
@@ -44,8 +44,14 @@ describe('第一馆进度、画架和作品库', () => {
     expect(canOpenFirstGalleryRoute(state, { page: 'play', id: level.id }, catalog, entry, false)).toBe(true);
     expect(canOpenFirstGalleryRoute(state, { page: 'play', id: 'coloring-rabbit' }, catalog, entry, true)).toBe(false);
     expect(canOpenFirstGalleryRoute(state, { page: 'result', id: level.id }, catalog, entry, true)).toBe(false);
-    clearGalleryColoringEntry(entry.token, session);
+    expect(saveGalleryColoringDraft(entry.token, red, {}, session)?.draft?.colors).toEqual(red);
+    clearGalleryColoringEntry(entry.token, session, true);
     expect(readGalleryColoringEntry(entry.token, session)).toBeNull();
+    const reopened = begin(session);
+    expect(reopened.token).not.toBe(entry.token);
+    expect(reopened.draft?.colors).toEqual(red);
+    clearGalleryColoringEntry(reopened.token, session);
+    expect(begin(session).draft).toBeUndefined();
   });
 
   it('提交失败不会提前挂画或发印记，重试同编号只创建一幅，并保存材质', () => {
@@ -63,6 +69,29 @@ describe('第一馆进度、画架和作品库', () => {
     expect(state.coloringCompleted).toBe(true);
     expect(state.artworks[entry.token]).toMatchObject({ colors: red, materials: { 1: 'sparkle-gold-v001' } });
     expect(Object.keys(state.artworks)).toHaveLength(1);
+  });
+
+  it('同一标签页切换两版时各自恢复画架草稿，新入口不会读取另一版草稿', () => {
+    const session = memory();
+    const full = begin(session);
+    expect(saveGalleryColoringDraft(full.token, red, {}, session)).not.toBeNull();
+    clearGalleryColoringEntry(full.token, session, true);
+    const fullDraft = session.getItem(FIRST_GALLERY_ENTRY_KEY);
+
+    vi.stubGlobal('document', { getElementById: () => ({ dataset: { caissonOnly: 'v001' } }) });
+    try {
+      const compact = begin(session);
+      expect(compact.draft).toBeUndefined();
+      expect(saveGalleryColoringDraft(compact.token, blue, {}, session)).not.toBeNull();
+      clearGalleryColoringEntry(compact.token, session, true);
+      expect(begin(session).draft?.colors).toEqual(blue);
+      expect(session.getItem(FIRST_GALLERY_ENTRY_KEY)).toBe(fullDraft);
+      expect(session.getItem(CAISSON_ONLY_ENTRY_KEY)).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(begin(session).draft?.colors).toEqual(red);
   });
 
   it('旧提交只读导入，同关可收藏多次，普通提交不改变已有展品', () => {
@@ -126,8 +155,20 @@ describe('第一馆进度、画架和作品库', () => {
   it('从旧收藏再配一版，刷新恢复本次草稿，提交另存而不覆盖旧作', () => {
     const store = memory(), session = memory();
     expect(submitGalleryArtwork({ level, requestId, colors: red, materials: {} }, store).ok).toBe(true);
+    const play = { page: 'play', id: level.id } as const;
+    const premature = startGalleryColoring(checkpoint, level.artworkVersion, session, requestId);
+    if (!premature.ok) throw Error(premature.message);
+    expect(canOpenFirstGalleryRoute(loadFirstGallery(store).data, play, catalog, premature.entry, false)).toBe(false);
+    expect(submitGalleryArtwork({
+      level, requestId: premature.entry.token, easelClaim: premature.entry.token, colors: blue, materials: {},
+    }, store, session).ok).toBe(false);
+    expect(loadFirstGallery(store).data).toMatchObject({ coloringCompleted: false, displayedArtworkId: null });
+
+    const first = begin(session);
+    expect(submitGalleryArtwork({ level, requestId: first.token, easelClaim: first.token, colors: blue, materials: {} }, store, session).ok).toBe(true);
     const started = startGalleryColoring(checkpoint, level.artworkVersion, session, requestId);
     if (!started.ok) throw Error(started.message);
+    expect(canOpenFirstGalleryRoute(loadFirstGallery(store).data, play, catalog, started.entry, false)).toBe(true);
     const { token } = started.entry;
     expect(saveGalleryColoringDraft(token, blue, { 1: 'sparkle-silver-v001' }, session)?.draft?.colors).toEqual(blue);
     const resumed = readGalleryColoringEntry(token, session);

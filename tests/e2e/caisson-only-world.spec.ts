@@ -9,6 +9,7 @@ const easelModel = '/pattern-interactives/v002/coloring-station.glb';
 const scrollRewardArt = '/mogao-exhibit/v001/reward-scroll.webp';
 const coloringLevel = JSON.parse(readFileSync('src/content/levels/coloring-feitian-lotus.json', 'utf8')) as ColoringLevel;
 const compactSaveKey = 'dunhuang:first-gallery-caisson:v1';
+const compactEaselEntryKey = 'dunhuang:first-gallery-caisson-easel:v1';
 const emptyFirstGallery = {
   version: 1, muralParts: [], caissonCompleted: false, coloringCompleted: false,
   ceremonySeen: false, introductionsSeen: [], firstSuccessSeen: false, artworks: {}, displayedArtworkId: null,
@@ -458,19 +459,27 @@ test('精简版完成前两项后使用完整画架，挂画讲解结束再解�
   await enter.click();
   await expect(page).toHaveURL(/#\/play\/coloring-feitian-lotus$/, { timeout: 20_000 });
   await expect(world).toBeHidden();
-  expect(await page.evaluate(() => history.state?.dunhuangFirstGalleryEasel)).toMatch(/^[a-f0-9]{32}$/);
+  const readClaim = () => page.evaluate(() => history.state?.dunhuangFirstGalleryEasel);
+  const firstClaim = await readClaim();
+  expect(firstClaim).toMatch(/^[a-f0-9]{32}$/);
   await colorArea('翠绿');
+  await page.getByRole('button', { name: '返回院内画架' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await interact.click();
+  await enter.click();
+  await expect(finish).toBeEnabled({ timeout: 45_000 });
+  expect(await readClaim()).not.toBe(firstClaim);
   await finish.click();
 
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByText('作品已保存，正在返回院内画架…')).toHaveCount(0, { timeout: 45_000 });
-  const saved = await page.evaluate(key => {
+  const saved = await page.evaluate(({ key, entryKey }) => {
     const progress = JSON.parse(localStorage.getItem(key)!);
     const world = Reflect.get(window, '__terrain').inspect();
     return { artwork: progress.artworks[progress.displayedArtworkId], completed: progress.coloringCompleted,
       checkpoint: world.checkpoint, mounted: world.galleryDisplay?.easelVisible,
-      claim: history.state?.dunhuangFirstGalleryEasel, session: sessionStorage.getItem('dunhuang:first-gallery-easel:v1') };
-  }, galleryKey);
+      claim: history.state?.dunhuangFirstGalleryEasel, session: sessionStorage.getItem(entryKey) };
+  }, { key: galleryKey, entryKey: compactEaselEntryKey });
   expect(saved).toMatchObject({ artwork: { colors: { 36: '#4c775e' } }, completed: true, mounted: true, session: '' });
   expect(saved.checkpoint).toEqual(checkpoint);
   expect(saved.claim).toBeUndefined();
