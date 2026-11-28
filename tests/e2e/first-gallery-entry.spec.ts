@@ -118,7 +118,7 @@ test('普通填色保存后原画架提示、作品和操作同屏，新收藏�
       colors: { 36: '#a9a9a9' }, materials: { 36: 'sparkle-silver-v001' }, updatedAt: '2026-11-05T00:01:00.000Z',
     } } } }));
   }, { key: galleryKey, exhibit, legacyKey: oldArtworksKey, version: rawLevel.artworkVersion, id: rawLevel.id });
-  await page.goto('/#/play/coloring-feitian-lotus');
+  await page.goto(`${galleryPath}#/play/coloring-feitian-lotus`);
   const finish = page.getByRole('button', { name: '完成作品', exact: true });
   await expect(finish).toBeEnabled({ timeout: 45000 });
   await denySaveTo(page, oldArtworksKey);

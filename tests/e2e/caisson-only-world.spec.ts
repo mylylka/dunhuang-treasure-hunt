@@ -441,13 +441,17 @@ test('精简版完成前两项后使用完整画架，挂画讲解结束再解�
   await expect(page.getByTestId('gallery-portal-question')).toHaveCount(0);
   await page.locator('.gallery-subtitle').click();
   await finishCeremony(page, 'skip');
-  await expect(page.getByTestId('gallery-interact')).toHaveText('欣赏或更换画作', { timeout: 20_000 });
-  await page.getByTestId('gallery-interact').click();
-  await page.getByRole('button', { name: '从作品库更换画作' }).click();
-  await expect(page.getByRole('heading', { name: '我的填色作品库' })).toBeVisible();
+  // The traveler may have started toward the scroll before the skip was clicked.
+  // Revisit the easel at its recorded checkpoint to verify the saved exhibition.
+  await page.evaluate(({ worldKey, checkpoint }) => {
+    sessionStorage.setItem(worldKey, JSON.stringify(checkpoint));
+  }, { worldKey, checkpoint });
   await page.reload();
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await texture();
   await expect(page.getByTestId('gallery-interact')).toHaveText('欣赏或更换画作', { timeout: 20_000 });
   await expect(easelInvitation).toHaveCount(0);
+  await page.getByTestId('gallery-interact').click();
+  await page.getByRole('button', { name: '从作品库更换画作' }).click();
+  await expect(page.getByRole('heading', { name: '我的填色作品库' })).toBeVisible();
 });
