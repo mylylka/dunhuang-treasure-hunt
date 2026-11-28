@@ -92,6 +92,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const [firstGallery] = useState(() => document.getElementById('root')?.dataset.firstGallery === 'v001');
   const [connectedGalleries] = useState(() => document.getElementById('root')?.dataset.connectedGalleries === 'v001');
   const [previewAllGalleries, setPreviewAllGalleries] = useState(false);
+  const [previewMiniGames, setPreviewMiniGames] = useState(false);
+  const developerToolsAvailable = import.meta.env.DEV && connectedGalleries;
   const [travelerId, setTravelerId] = useState(() => connectedGalleries ? readTravelerSelection() : null);
   const [choosingTraveler, setChoosingTraveler] = useState(() => connectedGalleries && readRoute().page === 'home');
   const [musicGalleryEnabled] = useState(() => connectedGalleries || document.getElementById('root')?.dataset.musicGallery === 'v001');
@@ -122,6 +124,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const [loadWarning, setLoadWarning] = useState([initialLoad.warning, initialArtworks.warning].filter(Boolean).join(' ') || null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [route, setRoute] = useState<Route>(readRoute);
+  const insideGameWorld = route.page === 'themes' || route.page === 'games' || route.page === 'levels'
+    || route.page === 'play-latest' || route.page === 'play' || route.page === 'result';
   const [activeTheme, setActiveTheme] = useState(0);
   const completedThisRun = useRef(false);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -288,6 +292,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const routeKey = getRouteKey(route);
   useEffect(() => {
     if (route.page === 'themes') enteredFromWorld.current = false;
+    if (!insideGameWorld) setPreviewMiniGames(false);
     if (route.page !== 'home') setGalleryReturningFromColoring(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
     mainRef.current?.focus({ preventScroll: true });
@@ -350,10 +355,9 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   if (musicGallery.unlocked && !unlocked.includes('music')) unlocked.push('music');
   if (galleryCompatibility && !unlocked.includes('patterns')) unlocked.push('patterns');
   if (receivedMogaoFoliosThisVisit.current && !unlocked.includes('stories')) unlocked.push('stories');
-  const availableThemes = catalog.themes.filter(theme => unlocked.includes(theme.id));
-  const gameWorldAvailable = availableThemes.length > 0 && !easelEntry.current;
-  const insideGameWorld = route.page === 'themes' || route.page === 'games' || route.page === 'levels'
-    || route.page === 'play-latest' || route.page === 'play' || route.page === 'result';
+  const unlockedThemes = catalog.themes.filter(theme => unlocked.includes(theme.id));
+  const availableThemes = developerToolsAvailable && insideGameWorld && previewMiniGames ? catalog.themes : unlockedThemes;
+  const gameWorldAvailable = unlockedThemes.length > 0 && !easelEntry.current;
   const showGameWorldLink = gameWorldAvailable && !insideGameWorld;
   let latestDestination: string | undefined;
   if (route.page === 'play-latest' && !easelEntry.current) {
@@ -543,10 +547,13 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       {resultActions('再配一次')}
     </div>;
     if (level.gameType === 'coloring' && !Object.keys(artworkColors(artworks, level)).length) return <div className="page narrow-page empty-state"><h1>{hasOlderArtwork(artworks, level) ? '线稿已更新，旧作品已保留' : '当前作品还未着色'}</h1>{renderArtworkNotice()}<a className="button button-primary" href={`#${playPath(level.id)}`}>继续填色</a></div>;
-    return <div className={`page page-result${isColoring ? ' is-coloring-result' : isPuzzle ? ' is-puzzle-result' : ''}`}
-      data-testid={isColoring ? 'coloring-result-page' : undefined}>
+    const resultHeading = <>
       <Breadcrumb catalog={catalog} items={[{ label: `${gameNames[level.gameType]}关卡`, href: `#${directory}` }]} />
       <header className="result-heading"><h1>{isColoring ? '作品完成' : isPuzzle ? '拼图完成' : '观察完成'}</h1></header>
+    </>;
+    return <div className={`page page-result${isColoring ? ' is-coloring-result' : isPuzzle ? ' is-puzzle-result' : ''}`}
+      data-testid={isColoring ? 'coloring-result-page' : undefined}>
+      {isColoring ? <div className="coloring-result-top">{resultHeading}</div> : resultHeading}
       {renderSaveNotice()}
       {isColoring && renderArtworkNotice()}
       {isColoring && <p className="notice notice-compact coloring-gallery-note">可以到 3D 世界的画架，从作品库选择这幅画来展示。</p>}
@@ -591,16 +598,32 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
             goTo('/');
           }}>更换角色</button>
         </div>}
-        {import.meta.env.DEV && connectedGalleries && <div className="setting-row">
+        {!connectedGalleries && galleryResetAvailable && <GalleryResetSettings onReset={handleGalleryReset} />}
+        {renderSaveNotice()}
+      </div>
+      {developerToolsAvailable && <a className="settings-developer-link" href="#/settings/developer">开发者功能</a>}
+    </div>;
+  }
+
+  function renderDeveloperSettings() {
+    return <div className="page narrow-page page-settings">
+      <Breadcrumb catalog={catalog} items={[{ label: '设置', href: '#/settings' }, { label: '开发者功能' }]} />
+      <div className="text-page-heading"><h1>开发者功能</h1></div>
+      <div className="text-scroll">
+        <div className="setting-row">
           <div><h2>场馆试玩</h2><p role="status">{previewAllGalleries
             ? '三馆路线已开放。返回漫游可直接前往任意场馆。'
-            : '临时开放三馆路线及总览地图，刷新页面后恢复。'}</p></div>
+            : '临时开放三馆路线及总览地图，刷新页面后恢复。'}</p>
+            <button type="button" className="text-link" onClick={() => {
+              setPreviewMiniGames(true);
+              goTo('/themes');
+            }}>试玩小游戏</button>
+          </div>
           <button type="button" className="button button-secondary" onClick={togglePreviewAllGalleries}>
             {previewAllGalleries ? '恢复正常门禁' : '一键解锁所有场馆'}
           </button>
-        </div>}
+        </div>
         {galleryResetAvailable && <GalleryResetSettings onReset={handleGalleryReset} />}
-        {renderSaveNotice()}
       </div>
     </div>;
   }
@@ -614,7 +637,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   };
   const unlockedMapGalleries = !connectedGalleries ? undefined :
     previewAllGalleries ? 3 : gallery && isFirstGalleryUnlocked(gallery.data) ? (musicGallery.unlocked ? 3 : 2) : 1;
-  const renderWorld = (suspended: boolean) => <WorldBoundary gameWorldAvailable={gameWorldAvailable} onDirectGameWorld={openGameWorld} onFallback={firstGallery ? enterGalleryCompatibility : undefined}><Suspense fallback={<div className="page empty-state"><h1>正在准备探索世界…</h1>{gameWorldAvailable && <a className={previewHome ? 'button button-plain' : 'button button-secondary'} href="#/themes" onClick={openGameWorld}>直接进入游戏世界</a>}</div>}><WorldScreen
+  const galleryFallback = firstGallery && !connectedGalleries ? enterGalleryCompatibility : undefined;
+  const renderWorld = (suspended: boolean) => <WorldBoundary gameWorldAvailable={gameWorldAvailable} onDirectGameWorld={openGameWorld} onFallback={galleryFallback}><Suspense fallback={<div className="page empty-state"><h1>正在准备探索世界…</h1>{gameWorldAvailable && <a className={previewHome ? 'button button-plain' : 'button button-secondary'} href="#/themes" onClick={openGameWorld}>直接进入游戏世界</a>}</div>}><WorldScreen
     key={worldRevision} initial={previewCheckpoint.current ?? worldCheckpoint.current} saveWarning={worldWarning} reducedMotion={progress.settings.reducedMotion} sound={sound.preferences}
     gameWorldAvailable={gameWorldAvailable}
     onDirectGameWorld={openGameWorld}
@@ -629,7 +653,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       receivedMogaoFoliosThisVisit.current = true;
       persistWorld(at); enteredFromWorld.current = true; goTo(gamesPath('stories'));
     }}
-    firstGallery={firstGallery} connectedGalleries={connectedGalleries} suspended={suspended} catalog={catalog} onGalleryColoring={enterGalleryEasel} onGalleryFallback={firstGallery ? enterGalleryCompatibility : undefined}
+    firstGallery={firstGallery} connectedGalleries={connectedGalleries} suspended={suspended} catalog={catalog} onGalleryColoring={enterGalleryEasel} onGalleryFallback={galleryFallback}
     travelerId={travelerId ?? undefined} onChooseTraveler={connectedGalleries ? () => setChoosingTraveler(true) : undefined}
     galleryReturningFromColoring={galleryReturningFromColoring} galleryPortalPending={galleryPortalPending}
     onGalleryPortalPresented={() => {
@@ -647,29 +671,35 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   let page: ReactNode;
   const routeTheme = route.page === 'games' || route.page === 'levels' || route.page === 'play-latest' ? route.themeId :
     route.page === 'play' || route.page === 'result' ? catalog.levels.find(level => level.id === route.id)?.themeId : undefined;
+  const themeAvailable = availableThemes.some(theme => theme.id === routeTheme);
   const easelAllowed = !!gallery && !!easelEntry.current && canOpenFirstGalleryRoute(gallery.data, route, catalog, easelEntry.current, galleryCompatibility);
-  const routeAllowed = easelEntry.current ? easelAllowed : routeTheme !== 'patterns' || unlocked.includes('patterns');
+  const routeAllowed = easelEntry.current ? easelAllowed : routeTheme !== 'patterns' || themeAvailable;
   const galleryWorldVisible = firstGallery && route.page === 'home' && routeAllowed;
   const travelerSelectionVisible = galleryWorldVisible && connectedGalleries && (choosingTraveler || !travelerId);
   const galleryWorldMounted = (galleryWorldVisible && !travelerSelectionVisible) || galleryWorldSuspended;
   if (!routeAllowed) page = <div className="page narrow-page empty-state"><h1>这个入口尚未开放</h1>
     <p>{gallery && getFirstGalleryAccess(gallery.data, 'patterns') ? '其他场馆的小游戏暂未开放。' : '完成壁画、藻井和画架三个事件，即可解锁纹样小游戏。'}</p>
     <a className="button button-primary" href="#/">返回第一馆</a></div>;
-  else if (routeTheme === 'music' && !unlocked.includes('music')) page = <div className="page narrow-page empty-state" data-testid="music-gallery-locked">
+  else if (routeTheme === 'music' && !themeAvailable) page = <div className="page narrow-page empty-state" data-testid="music-gallery-locked">
     <h1>乐舞小游戏尚未解锁</h1>
     <p>看完九个飞天年代、打开十二件乐器试听，并为小导游换上任意一套历史服饰，即可解锁。</p>
     <a className="button button-primary" href="#/">返回乐舞馆</a>
   </div>;
-  else if (routeTheme === 'stories' && !unlocked.includes('stories')) page = <div className="page narrow-page empty-state" data-testid="mogao-game-locked">
+  else if (routeTheme === 'stories' && !themeAvailable) page = <div className="page narrow-page empty-state" data-testid="mogao-game-locked">
     <h1>壁画小游戏尚未解锁</h1>
     <p>领取绘世厅与佛法厅的两份图鉴，即可在第三馆一楼找到游戏入口。</p>
     <a className="button button-primary" href="#/">返回探索</a>
   </div>;
   else if (route.page === 'home' && !firstGallery) page = renderWorld(false);
+  else if (route.page === 'themes' && connectedGalleries && availableThemes.length === 0) page = <div className="page narrow-page empty-state">
+    <h1>这个入口尚未开放</h1><p>通关任意一馆后，即可体验该馆的小游戏。</p>
+    <a className="button button-primary" href="#/">返回漫游世界</a>
+  </div>;
   else if (route.page === 'themes') page = <ThemeCards catalog={{ ...catalog, themes: availableThemes }} selectedIndex={activeTheme} onSelectIndex={setActiveTheme}
     hrefForTheme={theme => `#${gamesPath(theme.id)}`} />;
   else if (route.page === 'help') page = renderHelp();
-  else if (route.page === 'settings') page = renderSettings();
+  else if (route.page === 'developer-settings' && developerToolsAvailable) page = renderDeveloperSettings();
+  else if (route.page === 'settings' || route.page === 'developer-settings') page = renderSettings();
   else if (route.page === 'games' || route.page === 'levels') {
     const theme = catalog.themes.find(item => item.id === route.themeId);
     if (theme) {

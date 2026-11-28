@@ -1,6 +1,6 @@
 import type { GameType } from '../types';
 
-export type Route = { page: 'home' | 'themes' | 'help' | 'settings' | 'missing' }
+export type Route = { page: 'home' | 'themes' | 'help' | 'settings' | 'developer-settings' | 'missing' }
   | { page: 'play' | 'result'; id: string }
   | { page: 'games'; themeId: string }
   | { page: 'play-latest'; themeId: string; gameType: GameType }
@@ -22,6 +22,7 @@ export function readRoute(hash = window.location.hash): Route {
   if (parts.length === 1 && (parts[0] === 'help' || parts[0] === 'settings' || parts[0] === 'themes')) return { page: parts[0] };
   if (parts.length === 2) {
     const [page, id] = parts;
+    if (page === 'settings' && id === 'developer') return { page: 'developer-settings' };
     if (page === 'theme') return { page: 'games', themeId: id };
     if (page === 'play' || page === 'result') return { page, id };
   }

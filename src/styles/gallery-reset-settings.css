@@ -1,3 +1,20 @@
+.settings-developer-link {
+  align-self: flex-end;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: #666661;
+  font-size: 11px;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.settings-developer-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
 .setting-row.gallery-reset-settings {
   display: grid;
   grid-template-columns: minmax(140px, 1fr) minmax(0, max-content);

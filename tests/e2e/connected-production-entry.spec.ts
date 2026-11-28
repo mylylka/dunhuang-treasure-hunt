@@ -55,6 +55,7 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
     if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify(checkpoint));
   }, { key: checkpointKey, checkpoint });
   await page.goto('/first-gallery-v001.html#/settings');
+  await page.getByRole('link', { name: '开发者功能', exact: true }).click();
   await page.getByRole('button', { name: '一键解锁所有场馆' }).click();
   await expect(page.getByRole('button', { name: '恢复正常门禁' })).toBeVisible();
   await page.getByTestId('world-return').click();
@@ -77,6 +78,7 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
       || key.startsWith('dunhuang:mogao-game-access')),
   }), checkpointKey);
   expect(stored).toEqual({ checkpoint, completion: null, otherCompletions: [] });
+  await page.getByRole('link', { name: '开发者功能', exact: true }).click();
   await page.getByRole('button', { name: '恢复正常门禁' }).click();
   await page.getByTestId('world-return').click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
