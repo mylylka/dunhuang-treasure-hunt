@@ -3,7 +3,7 @@ import { MUSIC_COMPANION_SESSION_OPTIONS } from '../world/music-companion-sessio
 import { TERRAIN_FIRST_GALLERY_SESSION_OPTIONS, TERRAIN_SESSION_OPTIONS } from '../world/terrain-rules-v001';
 import { UPPER_SESSION_OPTIONS } from '../world/mogao-upper-session';
 import { MOGAO_EXHIBIT_SESSION_OPTIONS } from '../world/mogao-exhibit-session';
-import { CONNECTED_GALLERY_SESSION_OPTIONS } from '../world/connected-gallery-session';
+import { CONNECTED_GALLERY_SESSION_OPTIONS, connectedGalleryStartCheckpoint } from '../world/connected-gallery-session';
 import {MOGAO_SESSION_OPTIONS as MOGAO_SESSION_OPTIONS_V13} from '../world/mogao-rules-v013';
 import {MOGAO_SESSION_OPTIONS as MOGAO_SESSION_OPTIONS_V12} from '../world/mogao-rules-v012';
 import {MOGAO_SESSION_OPTIONS as MOGAO_SESSION_OPTIONS_V11} from '../world/mogao-rules-v011';
@@ -95,7 +95,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const [previewMiniGames, setPreviewMiniGames] = useState(false);
   const developerToolsAvailable = import.meta.env.DEV && connectedGalleries;
   const [travelerId, setTravelerId] = useState(() => connectedGalleries ? readTravelerSelection() : null);
-  const [choosingTraveler, setChoosingTraveler] = useState(() => connectedGalleries && readRoute().page === 'home');
+  const [choosingTraveler, setChoosingTraveler] = useState(false);
   const [musicGalleryEnabled] = useState(() => connectedGalleries || document.getElementById('root')?.dataset.musicGallery === 'v001');
   const galleryResetAvailable = firstGallery || musicGalleryEnabled || document.getElementById('root')?.dataset.mogaoExhibit === 'v001';
   const musicGallery = useMusicGalleryProgress(musicGalleryEnabled);
@@ -112,6 +112,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const easelEntry = useRef<FirstGalleryColoringEntry | null>(
     firstGallery ? readGalleryColoringEntry(window.history.state?.[FIRST_GALLERY_ENTRY_CLAIM]) : null,
   );
+  const [hasConfirmedTraveler, setHasConfirmedTraveler] = useState(() =>
+    !!travelerId && !!easelEntry.current && readRoute().page === 'play');
   const [initialLoad] = useState(() => loadProgress());
   const [initialArtworks] = useState(() => loadArtworks());
   const [artworks, setArtworks] = useState<ArtworksData>(initialArtworks.data);
@@ -633,8 +635,15 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const galleryWorldSuspended = keepGalleryWorld && route.page === 'play' &&
     route.id === FIRST_GALLERY_EASEL_LEVEL && !!easelEntry.current;
   const confirmTraveler = (id: TravelerId) => {
+    const inspectingStation = document.getElementById('root')?.dataset.firstGalleryPreviewStation === 'v001';
+    if (!hasConfirmedTraveler && !inspectingStation) {
+      const start = { ...connectedGalleryStartCheckpoint(), visitedEvents: worldCheckpoint.current.visitedEvents };
+      worldCheckpoint.current = start;
+      if (previewCheckpoint.current) previewCheckpoint.current = start;
+    }
     saveTravelerSelection(id);
     setTravelerId(id);
+    setHasConfirmedTraveler(true);
     setChoosingTraveler(false);
   };
   const unlockedMapGalleries = !connectedGalleries ? undefined :
@@ -677,7 +686,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const easelAllowed = !!gallery && !!easelEntry.current && canOpenFirstGalleryRoute(gallery.data, route, catalog, easelEntry.current, galleryCompatibility);
   const routeAllowed = easelEntry.current ? easelAllowed : routeTheme !== 'patterns' || themeAvailable;
   const galleryWorldVisible = firstGallery && route.page === 'home' && routeAllowed;
-  const travelerSelectionVisible = galleryWorldVisible && connectedGalleries && (choosingTraveler || !travelerId);
+  const travelerSelectionVisible = galleryWorldVisible && connectedGalleries && (!hasConfirmedTraveler || choosingTraveler);
   const galleryWorldMounted = (galleryWorldVisible && !travelerSelectionVisible) || galleryWorldSuspended;
   if (!routeAllowed) page = <div className="page narrow-page empty-state"><h1>这个入口尚未开放</h1>
     <p>{gallery && getFirstGalleryAccess(gallery.data, 'patterns') ? '其他场馆的小游戏暂未开放。' : '完成壁画、藻井和画架三个事件，即可解锁纹样小游戏。'}</p>

@@ -11,14 +11,18 @@ const positions: Record<string, [number, number, number]> = {
   easel: [-6.5, -3.9, -2.18], mural: [FIRST_GALLERY_MURAL_OBSERVER.x, FIRST_GALLERY_MURAL_OBSERVER.z, 0], caisson: [-12, -14, 0], scroll: [-19, -1.7, 2.45],
 };
 const query = new URLSearchParams(location.search), station = query.get('view');
-if (station && positions[station]) {
+const root = document.getElementById('root');
+if (station && Object.hasOwn(positions, station)) {
   const [x, z, yaw] = positions[station], point = toTerrainPoint('courtyard', { x, z });
   const checkpoint = defaultWorldCheckpoint(TERRAIN_SPAWN);
   checkpoint.position = { x: point.x, z: point.z }; checkpoint.heading = checkpoint.cameraYaw = yaw + TERRAIN_REGIONS.courtyard.yaw;
-  try { sessionStorage.setItem(FIRST_GALLERY_WORLD_SESSION_KEY, JSON.stringify(checkpoint)); } catch { /* Normal in-app save warning is retained. */ }
+  try {
+    sessionStorage.setItem(FIRST_GALLERY_WORLD_SESSION_KEY, JSON.stringify(checkpoint));
+    if (root) root.dataset.firstGalleryPreviewStation = 'v001';
+  } catch { /* Normal in-app save warning is retained. */ }
   query.delete('view'); history.replaceState(null, '', `${location.pathname}${query.size ? `?${query}` : ''}${location.hash}`);
 }
-const connected = document.getElementById('root')?.dataset.connectedGalleries === 'v001';
+const connected = root?.dataset.connectedGalleries === 'v001';
 // The connected entry requests its models after this visit confirms the traveler.
 if (!connected && (!location.hash || location.hash === '#' || location.hash === '#/')) {
   let preloadCourtyard = true;

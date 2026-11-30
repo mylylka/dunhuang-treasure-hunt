@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { TERRAIN_SPAWN } from '../../src/content/world/terrain-layout-v001';
 import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => {
@@ -39,15 +40,20 @@ test('同次确认旅人后，从游戏关卡返回卷轴台继续漫游', async
   expect(await position()).toEqual(checkpoint);
 });
 
-test('从指南直接打开后仍可回到三馆漫游', async ({ page }) => {
+test('从指南进入漫游前仍须确认旅人，并从院门外开始', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/#/help');
   await page.getByTestId('world-return').click();
+  await expect(page.getByRole('radio', { name: '鸣沙' })).toBeChecked();
+  await expect(page.getByTestId('world-host')).toHaveCount(0);
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', TERRAIN_SPAWN.z.toFixed(3));
   await expect(page.getByTestId('world-task-toggle')).toBeVisible();
 });
 
-test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站位', async ({ page }) => {
+test('试玩解锁从院门外开始，只开放本次路线且可恢复门禁', async ({ page }) => {
   test.setTimeout(120_000);
   const checkpointKey = 'dunhuang:first-gallery-world:v1';
   const checkpoint = { version: 1, position: { x: 113, z: 19 }, heading: Math.PI, cameraYaw: Math.PI, visitedEvents: [] };
@@ -59,14 +65,18 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByRole('button', { name: '一键解锁所有场馆' }).click();
   await expect(page.getByRole('button', { name: '恢复正常门禁' })).toBeVisible();
   await page.getByTestId('world-return').click();
+  await expect(page.getByRole('radio', { name: '鸣沙' })).toBeChecked();
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '3');
   await page.getByTestId('world-mini-map-close').click();
-  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', '19.000');
+  const position = page.getByTestId('world-position');
+  await expect(position).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
+  await expect(position).toHaveAttribute('data-z', TERRAIN_SPAWN.z.toFixed(3));
   await page.keyboard.down('ArrowUp');
   try {
-    await expect.poll(async () => Number(await page.getByTestId('world-position').getAttribute('data-z'))).toBeGreaterThan(19.2);
+    await expect.poll(async () => Number(await position.getAttribute('data-z'))).toBeLessThan(TERRAIN_SPAWN.z - .2);
   } finally {
     await page.keyboard.up('ArrowUp');
   }
@@ -82,7 +92,8 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByRole('button', { name: '恢复正常门禁' }).click();
   await page.getByTestId('world-return').click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
-  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', '19.000');
+  await expect(position).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
+  await expect(position).toHaveAttribute('data-z', TERRAIN_SPAWN.z.toFixed(3));
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '1');
 });

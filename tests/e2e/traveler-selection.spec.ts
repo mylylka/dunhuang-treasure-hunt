@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { travelerModelPath } from '../../src/content/world/assets';
-import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
+import { TERRAIN_ANCHORS, TERRAIN_SPAWN, TERRAIN_SPAWN_YAW } from '../../src/content/world/terrain-layout-v001';
+import { unlockMusicForTest, unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const selectionKey = 'dunhuang:traveler-selection:v1';
 const galleryKey = 'dunhuang:first-gallery:v1';
+const worldKey = 'dunhuang:first-gallery-world:v1';
 
 function watchAssetRequests(page: Page) {
   const models = new Set<string>();
@@ -26,6 +28,18 @@ const option = (page: Page, travelerId: 'classic' | 'tripo') => page.locator(`.t
 const figure = (page: Page, travelerId: 'classic' | 'tripo') => option(page, travelerId).locator('.traveler-figure');
 const avatar = (page: Page, travelerId: 'classic' | 'tripo') => option(page, travelerId).locator('.traveler-avatar');
 const illustrationPath = (name: string) => assetPath(`traveler-selection/v004/${name}.webp`);
+
+async function expectCourtyardEntrance(page: Page) {
+  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  const position = page.getByTestId('world-position');
+  await expect(position).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
+  await expect(position).toHaveAttribute('data-z', TERRAIN_SPAWN.z.toFixed(3));
+  const checkpoint = await page.evaluate(() => Reflect.get(window, '__terrain').inspect().checkpoint);
+  expect(checkpoint.heading).toBeCloseTo(TERRAIN_SPAWN_YAW);
+  expect(checkpoint.cameraYaw).toBeCloseTo(TERRAIN_SPAWN_YAW);
+  expect(checkpoint.walkSurface).toBeUndefined();
+  return checkpoint;
+}
 
 test('开场默认选中鸣沙，切换只改变插画状态，确认后才加载角色', async ({ page, isMobile }) => {
   test.setTimeout(90_000);
@@ -70,12 +84,12 @@ test('开场默认选中鸣沙，切换只改变插画状态，确认后才加�
   expect(await pickedTraveler(page)).toBeNull();
   if (isMobile) await enter.tap();
   else await enter.click();
-  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expectCourtyardEntrance(page);
   expect(travelerRequests(models)).toEqual([assetPath(travelerModelPath('classic', isMobile))]);
   expect(await pickedTraveler(page)).toBe('classic');
 });
 
-test('已有旅人仍须在新访问确认，刷新预选林澈并保留馆内位置、任务及作品', async ({ page, isMobile }) => {
+test('同次换人保留验收站位，刷新预选林澈并从院门外开始，保留任务与作品', async ({ page, isMobile }) => {
   test.setTimeout(150_000);
   await page.addInitScript(({ galleryKey, selectionKey }) => {
     if (!localStorage.getItem(selectionKey)) localStorage.setItem(selectionKey, 'classic');
@@ -99,6 +113,7 @@ test('已有旅人仍须在新访问确认，刷新预选林澈并保留馆内�
   await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   const position = () => page.getByTestId('world-position').evaluate(el => [el.getAttribute('data-x'), el.getAttribute('data-z')]);
   const originalPosition = await position();
+  expect(originalPosition).not.toEqual([TERRAIN_SPAWN.x.toFixed(3), TERRAIN_SPAWN.z.toFixed(3)]);
   const originalProgress = await page.evaluate(key => localStorage.getItem(key), galleryKey);
   const settings = page.getByRole('navigation', { name: '世界导航' }).getByRole('link', { name: '设置' });
   if (isMobile) await settings.tap();
@@ -130,9 +145,8 @@ test('已有旅人仍须在新访问确认，刷新预选林澈并保留馆内�
   expect(await page.evaluate(key => localStorage.getItem(key), galleryKey)).toBe(originalProgress);
   if (isMobile) await enter.tap();
   else await enter.click();
-  await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expectCourtyardEntrance(page);
   expect(travelerRequests(models)).toEqual([assetPath(travelerModelPath('tripo', isMobile))]);
-  expect(await position()).toEqual(originalPosition);
   expect(await page.evaluate(key => localStorage.getItem(key), galleryKey)).toBe(originalProgress);
 });
 
@@ -147,25 +161,37 @@ test('减少动效时仍可用键盘切换选中项', async ({ page }) => {
   expect(await pickedTraveler(page)).toBeNull();
 });
 
-test('2D 直达仍通过原有解锁规则，不打开旅人选择', async ({ page }) => {
-  await page.addInitScript(keys => {
-    for (const key of keys) localStorage.setItem(`dunhuang:music-gallery:progress:v1:${key}`, 'yes');
-  }, [
-    ...Array.from({ length: 9 }, (_, index) => `chapter:${index + 1}`),
-    ...MUSIC_INSTRUMENTS.map(({ id }) => `instrument:${id}`),
-    'outfit',
-  ]);
+test('2D 直达不加载漫游，首次确认旅人后从院门外开始而非第二馆旧站位', async ({ page }) => {
+  test.setTimeout(90_000);
+  await unlockPatternsForTest(page);
+  await unlockMusicForTest(page);
+  const savedCheckpoint = {
+    version: 1, position: { x: TERRAIN_ANCHORS.musicSafe.x, z: TERRAIN_ANCHORS.musicSafe.z },
+    heading: 2, cameraYaw: -1, visitedEvents: ['caisson', 'flying'], walkSurface: 'music-courtyard',
+  };
+  await page.addInitScript(({ selectionKey, worldKey, checkpoint }) => {
+    localStorage.setItem(selectionKey, 'classic');
+    sessionStorage.setItem(worldKey, JSON.stringify(checkpoint));
+  }, { selectionKey, worldKey, checkpoint: savedCheckpoint });
   const { models, previews } = watchAssetRequests(page);
   await page.goto('/#/theme/music/games');
   await expect(page.locator('.game-choice-card h2')).toHaveText(['计时找物', '影子配对']);
   await expect(page.locator('.traveler-selection')).toHaveCount(0);
   expect([...models]).toEqual([]);
   expect([...previews]).toEqual([]);
-  expect(await pickedTraveler(page)).toBeNull();
-  await page.goto('/');
+  expect(await pickedTraveler(page)).toBe('classic');
+  const progress = await page.evaluate(key => localStorage.getItem(key), galleryKey);
+  await page.getByTestId('world-return').click();
+  await expect(classicRadio(page)).toBeChecked();
   await page.getByRole('link', { name: '直接体验小游戏' }).click();
   await expect(page).toHaveURL(/#\/themes$/);
   await expect(page.locator('.traveler-selection')).toHaveCount(0);
   expect([...models]).toEqual([]);
-  expect(await pickedTraveler(page)).toBeNull();
+  await page.getByTestId('world-return').click();
+  await expect(classicRadio(page)).toBeChecked();
+  expect(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!), worldKey)).toEqual(savedCheckpoint);
+  await enterButton(page).click();
+  const fromEntrance = await expectCourtyardEntrance(page);
+  expect(fromEntrance.visitedEvents).toEqual(savedCheckpoint.visitedEvents);
+  expect(await page.evaluate(key => localStorage.getItem(key), galleryKey)).toBe(progress);
 });
