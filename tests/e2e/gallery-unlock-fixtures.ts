@@ -30,6 +30,16 @@ export function unlockCompactGamesForTest(page: Page) {
   return unlockPatternsForTest(page, 'dunhuang:first-gallery-caisson:v1');
 }
 
+/** Use only when a scene test explicitly seeds a developer inspection checkpoint. */
+export function useGalleryInspectionStation(page: Page) {
+  return page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const root = document.getElementById('root');
+      if (root) root.dataset.firstGalleryPreviewStation = 'v001';
+    }, { once: true });
+  });
+}
+
 export async function unlockMusicForTest(page: Page) {
   await page.addInitScript(keys => {
     for (const key of keys) localStorage.setItem(`dunhuang:music-gallery:progress:v1:${key}`, 'yes');

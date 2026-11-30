@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { travelerModelPath } from '../../src/content/world/assets';
 import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
+import { TERRAIN_SPAWN, TERRAIN_SPAWN_YAW, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
+import type { WorldCheckpoint } from '../../src/world/types';
 import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const selectionKey = 'dunhuang:traveler-selection:v1';
@@ -26,12 +28,24 @@ const option = (page: Page, travelerId: 'classic' | 'tripo') => page.locator(`.t
 const figure = (page: Page, travelerId: 'classic' | 'tripo') => option(page, travelerId).locator('.traveler-figure');
 const avatar = (page: Page, travelerId: 'classic' | 'tripo') => option(page, travelerId).locator('.traveler-avatar');
 const illustrationPath = (name: string) => assetPath(`traveler-selection/v004/${name}.webp`);
+const savedIndoorCheckpoint: WorldCheckpoint = {
+  version: 1, position: toTerrainPoint('courtyard', { x: -12, z: -14 }),
+  heading: .9, cameraYaw: -.4, visitedEvents: ['caisson'],
+};
+const currentCheckpoint = (page: Page) => page.evaluate<WorldCheckpoint>(() => Reflect.get(window, '__terrain').inspect().checkpoint);
+
+function expectCourtyardGate(checkpoint: WorldCheckpoint) {
+  expect(checkpoint.position).toEqual(TERRAIN_SPAWN);
+  expect(checkpoint.heading).toBeCloseTo(TERRAIN_SPAWN_YAW);
+  expect(checkpoint.cameraYaw).toBeCloseTo(TERRAIN_SPAWN_YAW);
+}
 
 for (const edition of ['compact', 'connected'] as const) {
   test.describe(edition === 'compact' ? '精简试玩' : '三馆入口', () => {
     const compact = edition === 'compact';
     const entry = compact ? '/' : '/first-gallery-v001.html';
     const galleryKey = compact ? 'dunhuang:first-gallery-caisson:v1' : 'dunhuang:first-gallery:v1';
+    const worldKey = compact ? 'dunhuang:first-gallery-caisson-world:v1' : 'dunhuang:first-gallery-world:v1';
 
     test('开场默认选中鸣沙，切换只改变插画状态，确认后才加载角色', async ({ page, isMobile }) => {
       test.setTimeout(90_000);
@@ -81,10 +95,11 @@ for (const edition of ['compact', 'connected'] as const) {
       expect(await pickedTraveler(page)).toBe('classic');
     });
 
-    test('已有旅人仍须确认，刷新预选林澈并保留馆内位置、任务和作品', async ({ page, isMobile }) => {
+    test('首次确认及刷新从纹彩院门外出发，同次换角保留站位和朝向', async ({ page, isMobile }) => {
       test.setTimeout(150_000);
-      await page.addInitScript(({ galleryKey, selectionKey }) => {
+      await page.addInitScript(({ galleryKey, selectionKey, worldKey, checkpoint }) => {
         if (!localStorage.getItem(selectionKey)) localStorage.setItem(selectionKey, 'classic');
+        if (!sessionStorage.getItem(worldKey)) sessionStorage.setItem(worldKey, JSON.stringify(checkpoint));
         if (!localStorage.getItem(galleryKey)) localStorage.setItem(galleryKey, JSON.stringify({
           version: 1, muralParts: [], caissonCompleted: true, coloringCompleted: false,
           ceremonySeen: false, displayedArtworkId: null, artworks: {
@@ -92,9 +107,10 @@ for (const edition of ['compact', 'connected'] as const) {
               colors: { 1: '#886644' }, materials: {}, submittedAt: '2026-11-03T00:00:00.000Z' },
           },
         }));
-      }, { galleryKey, selectionKey });
+      }, { galleryKey, selectionKey, worldKey, checkpoint: savedIndoorCheckpoint });
       const { models, previews } = watchAssetRequests(page);
-      await page.goto(`${entry}?view=${compact ? 'caisson' : 'mural'}`);
+      await page.goto(`${entry}#/settings`);
+      await page.getByTestId('world-return').click();
       const world = page.getByTestId('world-host');
       const enter = enterButton(page);
       await expect(classicRadio(page)).toBeChecked({ timeout: 30_000 });
@@ -103,8 +119,26 @@ for (const edition of ['compact', 'connected'] as const) {
       if (isMobile) await enter.tap();
       else await enter.click();
       await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
-      const position = () => page.getByTestId('world-position').evaluate(el => [el.getAttribute('data-x'), el.getAttribute('data-z')]);
-      const originalPosition = await position();
+      const start = await currentCheckpoint(page);
+      expectCourtyardGate(start);
+      expect(start.visitedEvents).toEqual(['caisson']);
+      await page.keyboard.down('ArrowRight');
+      try {
+        await expect.poll(async () => {
+          const { position } = await currentCheckpoint(page);
+          return Math.hypot(position.x - start.position.x, position.z - start.position.z);
+        }).toBeGreaterThan(.6);
+      } finally {
+        await page.keyboard.up('ArrowRight');
+      }
+      if (!isMobile && await page.evaluate(() => document.pointerLockElement !== null)) {
+        await page.mouse.down({ button: 'right' });
+        await page.mouse.up({ button: 'right' });
+        await page.waitForFunction(() => document.pointerLockElement === null);
+      }
+      await page.waitForFunction(() => !Reflect.get(window, '__terrain').inspect().moving);
+      const beforeChange = await currentCheckpoint(page);
+      expect(beforeChange.heading).not.toBeCloseTo(TERRAIN_SPAWN_YAW);
       const originalProgress = await page.evaluate(key => localStorage.getItem(key), galleryKey);
       const settings = page.getByRole('navigation', { name: '世界导航' }).getByRole('link', { name: '设置' });
       if (isMobile) await settings.tap();
@@ -124,7 +158,11 @@ for (const edition of ['compact', 'connected'] as const) {
       else await enter.click();
       await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
       expect(travelerRequests(models)).toEqual([assetPath(travelerModelPath('tripo', isMobile))]);
-      expect(await position()).toEqual(originalPosition);
+      const afterChange = await currentCheckpoint(page);
+      expect(afterChange.position).toEqual(beforeChange.position);
+      expect(afterChange.heading).toBeCloseTo(beforeChange.heading, 6);
+      expect(afterChange.cameraYaw).toBeCloseTo(beforeChange.cameraYaw, 6);
+      expect(afterChange.visitedEvents).toEqual(beforeChange.visitedEvents);
       models.clear();
       previews.clear();
       await page.reload();
@@ -138,7 +176,9 @@ for (const edition of ['compact', 'connected'] as const) {
       else await enter.click();
       await expect(world).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
       expect(travelerRequests(models)).toEqual([assetPath(travelerModelPath('tripo', isMobile))]);
-      expect(await position()).toEqual(originalPosition);
+      const reloaded = await currentCheckpoint(page);
+      expectCourtyardGate(reloaded);
+      expect(reloaded.visitedEvents).toEqual(['caisson']);
       expect(await page.evaluate(key => localStorage.getItem(key), galleryKey)).toBe(originalProgress);
     });
 
@@ -153,15 +193,17 @@ for (const edition of ['compact', 'connected'] as const) {
       expect(await pickedTraveler(page)).toBeNull();
     });
 
-    test('2D 直达仍通过原有解锁规则，不打开旅人选择', async ({ page }) => {
+    test('2D 直达沿用原解锁，首次回到漫游确认角色后从院门外出发', async ({ page }) => {
+      test.setTimeout(90000);
       if (compact) await unlockPatternsForTest(page, galleryKey);
-      await page.addInitScript(keys => {
+      await page.addInitScript(({ keys, worldKey, checkpoint }) => {
         for (const key of keys) localStorage.setItem(`dunhuang:music-gallery:progress:v1:${key}`, 'yes');
-      }, [
+        sessionStorage.setItem(worldKey, JSON.stringify(checkpoint));
+      }, { keys: [
         ...Array.from({ length: 9 }, (_, index) => `chapter:${index + 1}`),
         ...MUSIC_INSTRUMENTS.map(({ id }) => `instrument:${id}`),
         'outfit',
-      ]);
+      ], worldKey, checkpoint: savedIndoorCheckpoint });
       const { models, previews } = watchAssetRequests(page);
       await page.goto(`${entry}#/theme/music/games`);
       await expect(page.locator('.game-choice-card h2')).toHaveText(['计时找物', '影子配对']);
@@ -186,6 +228,9 @@ for (const edition of ['compact', 'connected'] as const) {
       await expect(enterButton(page)).toBeVisible();
       await expect(page.getByTestId('world-host')).toHaveCount(0);
       expect([...models]).toEqual([]);
+      await enterButton(page).click();
+      await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60000 });
+      expectCourtyardGate(await currentCheckpoint(page));
     });
 
   });

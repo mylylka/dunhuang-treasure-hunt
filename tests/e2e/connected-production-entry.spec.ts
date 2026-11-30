@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { TERRAIN_REGIONS, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
-import { unlockPatternsForTest } from './gallery-unlock-fixtures';
+import { TERRAIN_REGIONS, TERRAIN_SPAWN, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
+import { unlockPatternsForTest, useGalleryInspectionStation } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dunhuang:traveler-selection:v1', 'classic'));
@@ -20,6 +20,7 @@ test('独立三馆入口仍可触发第一馆互动', async ({ page }) => {
 test('精简首页走近壁画停步后可直接用鼠标接受邀请', async ({ page, browserName, isMobile }) => {
   test.skip(browserName !== 'chromium' || isMobile, '此用例核查桌面 Chromium 的指针锁。');
   test.setTimeout(90_000);
+  await useGalleryInspectionStation(page);
   const { x, z } = toTerrainPoint('courtyard', { x: -14.8, z: -17.1 });
   const yaw = TERRAIN_REGIONS.courtyard.yaw;
   await page.addInitScript(({ x, z, yaw }) => {
@@ -50,6 +51,7 @@ for (const edition of ['精简首页', '独立三馆入口'] as const) {
     const compact = edition === '精简首页';
     await unlockPatternsForTest(page, compact ? 'dunhuang:first-gallery-caisson:v1' : undefined);
     if (compact) {
+      await useGalleryInspectionStation(page);
       const { x, z } = toTerrainPoint('courtyard', { x: -19, z: -1.7 });
       const yaw = 2.45 + TERRAIN_REGIONS.courtyard.yaw;
       await page.addInitScript(({ key, x, z, yaw }) => {
@@ -125,10 +127,11 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '3');
   await page.getByTestId('world-mini-map-close').click();
-  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', '19.000');
+  const start = TERRAIN_SPAWN.z.toFixed(3);
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', start);
   await page.keyboard.down('ArrowUp');
   try {
-    await expect.poll(async () => Number(await page.getByTestId('world-position').getAttribute('data-z'))).toBeGreaterThan(19.2);
+    await expect.poll(async () => Math.abs(Number(await page.getByTestId('world-position').getAttribute('data-z')) - Number(start))).toBeGreaterThan(.2);
   } finally {
     await page.keyboard.up('ArrowUp');
   }
@@ -149,7 +152,7 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByRole('button', { name: '恢复正常门禁' }).click();
   await page.getByTestId('world-return').click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
-  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', '19.000');
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', start);
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '1');
 });

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { fromTerrainPoint, LAKE_ORIGIN, TERRAIN_REGIONS, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
 import type { ColoringLevel } from '../../src/types';
+import { useGalleryInspectionStation } from './gallery-unlock-fixtures';
 
 const muralModel = '/pattern-interactives/v003/mural-station.glb';
 const easelModel = '/pattern-interactives/v002/coloring-station.glb';
@@ -66,6 +67,7 @@ async function finishCeremony(page: Page, action: 'skip' | 'open') {
 
 test('精简首页在原有活动范围内显示新版近景和远景', async ({ page }) => {
   test.setTimeout(90_000);
+  await useGalleryInspectionStation(page);
   const position = toTerrainPoint('courtyard', { x: 0, z: 7.5 });
   const heading = Math.atan2(position.x - LAKE_ORIGIN.x, position.z - LAKE_ORIGIN.z);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -176,6 +178,7 @@ test('精简版已补画和设色，完成三兔共耳并在讲解结束后触�
 
 test('精简版补齐壁画后从庆祝页打开观艺卷，再进入纹样小游戏', async ({ page, isMobile }) => {
   test.setTimeout(180_000);
+  await useGalleryInspectionStation(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const originalRecord = {
     ...emptyFirstGallery, muralParts: ['bird'],
@@ -318,6 +321,7 @@ test('精简三项已完成的旧档在院外等待，走进纹彩院才触发�
 
 test('精简两项旧档已看过仪式时仍可使用画卷并保持原存档', async ({ page }) => {
   test.setTimeout(90_000);
+  await useGalleryInspectionStation(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const position = toTerrainPoint('courtyard', { x: -16.8, z: -1.2 });
   await page.addInitScript(({ key, record, position }) => {
@@ -345,6 +349,7 @@ test('精简两项旧档已看过仪式时仍可使用画卷并保持原存档',
 
 test('精简两项旧档尚未看过仪式时须完成画架才解锁', async ({ page }) => {
   test.setTimeout(90_000);
+  await useGalleryInspectionStation(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const position = toTerrainPoint('courtyard', { x: -16.8, z: -1.2 });
   await page.addInitScript(({ key, record, position }) => {
@@ -370,6 +375,7 @@ test('精简两项旧档尚未看过仪式时须完成画架才解锁', async ({
 
 test('精简旧档保留已收藏作品，首次现场设色前只开放开始设色', async ({ page }) => {
   test.setTimeout(90_000);
+  await useGalleryInspectionStation(page);
   const artworkKey = 'dunhuang:artworks:v2';
   const worldKey = 'dunhuang:first-gallery-caisson-world:v1';
   const { levelId, artworkVersion, colors, submittedAt } = savedRosette;
@@ -418,6 +424,7 @@ test('精简旧档保留已收藏作品，首次现场设色前只开放开始�
 
 test('精简版完成前两项后使用完整画架，挂画讲解结束再解锁画卷', async ({ page, isMobile, browserName }) => {
   test.setTimeout(150_000);
+  await useGalleryInspectionStation(page);
   const galleryKey = 'dunhuang:first-gallery-caisson:v1';
   const worldKey = 'dunhuang:first-gallery-caisson-world:v1';
   const position = toTerrainPoint('courtyard', { x: -6.5, z: -3.9 });

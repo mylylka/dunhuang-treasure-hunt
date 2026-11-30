@@ -13,15 +13,19 @@ const positions: Record<string, [number, number, number]> = {
 };
 const query = new URLSearchParams(location.search), station = query.get('view');
 const caissonOnly = isCaissonOnlyMode();
+const root = document.getElementById('root');
+const connected = root?.dataset.connectedGalleries === 'v001';
 const sessionKey = caissonOnly ? CAISSON_ONLY_WORLD_SESSION_KEY : FIRST_GALLERY_WORLD_SESSION_KEY;
 if (station && positions[station] && (!caissonOnly || station === 'caisson')) {
   const [x, z, yaw] = positions[station], point = toTerrainPoint('courtyard', { x, z });
   const checkpoint = defaultWorldCheckpoint(TERRAIN_SPAWN);
   checkpoint.position = { x: point.x, z: point.z }; checkpoint.heading = checkpoint.cameraYaw = yaw + TERRAIN_REGIONS.courtyard.yaw;
-  try { sessionStorage.setItem(sessionKey, JSON.stringify(checkpoint)); } catch { /* Normal in-app save warning is retained. */ }
+  try {
+    sessionStorage.setItem(sessionKey, JSON.stringify(checkpoint));
+    if (root) root.dataset.firstGalleryPreviewStation = 'v001';
+  } catch { /* Normal in-app save warning is retained. */ }
   query.delete('view'); history.replaceState(null, '', `${location.pathname}${query.size ? `?${query}` : ''}${location.hash}`);
 }
-const connected = document.getElementById('root')?.dataset.connectedGalleries === 'v001';
 // The two entries with traveler selection request their models after confirmation.
 if (!caissonOnly && !connected && (!location.hash || location.hash === '#' || location.hash === '#/')) {
   let preloadCourtyard = true;
