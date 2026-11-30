@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import type { ProgressData, ShadowMatchLevel } from '../../src/types';
 import type { ShadowMatchLayout } from '../../src/games/shadow-match/types';
 import { compactPlayableViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport } from './supported-viewports';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const level = JSON.parse(readFileSync('src/content/levels/music-apsara-shadow.json', 'utf8')) as ShadowMatchLevel;
 const assets = JSON.parse(readFileSync('src/content/assets.json', 'utf8')) as { id: string; path: string; width: number; height: number }[];

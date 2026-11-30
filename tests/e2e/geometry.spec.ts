@@ -2,14 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { ProgressData, SpotDifferenceLevel } from '../../src/types';
 import { isMobileProject, mobileLandscapeViewport, mobilePortraitViewport } from './supported-viewports';
-import { unlockPatternsForTest } from './gallery-unlock-fixtures';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 const level = JSON.parse(readFileSync('src/content/levels/patterns-geometry.json', 'utf8')) as SpotDifferenceLevel;
 const progressKey = 'dunhuang:progress:v1';
 const oldCompletion = '2026-10-29T00:00:00.000Z';
 const imageLoadTimeout = 45_000;
 test.setTimeout(60_000);
-test.beforeEach(async ({ page }) => unlockPatternsForTest(page));
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 interface Point { x: number; y: number }
 interface Rect extends Point { width: number; height: number }

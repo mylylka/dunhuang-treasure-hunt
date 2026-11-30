@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameLayout } from '../../src/runtime/layout';
 import { isMobileProject } from './supported-viewports';
-import { unlockPatternsForTest } from './gallery-unlock-fixtures';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 const levelId = 'patterns-rabbits';
 const progressKey = 'dunhuang:progress:v1';
@@ -33,7 +33,7 @@ async function clickSourcePoint(page: Page, point: { x: number; y: number }, sid
 
 test('三兔与旋转按交付比例展示，找到五处指定变化后独立保存', async ({ page }, testInfo) => {
   const touch = isMobileProject(testInfo);
-  await unlockPatternsForTest(page);
+  await unlockCompactGamesForTest(page);
   await page.goto('/#/theme/patterns/games/spot-difference');
   await expect(page.getByTestId('level-catalog-summary')).toHaveText('共 5 关5 关开放');
   const card = page.locator(`.level-choice-card[data-level-id="${levelId}"]`);
@@ -73,7 +73,7 @@ test('三兔与旋转按交付比例展示，找到五处指定变化后独立�
 });
 
 test('一键打开最后一关已开放的找不同，返回后滚动定位到该关', async ({ page }, testInfo) => {
-  await unlockPatternsForTest(page);
+  await unlockCompactGamesForTest(page);
   await page.goto('/?preview=verification#/play-latest/patterns/spot-difference');
   await expect(page).toHaveURL(/\?preview=verification#\/play\/patterns-rabbits$/);
   await expect(page.getByRole('button', { name: '给我提示', exact: true })).toBeEnabled({ timeout: 45_000 });

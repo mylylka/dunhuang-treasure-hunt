@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 for (const [id, title] of [['music-apsara-shadow', '配对完成'], ['music-hidden-objects-intro', '寻宝完成']] as const) {
   test(`${title}在手机横屏完整显示`, async ({ browser }, info) => {
     const context = await browser.newContext({ baseURL: String(info.project.use.baseURL), viewport: { width: 874, height: 260 }, screen: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     try {
+      await unlockCompactGamesForTest(page);
       await page.addInitScript(({ id }) => {
         localStorage.setItem('dunhuang:progress:v1', JSON.stringify({ version: 1, completed: { [id]: '2026-11-09T00:00:00.000Z' }, settings: { reducedMotion: true } }));
       }, { id });

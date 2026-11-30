@@ -17,6 +17,33 @@ test('独立三馆入口仍可触发第一馆互动', async ({ page }) => {
   await expect(page.getByText('前面有一面壁画，要过去看看吗？')).toBeVisible();
 });
 
+test('精简首页走近壁画停步后可直接用鼠标接受邀请', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium' || isMobile, '此用例核查桌面 Chromium 的指针锁。');
+  test.setTimeout(90_000);
+  const { x, z } = toTerrainPoint('courtyard', { x: -14.8, z: -17.1 });
+  const yaw = TERRAIN_REGIONS.courtyard.yaw;
+  await page.addInitScript(({ x, z, yaw }) => {
+    sessionStorage.setItem('dunhuang:first-gallery-caisson-world:v1', JSON.stringify({
+      version: 1, position: { x, z }, heading: yaw, cameraYaw: yaw, visitedEvents: [],
+    }));
+  }, { x, z, yaw });
+  await page.goto('/');
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  const invitation = page.getByTestId('gallery-mural-invite');
+  await expect(invitation).toHaveCount(0);
+  await page.keyboard.down('KeyD');
+  try {
+    await page.waitForFunction(() => document.pointerLockElement instanceof HTMLCanvasElement);
+    await expect(invitation).toBeVisible();
+  } finally {
+    await page.keyboard.up('KeyD');
+  }
+  await page.waitForFunction(() => document.pointerLockElement === null);
+  await invitation.getByRole('button', { name: '玩壁画' }).click();
+  await expect(page.getByTestId('gallery-mural-guide')).toBeVisible();
+});
+
 for (const edition of ['精简首页', '独立三馆入口'] as const) {
   test(`${edition}同次确认旅人后，从游戏关卡返回画卷台继续漫游`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -43,7 +70,16 @@ for (const edition of ['精简首页', '独立三馆入口'] as const) {
     const enterGames = page.getByTestId('gallery-interact');
     await expect(enterGames).toHaveText('进入游戏世界');
     await enterGames.click();
-    await page.getByRole('link', { name: '找不同' }).click();
+    const spotDifference = page.getByRole('link', { name: '找不同' });
+    await expect(spotDifference).toBeVisible();
+    if (compact) {
+      await page.evaluate(() => { location.hash = '/play/puzzle-nine-colored-deer'; });
+      await expect(page.getByRole('heading', { name: '九色鹿王本生' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '返回第三馆一楼' })).toHaveCount(0);
+      await page.evaluate(() => { location.hash = '/theme/patterns/games'; });
+      await expect(spotDifference).toBeVisible();
+    }
+    await spotDifference.click();
     await page.getByRole('link', { name: '开始观察' }).and(page.locator('a[href="#/play/patterns-intro"]')).click();
     await expect(page.getByTestId('phaser-player')).toBeVisible();
     await page.getByRole('button', { name: /^返回(找不同)?关卡$/ }).click();
@@ -55,10 +91,13 @@ for (const edition of ['精简首页', '独立三馆入口'] as const) {
   });
 }
 
-test('从指南直接打开后仍可回到三馆漫游', async ({ page }) => {
+test('从指南直达后首次回到三馆漫游仍需确认已保存的旅人', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/first-gallery-v001.html#/help');
   await page.getByTestId('world-return').click();
+  await expect(page.getByRole('radio', { name: '鸣沙' })).toBeChecked();
+  await expect(page.getByTestId('world-host')).toHaveCount(0);
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   await expect(page.getByTestId('world-task-toggle')).toBeVisible();
 });
@@ -81,6 +120,7 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByRole('button', { name: '一键解锁所有场馆' }).click();
   await expect(page.getByRole('button', { name: '恢复正常门禁' })).toBeVisible();
   await page.getByTestId('world-return').click();
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '3');

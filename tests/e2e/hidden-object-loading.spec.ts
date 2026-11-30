@@ -3,6 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, HiddenObjectLevel, Level } from '../../src/types';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level)

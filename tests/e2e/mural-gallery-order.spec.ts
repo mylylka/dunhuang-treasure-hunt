@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 const levelId = 'puzzle-nine-colored-deer';
 const order = async (page: Page) => (await page.locator('.gallery-screen').getAttribute('data-gallery-order'))!.split(',').map(Number);
 
 async function open(page: Page, completed = false) {
+  await unlockCompactGamesForTest(page);
   await page.addInitScript(({ completed, levelId }) => {
     if (completed) localStorage.setItem('dunhuang:progress:v1', JSON.stringify({ version: 1, completed: { [levelId]: '2026-11-01T00:00:00.000Z' }, settings: { reducedMotion: true } }));
   }, { completed, levelId });

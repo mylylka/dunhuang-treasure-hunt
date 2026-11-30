@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 test.setTimeout(60_000);
 async function chrome(page: Page, dialog: Locator, label: string) {
@@ -24,6 +25,7 @@ for (const viewport of [{ width: 1280, height: 925 }, { width: 640, height: 300 
     const context = await browser.newContext({ baseURL, viewport, isMobile: phone, hasTouch: phone, deviceScaleFactor: 2 });
     try {
       const page = await context.newPage(); const errors: string[] = [];
+      await unlockCompactGamesForTest(page);
       page.on('pageerror', error => errors.push(error.message));
       await page.goto('/#/play/coloring-three-rabbits');
       await expect(page.getByRole('button', { name: '1×', exact: true })).toBeEnabled({ timeout: 45_000 });

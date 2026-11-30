@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { HiddenObjectLevel } from '../../src/types';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 const level = JSON.parse(readFileSync('src/content/levels/music-hidden-objects-intro.json', 'utf8')) as HiddenObjectLevel;
 test.setTimeout(60_000);
@@ -32,6 +33,7 @@ for (const viewport of [{ width: 1280, height: 925 }, { width: 852, height: 330 
       screen: mobile ? { width: 393, height: 852 } : viewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     try {
       const page = await context.newPage();
+      await unlockCompactGamesForTest(page);
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(`/#/play/${level.id}`);

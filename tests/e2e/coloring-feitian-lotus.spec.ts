@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { ColoringLevel } from '../../src/types';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 const level = JSON.parse(readFileSync('src/content/levels/coloring-feitian-lotus.json', 'utf8')) as ColoringLevel;
 
 test('飞天持莲可为莲花、莲梗、手、云、衣物和背景分别着色并保存', async ({ page }, testInfo) => {

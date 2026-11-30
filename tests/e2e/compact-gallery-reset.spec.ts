@@ -59,6 +59,7 @@ test('精简版确认清除第一馆整馆或单项任务，保留作品和完�
     ordinaryProgress, ordinaryArtworks, exhibitProgress, draft });
 
   await page.goto('/#/settings');
+  await page.getByRole('link', { name: '开发者功能', exact: true }).click();
   const section = page.locator('.gallery-reset-settings');
   await expect(section.getByRole('heading', { name: '一键清除' })).toBeVisible();
   const select = section.getByLabel('选择要清除进度的展馆');

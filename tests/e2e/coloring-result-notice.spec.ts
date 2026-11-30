@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { ColoringLevel } from '../../src/types';
 
 const level = JSON.parse(readFileSync('src/content/levels/coloring-feitian-lotus.json', 'utf8')) as ColoringLevel;
+const galleryKey = 'dunhuang:first-gallery-caisson:v1';
 
 async function expectInsideViewport(page: Page, locator: Locator) {
   await expect(locator).toBeVisible();
@@ -20,6 +21,14 @@ test('2D 填色完成后显示原有画架提示，结果页在视口内', async
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   if (isMobile) await page.setViewportSize({ width: 667, height: 320 });
+  // The old two-task ceremony grants access without marking on-site painting complete.
+  await page.addInitScript(key => {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, JSON.stringify({
+      version: 1, muralParts: ['lotus', 'bird', 'grapes'], caissonCompleted: true,
+      coloringCompleted: false, ceremonySeen: true, displayedArtworkId: null, artworks: {},
+    }));
+  }, galleryKey);
   await page.goto('/#/play/coloring-feitian-lotus');
   const swatch = page.getByRole('button', { name: '选择赭红', exact: true });
   await expect(swatch).toBeEnabled({ timeout: 45_000 });
@@ -47,7 +56,7 @@ test('2D 填色完成后显示原有画架提示，结果页在视口内', async
   for (const action of await result.locator('.result-actions').locator('a, button').all()) {
     await expectInsideViewport(page, action);
   }
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('dunhuang:first-gallery-caisson:v1') ?? '{}'));
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), galleryKey);
   expect(Object.values(saved.artworks ?? {})).toEqual(expect.arrayContaining([
     expect.objectContaining({ levelId: 'coloring-feitian-lotus', colors: { 36: '#a85030' } }),
   ]));

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 const viewed = (JSON.parse(readFileSync('src/content/world/mogao-exhibit-v001.json', 'utf8')) as { items: { id: string }[] }).items.map(item => item.id);
 test('手机横屏完成后长卷完整展示，玩家可重玩且末关禁用下一关', async ({ browser }, info) => {
@@ -12,6 +13,7 @@ test('手机横屏完成后长卷完整展示，玩家可重玩且末关禁用�
       localStorage.setItem('dunhuang:mogao-exhibit:progress:v1', JSON.stringify({ version: 1, viewed, introSeen: true, noticeSeen: true }));
       localStorage.setItem('dunhuang:progress:v1', JSON.stringify({ version: 1, completed: { 'puzzle-nine-colored-deer': '2026-11-09T00:00:00.000Z' }, settings: { reducedMotion: false } }));
     }, viewed);
+    await unlockCompactGamesForTest(page);
     await page.goto('/#/result/puzzle-nine-colored-deer');
     await expect(page.getByTestId('gallery-result-mural')).toBeVisible();
     const result = page.getByTestId('gallery-puzzle-result');

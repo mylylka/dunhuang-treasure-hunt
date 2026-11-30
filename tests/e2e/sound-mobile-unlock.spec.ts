@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { SOUND_SETTINGS_KEY } from '../../src/services/sound-settings';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 interface AudioGesture { type: string; trusted: boolean; pointerType: string | null }
 interface AudioCall {
@@ -37,6 +38,7 @@ const wavPattern = /\/assets\/shared\/audio\/warm-v001\/warm-[a-z]+\.wav(?:\?|$)
 const resources = new WeakMap<Page, { responses: { url: string; status: number }[]; failures: string[] }>();
 
 test.beforeEach(async ({ page }) => {
+  await unlockCompactGamesForTest(page);
   const audioResources = { responses: [] as { url: string; status: number }[], failures: [] as string[] };
   resources.set(page, audioResources);
   page.on('response', response => {

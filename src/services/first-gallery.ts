@@ -96,8 +96,8 @@ export function isFirstGalleryCeremonyReady(state: GalleryCompletion, compact = 
     state.muralParts.length === 3 && state.caissonCompleted);
 }
 
-export function getGalleryEaselArtwork(state: FirstGalleryState, compact = false): FirstGalleryArtwork | undefined {
-  if ((compact || state.coloringCompleted) && state.displayedArtworkId) return state.artworks[state.displayedArtworkId];
+export function getGalleryEaselArtwork(state: FirstGalleryState): FirstGalleryArtwork | undefined {
+  if (state.coloringCompleted && state.displayedArtworkId) return state.artworks[state.displayedArtworkId];
 }
 
 export function getFirstGalleryAccess(state: FirstGalleryState, destination: string): boolean {
@@ -209,7 +209,7 @@ export function markGalleryColoringFeedbackSeen(storage?: StorageLike): FirstGal
 
 export function selectGalleryArtwork(artworkId: string, storage?: StorageLike): FirstGallerySave {
   return updateFirstGallery(previous => {
-    if (!isCaissonOnlyMode() && !previous.coloringCompleted) throw new Error('Easel task is not completed');
+    if (!previous.coloringCompleted) throw new Error('Easel task is not completed');
     if (!Object.hasOwn(previous.artworks, artworkId)) throw new Error('Unknown artwork');
     return previous.displayedArtworkId === artworkId ? previous : { ...previous, displayedArtworkId: artworkId };
   }, storage);

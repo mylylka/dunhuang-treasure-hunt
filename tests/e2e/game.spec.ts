@@ -4,6 +4,7 @@ import type { AssetDefinition, Level, SpotDifferenceLevel } from '../../src/type
 import { patternLesson } from '../../src/content/lessons/patterns';
 import { compactPlayableViewport, desktopNarrowViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport, supportedResizeViewports } from './supported-viewports';
 import { dragSpotView, expectSpotSynchronized, readSpotView, setSpotZoom } from './spot-view-controls';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 const level = JSON.parse(readFileSync('src/content/levels/patterns-intro.json', 'utf8')) as SpotDifferenceLevel;
 const allLevels = readdirSync('src/content/levels').filter(name => name.endsWith('.json')).map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level);
@@ -25,6 +26,7 @@ const completedLearning = {
 const test = base.extend<{ lessonReady: boolean }>({
   lessonReady: [false, { option: true }],
   page: async ({ page, lessonReady }, use) => {
+    await unlockCompactGamesForTest(page);
     if (lessonReady) await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
       { key: learningKey, value: completedLearning });
     await use(page);

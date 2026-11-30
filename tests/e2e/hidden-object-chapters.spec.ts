@@ -3,6 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, HiddenObjectLevel, Level, ProgressData } from '../../src/types';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level)
@@ -278,6 +281,7 @@ for (const viewport of [{ width: 640, height: 300 }, { width: 852, height: 330 }
       hasTouch: true, isMobile: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     try {
       const page = await context.newPage(), errors: string[] = [];
+      await unlockCompactGamesForTest(page);
       page.on('pageerror', error => errors.push(error.message));
       for (const level of [chapter(2)[0], chapter(3)[0]]) {
         await openReady(page, level); await start(page, level); await runningFits(page, 4);

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { travelerModelPath } from '../../src/content/world/assets';
 import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
+import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const selectionKey = 'dunhuang:traveler-selection:v1';
 
@@ -40,8 +41,7 @@ for (const edition of ['compact', 'connected'] as const) {
       await expect(page.locator('.traveler-selection')).toBeVisible({ timeout: 30_000 });
       await expect(classicRadio(page)).toBeChecked();
       await expect(modernRadio(page)).not.toBeChecked();
-      if (compact) await expect(page.getByRole('link', { name: '直接体验小游戏' })).toBeVisible();
-      else await expect(page.getByRole('link', { name: '直接体验小游戏' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: '直接体验小游戏' })).toHaveCount(0);
       const enter = enterButton(page);
       await expect(enter).toBeInViewport({ ratio: 1 });
       await expect(figure(page, 'classic')).toBeInViewport({ ratio: .98 });
@@ -154,6 +154,7 @@ for (const edition of ['compact', 'connected'] as const) {
     });
 
     test('2D 直达仍通过原有解锁规则，不打开旅人选择', async ({ page }) => {
+      if (compact) await unlockPatternsForTest(page, galleryKey);
       await page.addInitScript(keys => {
         for (const key of keys) localStorage.setItem(`dunhuang:music-gallery:progress:v1:${key}`, 'yes');
       }, [
@@ -176,6 +177,15 @@ for (const edition of ['compact', 'connected'] as const) {
         expect([...models]).toEqual([]);
         expect(await pickedTraveler(page)).toBeNull();
       }
+
+      await page.evaluate(key => localStorage.setItem(key, 'tripo'), selectionKey);
+      await page.reload();
+      await expect(page.locator('.traveler-selection')).toHaveCount(0);
+      await page.getByTestId('world-return').click();
+      await expect(modernRadio(page)).toBeChecked();
+      await expect(enterButton(page)).toBeVisible();
+      await expect(page.getByTestId('world-host')).toHaveCount(0);
+      expect([...models]).toEqual([]);
     });
 
   });

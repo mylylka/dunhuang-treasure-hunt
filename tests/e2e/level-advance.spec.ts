@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import type { ColoringLevel, HiddenObjectLevel, Level, ProgressData } from '../../src/types';
-import { unlockMusicForTest, unlockPatternsForTest } from './gallery-unlock-fixtures';
+import { unlockCompactGamesForTest, unlockMusicForTest, unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json')).sort()
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level);
@@ -46,6 +46,7 @@ async function seedExistingProgress(page: Page) {
 }
 
 async function unlock2D(page: Page) {
+  await unlockCompactGamesForTest(page);
   await unlockPatternsForTest(page);
   await unlockMusicForTest(page);
 }

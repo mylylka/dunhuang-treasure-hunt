@@ -5,6 +5,9 @@ import { createHiddenObjectRound } from '../../src/games/hidden-object/rules';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
 import { compactMobileLandscapeViewport, compactPlayableViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport } from './supported-viewports';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const level = JSON.parse(readFileSync('src/content/levels/music-hidden-objects-intro.json', 'utf8')) as HiddenObjectLevel;
 const formalHiddenLevels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))

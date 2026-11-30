@@ -8,6 +8,11 @@ const muralModel = '/pattern-interactives/v003/mural-station.glb';
 const easelModel = '/pattern-interactives/v002/coloring-station.glb';
 const scrollRewardArt = '/mogao-exhibit/v001/reward-scroll.webp';
 const coloringLevel = JSON.parse(readFileSync('src/content/levels/coloring-feitian-lotus.json', 'utf8')) as ColoringLevel;
+const rosetteLevel = JSON.parse(readFileSync('src/content/levels/coloring-lotus-rosette.json', 'utf8')) as ColoringLevel;
+const savedRosette = {
+  artworkId: 'saved-rosette', levelId: rosetteLevel.id, artworkVersion: rosetteLevel.artworkVersion,
+  colors: { [rosetteLevel.regions[0].id]: '#4c775e' }, materials: {}, submittedAt: '2026-11-03T00:00:00.000Z',
+};
 const compactSaveKey = 'dunhuang:first-gallery-caisson:v1';
 const compactEaselEntryKey = 'dunhuang:first-gallery-caisson-easel:v1';
 const emptyFirstGallery = {
@@ -95,7 +100,7 @@ test('精简首页在原有活动范围内显示新版近景和远景', async ({
   expect(fromTerrainPoint('courtyard', checkpoint).x).toBeLessThanOrEqual(1);
 });
 
-test('精简版已补画和设色，完成三兔共耳并在讲解结束后触发仪式', async ({ page }) => {
+test('精简版已补画和设色，完成三兔共耳并在讲解结束后触发仪式', async ({ page, isMobile }) => {
   // Software-rendered 3D can take longer to accumulate the required gaze dwell.
   test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -135,8 +140,23 @@ test('精简版已补画和设色，完成三兔共耳并在讲解结束后触�
     }
     const target = dialog.locator(`polygon[aria-label="${label}"]`);
     await expect(target).toBeAttached();
-    await target.focus();
-    await page.keyboard.press('Enter');
+    if (isMobile) {
+      const point = await target.evaluate((element: SVGPolygonElement) => {
+        const bounds = element.getBBox();
+        const matrix = element.getScreenCTM()!;
+        for (const x of [.5, .4, .6, .3, .7]) {
+          for (const y of [.5, .4, .6, .3, .7]) {
+            const candidate = new DOMPoint(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+            if (element.isPointInFill(candidate)) return candidate.matrixTransform(matrix).toJSON();
+          }
+        }
+        throw new Error('没有找到可触摸的图案内部位置');
+      });
+      await page.touchscreen.tap(point.x, point.y);
+    } else {
+      await target.focus();
+      await page.keyboard.press('Enter');
+    }
   }
   await expect(dialog).toHaveAttribute('data-stage', 'complete');
   const records = await page.evaluate(() => ({
@@ -266,6 +286,36 @@ test('精简版补齐壁画后从庆祝页打开观艺卷，再进入纹样小�
   await expect(page).toHaveURL(/#\/theme\/patterns\/games$/);
 });
 
+test('精简三项已完成的旧档在院外等待，走进纹彩院才触发收卷', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(({ key, record }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(record));
+  }, { key: compactSaveKey, record: {
+    ...emptyFirstGallery, ...finishedEasel, muralParts: restoredMuralParts, caissonCompleted: true,
+  } });
+  await page.goto('/');
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.locator('.world-direction')).toBeVisible();
+  const gallery = () => page.evaluate(() => Reflect.get(window, '__terrain').inspect().gallery);
+  await expect.poll(gallery).toMatchObject({ portalReady: false });
+  await expect(page.getByTestId('gallery-portal-notice')).toHaveCount(0);
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).ceremonySeen, compactSaveKey)).toBe(false);
+
+  const position = page.getByTestId('world-position');
+  await page.keyboard.down('ArrowUp');
+  try {
+    await expect.poll(async () => fromTerrainPoint('courtyard', {
+      x: Number(await position.getAttribute('data-x')), z: Number(await position.getAttribute('data-z')),
+    }).z, { timeout: 15_000 }).toBeLessThan(1.2);
+  } finally {
+    await page.keyboard.up('ArrowUp');
+  }
+  await finishCeremony(page, 'open');
+  await expect(page.getByTestId('first-gallery-scroll').getByRole('heading', { name: '敦煌纹样观艺卷' })).toBeVisible();
+});
+
 test('精简两项旧档已看过仪式时仍可使用画卷并保持原存档', async ({ page }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -318,17 +368,15 @@ test('精简两项旧档尚未看过仪式时须完成画架才解锁', async ({
   await expect(header.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
 });
 
-test('已有 2D 作品可从精简作品库上架，第一馆仍需完成现场设色', async ({ page, isMobile }) => {
+test('精简旧档保留已收藏作品，首次现场设色前只开放开始设色', async ({ page }) => {
   test.setTimeout(90_000);
   const artworkKey = 'dunhuang:artworks:v2';
   const worldKey = 'dunhuang:first-gallery-caisson-world:v1';
-  const work = JSON.parse(readFileSync('src/content/levels/coloring-lotus-rosette.json', 'utf8')) as ColoringLevel;
-  const timestamp = '2026-11-03T00:00:00.000Z';
-  const colors = { [work.regions[0].id]: '#4c775e' };
-  const prior = JSON.stringify({ version: 2, artworks: { [work.id]: { [work.artworkVersion]: {
-    colors, materials: {}, updatedAt: timestamp, submittedAt: timestamp,
+  const { levelId, artworkVersion, colors, submittedAt } = savedRosette;
+  const prior = JSON.stringify({ version: 2, artworks: { [levelId]: { [artworkVersion]: {
+    colors, materials: {}, updatedAt: submittedAt, submittedAt,
   } } } });
-  if (isMobile) await page.setViewportSize({ width: 667, height: 320 });
+  const previousArtwork = { ...savedRosette, artworkId: `legacy:${levelId}:${artworkVersion}:${submittedAt}` };
   const position = toTerrainPoint('courtyard', { x: -6.5, z: -3.9 });
   const yaw = TERRAIN_REGIONS.courtyard.yaw;
   await page.addInitScript(({ artworkKey, prior, galleryKey, record, worldKey, position, yaw }) => {
@@ -338,14 +386,24 @@ test('已有 2D 作品可从精简作品库上架，第一馆仍需完成现场�
       version: 1, position, heading: yaw, cameraYaw: yaw, visitedEvents: [],
     }));
   }, { artworkKey, prior, galleryKey: compactSaveKey, worldKey, position, yaw,
-    record: { ...emptyFirstGallery, muralParts: restoredMuralParts, caissonCompleted: true, introductionsSeen: ['easel'] } });
+    record: { ...emptyFirstGallery, muralParts: restoredMuralParts, caissonCompleted: true, introductionsSeen: ['easel'],
+      artworks: { [previousArtwork.artworkId]: previousArtwork }, displayedArtworkId: previousArtwork.artworkId } });
   await page.goto('/');
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
-  await expect.poll(async () => page.evaluate(key => {
-    const data = JSON.parse(localStorage.getItem(key) ?? '{}');
-    return Object.keys(data.artworks ?? {}).length;
-  }, compactSaveKey)).toBe(1);
+  const interact = page.getByTestId('gallery-interact');
+  await expect(interact).toHaveText('给画添点颜色');
+  await interact.click();
+  const easel = page.getByRole('dialog', { name: '画架设色' });
+  const start = easel.getByRole('button', { name: '开始设色', exact: true });
+  await expect(start).toBeVisible();
+  await expect(easel.getByRole('button', { name: /作品库|欣赏|挂到画架上|再配一版/ })).toHaveCount(0);
+  await expect(page.getByTestId('gallery-portal-notice')).toHaveCount(0);
+  await expect(roamingGameWorldLink(page)).toHaveCount(0);
+  await start.click();
+  await expect(page).toHaveURL(/#\/play\/coloring-feitian-lotus$/);
+  await expect(page.getByRole('button', { name: '完成作品', exact: true })).toBeDisabled();
+
   const data = await page.evaluate(({ artworkKey, compactSaveKey }) => ({
     original: localStorage.getItem(artworkKey),
     compact: JSON.parse(localStorage.getItem(compactSaveKey)!),
@@ -353,37 +411,9 @@ test('已有 2D 作品可从精简作品库上架，第一馆仍需完成现场�
   }), { artworkKey, compactSaveKey });
   expect(data.original).toBe(prior);
   expect(data.full).toBeNull();
-  expect(data.compact).toMatchObject({ coloringCompleted: false, displayedArtworkId: null, ceremonySeen: false });
-  const artworkId = Object.keys(data.compact.artworks)[0];
-  expect(data.compact.artworks[artworkId]).toMatchObject({
-    levelId: work.id, artworkVersion: work.artworkVersion, colors, submittedAt: timestamp,
+  expect(data.compact).toMatchObject({ coloringCompleted: false, ceremonySeen: false,
+    artworks: { [previousArtwork.artworkId]: previousArtwork },
   });
-
-  const interact = page.getByTestId('gallery-interact');
-  await interact.click();
-  await page.getByRole('button', { name: '从作品库更换画作' }).click();
-  await page.getByRole('dialog', { name: '我的填色作品库' }).getByRole('button', { name: /莲瓣团花/ }).click();
-  const preview = page.getByRole('dialog', { name: '欣赏画作' });
-  const mount = preview.getByRole('button', { name: '挂到画架上' });
-  const exportPng = preview.getByRole('button', { name: '导出PNG' });
-  await expect(exportPng).toBeEnabled();
-  await expect(exportPng).toBeInViewport({ ratio: 1 });
-  await expect(mount).toBeInViewport({ ratio: 1 });
-  await mount.click();
-  await expect(page.getByText('这幅画挂好了。', { exact: true })).toBeVisible();
-  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), compactSaveKey)).toMatchObject({
-    displayedArtworkId: artworkId, coloringCompleted: false, firstSuccessSeen: false, ceremonySeen: false,
-  });
-  await expect(page.getByTestId('gallery-portal-notice')).toHaveCount(0);
-  await expect(roamingGameWorldLink(page)).toHaveCount(0);
-
-  await page.reload();
-  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
-  await expect(interact).toHaveText('欣赏或更换画作', { timeout: 30_000 });
-  await interact.click();
-  await expect(page.getByRole('button', { name: '开始设色' })).toBeVisible();
-  await page.getByRole('button', { name: '欣赏当前作品' }).click();
-  await expect(preview.getByRole('img', { name: '莲瓣团花，你的填色作品' })).toBeVisible();
 });
 
 test('精简版完成前两项后使用完整画架，挂画讲解结束再解锁画卷', async ({ page, isMobile, browserName }) => {
@@ -399,7 +429,8 @@ test('精简版完成前两项后使用完整画架，挂画讲解结束再解�
       version: 1, position, heading: yaw, cameraYaw: yaw, visitedEvents: [],
     }));
   }, { worldKey, galleryKey, position, yaw,
-    record: { ...emptyFirstGallery, muralParts: restoredMuralParts, caissonCompleted: true } });
+    record: { ...emptyFirstGallery, muralParts: restoredMuralParts, caissonCompleted: true,
+      artworks: { [savedRosette.artworkId]: savedRosette } } });
   const texture = () => page.waitForFunction(() => Reflect.get(window, '__terrain')?.inspect().galleryDisplay?.easelVisible);
   const finish = page.getByRole('button', { name: '完成作品', exact: true });
   async function colorArea(name: string) {
@@ -453,7 +484,7 @@ test('精简版完成前两项后使用完整画架，挂画讲解结束再解�
   await expect(page.getByTestId('gallery-portal-question')).toHaveCount(0);
   await interact.click();
   await expect(page.getByRole('heading', { name: '画架设色' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '从作品库更换画作' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '从作品库更换画作' })).toHaveCount(0);
   const enter = page.getByRole('button', { name: '开始设色', exact: true });
   const checkpoint = await page.evaluate(() => Reflect.get(window, '__terrain').inspect().checkpoint);
   await enter.click();
@@ -485,11 +516,18 @@ test('精简版完成前两项后使用完整画架，挂画讲解结束再解�
   expect(saved.claim).toBeUndefined();
   await expect(page.locator('.gallery-subtitle')).toContainText('真的挂上去了', { timeout: 30_000 });
   await expect(page.getByTestId('gallery-portal-question')).toHaveCount(0);
+  const feedbackSeen = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).firstSuccessSeen, galleryKey);
+  expect(await feedbackSeen()).toBe(false);
+  await page.reload();
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await expect(page.locator('.gallery-subtitle')).toContainText('真的挂上去了', { timeout: 30_000 });
+  await expect(page.getByTestId('gallery-portal-question')).toHaveCount(0);
   await page.locator('.gallery-subtitle').click();
   await expect(page.locator('.gallery-subtitle')).toContainText('敦煌纹样的色彩', { timeout: 20_000 });
   await expect(page.getByTestId('gallery-portal-question')).toHaveCount(0);
   await page.locator('.gallery-subtitle').click();
   await finishCeremony(page, 'skip');
+  expect(await feedbackSeen()).toBe(true);
   // The traveler may have started toward the scroll before the skip was clicked.
   // Revisit the easel at its recorded checkpoint to verify the saved exhibition.
   await page.evaluate(({ worldKey, checkpoint }) => {
@@ -501,6 +539,16 @@ test('精简版完成前两项后使用完整画架，挂画讲解结束再解�
   await expect(page.getByTestId('gallery-interact')).toHaveText('欣赏或更换画作', { timeout: 20_000 });
   await expect(easelInvitation).toHaveCount(0);
   await page.getByTestId('gallery-interact').click();
+  await expect(page.getByRole('button', { name: '欣赏当前作品' })).toBeVisible();
   await page.getByRole('button', { name: '从作品库更换画作' }).click();
-  await expect(page.getByRole('heading', { name: '我的填色作品库' })).toBeVisible();
+  await page.getByRole('dialog', { name: '我的填色作品库' }).getByRole('button', { name: /莲瓣团花/ }).click();
+  const preview = page.getByRole('dialog', { name: '欣赏画作' });
+  await expect(preview.getByRole('img', { name: '莲瓣团花，你的填色作品' })).toBeVisible();
+  const mount = preview.getByRole('button', { name: '挂到画架上' });
+  await expect(mount).toBeInViewport({ ratio: 1 });
+  await mount.click();
+  await expect(page.getByText('这幅画挂好了。', { exact: true })).toBeVisible();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), galleryKey)).toMatchObject({
+    displayedArtworkId: savedRosette.artworkId, coloringCompleted: true, ceremonySeen: true,
+  });
 });

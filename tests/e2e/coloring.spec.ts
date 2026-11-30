@@ -4,7 +4,7 @@ import type { AssetDefinition, ColoringLevel, Level, SpotDifferenceLevel } from 
 import { isMobileProject, mobileLandscapeViewport, mobilePortraitViewport, supportedResizeViewports } from './supported-viewports';
 import { dragSpotView, expectSpotSynchronized, readSpotView, setSpotZoom } from './spot-view-controls';
 import { getLevelChoices } from '../../src/content/level-roadmap';
-import { unlockPatternsForTest } from './gallery-unlock-fixtures';
+import { unlockCompactGamesForTest, unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level);
@@ -23,7 +23,10 @@ const legacyArtworkKey = 'dunhuang:artworks:v1';
 const progressKey = 'dunhuang:progress:v1';
 const imageLoadTimeout = 45_000;
 test.setTimeout(60_000);
-test.beforeEach(async ({ page }) => unlockPatternsForTest(page));
+test.beforeEach(async ({ page }) => {
+  await unlockCompactGamesForTest(page);
+  await unlockPatternsForTest(page);
+});
 
 interface Rect { x: number; y: number; width: number; height: number }
 interface ColoringLayout { width: number; height: number; image: Rect; zoom: number; animating: boolean; reducedMotion: boolean }

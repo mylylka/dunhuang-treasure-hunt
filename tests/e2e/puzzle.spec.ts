@@ -5,6 +5,9 @@ import type { PieceLayout, PuzzleLayout } from '../../src/games/puzzle/rules';
 import { puzzleRoadmap } from '../../src/content/level-roadmap';
 import { compactPlayableViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport, supportedResizeViewports } from './supported-viewports';
 import { expectSpotSynchronized, readSpotView, setSpotZoom } from './spot-view-controls';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level);

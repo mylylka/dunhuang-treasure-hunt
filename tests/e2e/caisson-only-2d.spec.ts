@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import type { Level, ThemeDefinition } from '../../src/types';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const themes = JSON.parse(readFileSync('src/content/themes.json', 'utf8')) as ThemeDefinition[];
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level);
 
-test('精简版无需馆内解锁即可打开 2D 目录，目录沿用当前展示范围', async ({ page }) => {
+test('精简版第一馆通关后可打开现有 2D 目录', async ({ page }) => {
   const archivedLevelIds = new Set([
     'coloring-three-rabbits', 'coloring-grape-pomegranate', 'coloring-grape-lotus', 'coloring-lotus-camellia',
   ]);
@@ -29,7 +32,7 @@ test('精简版无需馆内解锁即可打开 2D 目录，目录沿用当前展�
   }
 });
 
-test('每个已制作的 2D 关卡都可从直接链接进入', async ({ page }) => {
+test('第一馆通关后可从直接链接进入已制作的 2D 关卡', async ({ page }) => {
   test.setTimeout(120_000);
   for (const level of levels) {
     await page.goto(`/#/play/${level.id}`);

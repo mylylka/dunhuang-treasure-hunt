@@ -52,9 +52,23 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
   let introductionsAllowed = false;
   let retainWhileMoving = false;
   let pauseRemaining = 0;
+  let onCueSettled: ((finished: boolean) => void) | undefined;
   const current = () => queue[index] ?? null;
-  function cancel() { introduction = null; queue = []; index = 0; time = 0; pauseRemaining = 0; retainWhileMoving = false; cueId++; }
-  function say(lines: readonly GalleryLine[], retain = false) { introduction = null; queue = lines; index = 0; time = 0; pauseRemaining = 0; cueId++; retainWhileMoving = retain; }
+  function settleCue(finished: boolean) {
+    const callback = onCueSettled;
+    onCueSettled = undefined;
+    callback?.(finished);
+  }
+  function cancel() {
+    introduction = null; queue = []; index = 0; time = 0; pauseRemaining = 0; retainWhileMoving = false; cueId++;
+    settleCue(false);
+  }
+  function say(lines: readonly GalleryLine[], retain = false, onSettled?: (finished: boolean) => void) {
+    cancel();
+    queue = lines;
+    retainWhileMoving = retain;
+    onCueSettled = onSettled;
+  }
   const easelInvitation = () => introductionsAllowed && nearby === 'easel' && !easelInvitationDismissed &&
     !current() && !easelCompleted && !seen.has('easel');
   function nextCue() {
@@ -66,6 +80,7 @@ export function createFirstGalleryEvents(initialSeen: readonly GalleryInteractio
         finishedIntroduction = introduction;
         introduction = null;
       }
+      settleCue(true);
     }
   }
   function advanceCue() {

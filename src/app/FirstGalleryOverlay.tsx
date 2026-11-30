@@ -107,20 +107,22 @@ export function FirstGalleryOverlay(props: Props) {
   const compact = isCaissonOnlyMode();
   const [loaded, setLoaded] = useState(loadFirstGallery);
   const data = loaded.data, unlocked = isFirstGalleryCeremonyReady(data, compact);
-  const canManageArtworks = compact || data.coloringCompleted;
+  const canManageArtworks = data.coloringCompleted;
   const [panel, setPanel] = useState<'easel' | 'library' | 'artwork' | 'caisson' | 'scroll' | null>(null);
   const [caissonOrigin, setCaissonOrigin] = useState<readonly { x: number; y: number }[] | null>(null);
   const [selected, setSelected] = useState<FirstGalleryArtwork | null>(null);
   const [notice, setNotice] = useState('');
   const [libraryLimit, setLibraryLimit] = useState(6);
   const [displayResult, setDisplayResult] = useState<{ id: string | null; ready: boolean } | null>(null);
-  const lastRequest = useRef(-1), feedbackSeen = useRef(false), portalPresented = useRef(false);
+  const [feedbackSaveFailed, setFeedbackSaveFailed] = useState(false);
+  const lastRequest = useRef(-1), feedbackInFlight = useRef<WorldRuntime | null>(null), portalPresented = useRef(false);
   const portalNavigation = useRef(0);
   const nearby = snapshot.gallery?.nearby;
   const easelReady = nearby === 'easel' && snapshot.gallery?.easelReady;
-  const displayedArtwork = getGalleryEaselArtwork(data, compact);
+  const displayedArtwork = getGalleryEaselArtwork(data);
   const artworkId = displayedArtwork?.artworkId ?? null;
   const displayReady = displayResult?.id === artworkId && displayResult.ready;
+  const displayFailed = displayResult?.id === artworkId && !displayResult.ready;
   const mural = snapshot.gallery?.mural;
   const muralActive = mural?.active === true;
   const muralInvited = mural?.phase === 'invite';
@@ -142,15 +144,18 @@ export function FirstGalleryOverlay(props: Props) {
   useEffect(() => subscribeFirstGallery(() => {
     const next = loadFirstGallery();
     setLoaded(next);
-    if (!compact && !next.data.coloringCompleted) {
+    if (!next.data.coloringCompleted) {
       setPanel(current => current === 'library' || current === 'artwork' ? 'easel' : current);
       setSelected(null);
     }
-  }), [compact]);
+  }), []);
   useEffect(() => () => cancelAnimationFrame(portalNavigation.current), []);
   useEffect(() => { props.onOccupied(occupied || muralActive || portalPlaying); }, [occupied, muralActive, portalPlaying, props.onOccupied]);
   useEffect(() => { runtime?.setGalleryInteractionBlocked?.(occupied); }, [occupied, runtime]);
-  useEffect(() => () => { runtime?.setGalleryInteractionBlocked?.(false); }, [runtime]);
+  useEffect(() => () => {
+    if (feedbackInFlight.current === runtime) feedbackInFlight.current = null;
+    runtime?.setGalleryInteractionBlocked?.(false);
+  }, [runtime]);
   useEffect(() => {
     if (!runtime || !ready) return;
     setDisplayResult(null);
@@ -176,18 +181,24 @@ export function FirstGalleryOverlay(props: Props) {
     // the same record without requiring a new texture.
   }, [ready, runtime, artworkId, catalog]);
   useEffect(() => {
-    if (!displayReady || blocked || occupied || muralVisible || portalPlaying || nearby !== 'easel' || snapshot.moving || !data.coloringCompleted || data.firstSuccessSeen || feedbackSeen.current) return;
-    feedbackSeen.current = true;
-    runtime?.showGalleryCue?.([
+    if (!runtime?.showGalleryCue || !displayReady || blocked || occupied || muralVisible || portalPlaying || nearby !== 'easel' || snapshot.moving ||
+      !data.coloringCompleted || data.firstSuccessSeen || feedbackSaveFailed || feedbackInFlight.current === runtime) return;
+    feedbackInFlight.current = runtime;
+    runtime.showGalleryCue([
       galleryNarratedLine('easel-hung', 'easel'), galleryNarratedLine('easel-color-note', 'easel'),
-    ], true);
-    const result = markGalleryColoringFeedbackSeen(); if (!result.ok) setNotice(result.message);
-  }, [displayReady, blocked, occupied, muralVisible, portalPlaying, nearby, snapshot.moving, data.coloringCompleted, data.firstSuccessSeen, runtime]);
+    ], true, finished => {
+      if (feedbackInFlight.current !== runtime) return;
+      feedbackInFlight.current = null;
+      if (!finished) return;
+      const result = markGalleryColoringFeedbackSeen();
+      if (!result.ok) { setFeedbackSaveFailed(true); setNotice(result.message); }
+    });
+  }, [displayReady, blocked, occupied, muralVisible, portalPlaying, nearby, snapshot.moving, data.coloringCompleted, data.firstSuccessSeen, feedbackSaveFailed, runtime]);
   useEffect(() => {
     if (!props.portalPending || !ready || blocked || occupied || muralVisible || caissonView || !snapshot.gallery?.portalReady) return;
-    const awaitingArtwork = nearby === 'easel' && !data.firstSuccessSeen && !feedbackSeen.current && !notice;
+    const awaitingArtwork = nearby === 'easel' && !data.firstSuccessSeen && !displayFailed && !feedbackSaveFailed;
     if (!awaitingArtwork) runtime?.startGalleryPortal?.();
-  }, [props.portalPending, ready, blocked, occupied, muralVisible, caissonView, snapshot.gallery?.portalReady, nearby, data.firstSuccessSeen, displayReady, notice, runtime]);
+  }, [props.portalPending, ready, blocked, occupied, muralVisible, caissonView, snapshot.gallery?.portalReady, nearby, data.firstSuccessSeen, displayFailed, feedbackSaveFailed, runtime]);
   useEffect(() => {
     if (!ready || blocked || (portal !== 'arrived' && portal !== 'skipped') || portalPresented.current) return;
     portalPresented.current = true;

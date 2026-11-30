@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { ColoringLevel, SpotDifferenceLevel } from '../../src/types';
 import type { Point, Rectangle } from '../../src/runtime/geometry';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 // CDP sends genuine multi-touch input; it exercises pointer capture and browser gesture prevention.
 test.use({ browserName: 'chromium', channel: process.platform === 'darwin' ? 'chrome' : undefined,

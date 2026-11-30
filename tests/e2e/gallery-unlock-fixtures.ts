@@ -26,6 +26,10 @@ export async function unlockPatternsForTest(page: Page, key = 'dunhuang:first-ga
   }, { artworkId, finishedAt, key });
 }
 
+export function unlockCompactGamesForTest(page: Page) {
+  return unlockPatternsForTest(page, 'dunhuang:first-gallery-caisson:v1');
+}
+
 export async function unlockMusicForTest(page: Page) {
   await page.addInitScript(keys => {
     for (const key of keys) localStorage.setItem(`dunhuang:music-gallery:progress:v1:${key}`, 'yes');

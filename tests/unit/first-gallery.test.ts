@@ -141,11 +141,12 @@ describe('第一馆进度、画架和作品库', () => {
         coloringCompleted: false, ceremonySeen: false, displayedArtworkId: null });
       expect(isFirstGalleryCeremonyReady(state, true)).toBe(false);
       const [savedArtwork] = Object.values(state.artworks);
-      expect(selectGalleryArtwork(savedArtwork.artworkId, store).ok).toBe(true);
-      const afterSelection = loadFirstGallery(store).data;
-      expect(getGalleryEaselArtwork(afterSelection, true)).toEqual(savedArtwork);
-      expect(afterSelection).toMatchObject({ coloringCompleted: false, firstSuccessSeen: false, ceremonySeen: false });
-      expect(isFirstGalleryCeremonyReady(afterSelection, true)).toBe(false);
+      expect(selectGalleryArtwork(savedArtwork.artworkId, store).ok).toBe(false);
+      expect(store.getItem(CAISSON_ONLY_GALLERY_STORAGE_KEY)).toBe(once);
+      const stale = { ...state, displayedArtworkId: savedArtwork.artworkId };
+      store.setItem(CAISSON_ONLY_GALLERY_STORAGE_KEY, JSON.stringify(stale));
+      expect(getGalleryEaselArtwork(loadFirstGallery(store).data)).toBeUndefined();
+      expect(store.getItem(CAISSON_ONLY_GALLERY_STORAGE_KEY)).toBe(JSON.stringify(stale));
       expect(store.getItem(FIRST_GALLERY_STORAGE_KEY)).toBe(fullGallery);
     } finally {
       vi.unstubAllGlobals();

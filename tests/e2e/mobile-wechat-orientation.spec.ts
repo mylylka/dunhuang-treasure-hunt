@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 const phoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger';
 
 test('手机内嵌浏览器能力报告不完整时，竖屏阻挡并在横屏保留同一局', async ({ browser }, info) => {
@@ -6,6 +7,7 @@ test('手机内嵌浏览器能力报告不完整时，竖屏阻挡并在横屏�
     screen: { width: 393, height: 852 }, userAgent: phoneUA, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
+    await unlockCompactGamesForTest(page);
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => 0 });
       const original = window.matchMedia.bind(window);
@@ -47,6 +49,7 @@ test('触控电脑的窄竖窗口不被误判为手机', async ({ browser }, inf
     screen: { width: 1440, height: 900 }, isMobile: false, hasTouch: true });
   const page = await context.newPage();
   try {
+    await unlockCompactGamesForTest(page);
     await page.goto('/#/themes');
     await expect(page.getByTestId('mobile-landscape-gate')).toBeHidden();
   } finally { await context.close(); }

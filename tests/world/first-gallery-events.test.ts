@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFirstGalleryEvents, galleryBlockedRegion, galleryNearby } from '../../src/world/first-gallery-events';
 import { GALLERY_TARGETS } from '../../src/content/world/first-gallery-v001';
+import { galleryNarratedLine } from '../../src/content/world/first-gallery-narration';
 import { readGalleryColoringEntry, startGalleryColoring } from '../../src/services/first-gallery-entry';
 import { defaultWorldCheckpoint } from '../../src/world/session';
 import { isTerrainWalkable, TERRAIN_SPAWN, toTerrainPoint } from '../../src/world/terrain-rules-v001';
@@ -116,6 +117,28 @@ describe('first gallery exploration cues and access', () => {
     expect(events.snapshot()).toMatchObject({ line: null, easelReady: true });
     expect(events.consumeIntroduction()).toBe('easel');
     expect(events.consumeIntroduction()).toBeNull();
+  });
+  it('settles the easel feedback after both lines, and reports an interrupted attempt separately', () => {
+    const events = createFirstGalleryEvents();
+    const completed = { ...state, easel: true };
+    const lines = [galleryNarratedLine('easel-hung', 'easel'), galleryNarratedLine('easel-color-note', 'easel')];
+    const settled: boolean[] = [];
+    events.update(GALLERY_TARGETS.easel, false, .05, completed);
+    events.say(lines, true, finished => settled.push(finished));
+    expect(events.advanceCue()).toBe(true);
+    expect(events.snapshot().line?.narration).toBe('easel-color-note');
+    expect(settled).toEqual([]);
+    events.update(courtyard(-20, 0), false, .05, completed);
+    expect(settled).toEqual([false]);
+
+    events.update(GALLERY_TARGETS.easel, false, .05, completed);
+    events.say(lines, true, finished => settled.push(finished));
+    expect(events.advanceCue()).toBe(true);
+    expect(settled).toEqual([false]);
+    expect(events.advanceCue()).toBe(true);
+    expect(settled).toEqual([false, true]);
+    events.cancel();
+    expect(settled).toEqual([false, true]);
   });
   it('blocks locked halls from side/rear as well as the entry', () => {
     for (const p of [{ x: 46, z: 5 }, { x: 30, z: -28 }, { x: 68, z: -38 }]) {

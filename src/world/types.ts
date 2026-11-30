@@ -55,7 +55,8 @@ export interface WorldRuntime {
   unlockMusicGamePortal?(): void;
   finishHallArrival?(): void;
   retryPreviewStreaming?(): void;
-  showGalleryCue?(lines: readonly import('../content/world/first-gallery-v001').GalleryLine[], retainWhileMoving?: boolean): void;
+  showGalleryCue?(lines: readonly import('../content/world/first-gallery-v001').GalleryLine[], retainWhileMoving?: boolean,
+    onSettled?: (finished: boolean) => void): void;
   playGalleryCaissonNarration?(id: import('../content/world/first-gallery-narration').FirstGalleryNarrationId, onFinish: () => void): void;
   skipGalleryCue?(): boolean;
   observeGalleryCaisson?(enabled: boolean): void;

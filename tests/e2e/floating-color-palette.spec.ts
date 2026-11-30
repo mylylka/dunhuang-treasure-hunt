@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { ColoringLevel } from '../../src/types';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 test.use({ viewport: { width: 852, height: 330 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 test.setTimeout(60_000);

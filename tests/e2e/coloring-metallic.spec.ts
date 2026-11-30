@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import type { AssetDefinition, ColoringLevel, ColoringMaterialId, Level } from '../../src/types';
 import { sampleColoringMaterial } from '../../src/games/coloring/materials';
+import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
+
+test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
 const levels = readdirSync('src/content/levels').filter(path => path.endsWith('.json'))
   .map(path => JSON.parse(readFileSync(`src/content/levels/${path}`, 'utf8')) as Level)
@@ -140,6 +143,7 @@ test('所有填色关都有金银入口，手机六常用格和完整色盘15格
     viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const page = await context.newPage();
   try {
+    await unlockCompactGamesForTest(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const level of levels) {
       await open(page, level);

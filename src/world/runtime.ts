@@ -151,6 +151,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   let galleryBlocked = false, galleryCueId = -1;
   let galleryDisplay: ReturnType<typeof createFirstGalleryDisplay> | null = null;
   let galleryMuralPreparation: 'loading' | 'failed' | undefined = 'loading';
+  let muralInvitationWasOffered = false;
   let galleryArtwork: HTMLCanvasElement | null = null;
   let muralGazeTarget: GalleryTarget | null = null;
   let portalWalk: ReturnType<typeof createGalleryPortalWalk> = null;
@@ -732,7 +733,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     schedule();
   }
   function canStartGalleryPortal() {
-    return !!(terrain && galleryState && inFirstGallery() && galleryDisplay && galleryStepped && !portalStarted && !moving && galleryPortalUnlocked()
+    return !!(terrain && galleryState && inFirstGallery() && (!caissonOnly || connectedGalleryAt(checkpoint) === 'first')
+      && galleryDisplay && galleryStepped && !portalStarted && !moving && galleryPortalUnlocked()
       && !galleryState.ceremonySeen && !gallery?.snapshot().cue && canControlCamera());
   }
   function stopGalleryClearSound() {
@@ -1293,7 +1295,11 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const readIntroduction = gallery.consumeIntroduction();
       if (readIntroduction && readIntroduction !== 'scroll') markGalleryIntroductionSeen(readIntroduction);
       const cue = gallery.snapshot();
-      if (cue.easelInvitation && wasMoving && !moving) input.releaseMouseLook();
+      const muralInvitationOffered = caissonOnly && mural?.phase === 'invite';
+      if (!moving && ((cue.easelInvitation && wasMoving) || (muralInvitationOffered && (wasMoving || !muralInvitationWasOffered)))) {
+        input.releaseMouseLook();
+      }
+      muralInvitationWasOffered = muralInvitationOffered;
       if (mural?.active) {
         const targetId = mural.gaze();
         if (targetId !== muralGazeTarget) {
@@ -1657,9 +1663,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       if (!value) canvas.focus({ preventScroll: true });
       schedule(); emit();
     },
-    showGalleryCue(lines, retainWhileMoving) {
-      if (!gallery || !inFirstGallery()) return;
-      gallery.say(lines, retainWhileMoving);
+    showGalleryCue(lines, retainWhileMoving, onSettled) {
+      if (!gallery || !inFirstGallery() || disposed || failed) { onSettled?.(false); return; }
+      gallery.say(lines, retainWhileMoving, onSettled);
       if (galleryArtworkFeedbackActive()) { input.clear(); moving = false; }
       syncGalleryNarration();
       schedule(); emit();
