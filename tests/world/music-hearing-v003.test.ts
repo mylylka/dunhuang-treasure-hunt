@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {createMusicEncounters} from '../../src/world/music-encounters';
 import {musicSpatialGain} from '../../src/world/music-arrival-audio';
-import {terrainCanHearMusic, terrainMusicSpatial} from '../../src/world/terrain-events-v001';
+import {connectedTerrainMusicSpatial, terrainCanHearMusic, terrainMusicSpatial} from '../../src/world/terrain-events-v001';
 import {fromTerrainPoint,toTerrainPoint,TERRAIN_ROUTES} from '../../src/content/world/terrain-layout-v001';
 const initial={x:-10,z:40},options={useAudiblePlayback:true,hearingDuration:2.5};
 describe('terrain v003 heard-music anticipation',()=>{
@@ -62,5 +62,19 @@ describe('terrain v003 heard-music anticipation',()=>{
     const early=at(.2),near=at(1);
     expect(early).toBeGreaterThan(.0025);expect(early).toBeLessThan(.03);
     expect(near).toBeGreaterThan(early*8);expect(near).toBeGreaterThan(.25);
+  });
+  it('brings up the linked hillside music with a continuous rise toward the existing near mix', () => {
+    const route = TERRAIN_ROUTES[0].points.map(point => fromTerrainPoint('music', point));
+    const gains = route.map(point => musicSpatialGain(point, connectedTerrainMusicSpatial));
+    const hillside = fromTerrainPoint('music', { x: 130.09, z: 20.19 });
+    expect(gains[0]).toBe(0);
+    expect(terrainCanHearMusic(hillside)).toBe(true);
+    expect(musicSpatialGain(hillside, connectedTerrainMusicSpatial) * .4).toBeGreaterThan(.07);
+    expect(gains.every((gain, index) => index === 0 || gain >= gains[index - 1] - .005)).toBe(true);
+    expect(gains.at(-1)).toBeCloseTo(musicSpatialGain(route.at(-1)!, terrainMusicSpatial));
+    for (const point of TERRAIN_ROUTES[1].points) {
+      const fromPavilion = fromTerrainPoint('music', point);
+      expect(musicSpatialGain(fromPavilion, connectedTerrainMusicSpatial)).toBe(musicSpatialGain(fromPavilion, terrainMusicSpatial));
+    }
   });
 });
