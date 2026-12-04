@@ -18,6 +18,8 @@
 
 解释框左侧显示供稿壁画，右侧显示名称、音色、录音说明。点选即播放，录音播完、再次点画面或按 Escape 均关闭卡片并恢复漫游。播放失败可重试，静音时可读图文并手动关闭。三个模型从楼梯开始补载，图像和录音按点中的乐器请求。
 
+精简试玩入口 `/`（Co-Work，`data-co-work-music-scenery="v001"`）同样开放二楼点听：该入口不写 `data-music-instruments`，先前按“布景不互动”关闭了点选，乐器装置能看见却点不开。现按乐舞坊 v002 同行资料开放同样的点听链路，门禁只到二楼地面；`runtime` 的乐器点选不再因精简入口而提前返回。该入口没有音乐馆任务与进度，点听不写完成记录，其余（暂停环境音、图文卡片、录音、关闭恢复漫游）与同行入口一致。
+
 九条已有音色沿用供稿试听页。竖箜篌为现代复原，筚篥由高音管代听。海螺音色参考馆藏与声学介绍，拍板、羯鼓各补一句。录音按原供稿接入，音频来源区分供稿 README 所列 CCMusic 与单独交付的 MP3。 [故宫博物院《法螺》](https://www.dpm.org.cn/lemmas/244658.html) · [国立历史博物馆《镶银法螺》](https://collections.culture.tw/nmh_collectionsweb/Collection?GID=M6MKMWMBMCM2) · [大都会艺术博物馆《螺号》](https://www.metmuseum.org/it/perspectives/brass-beginnings-conch-trumpet-fanfare) · [《乐动敦煌》拍板介绍](https://www.gsyanyi.com/col_zgsdt/202311/ED1B6CB283AC57D775A212B568F85DE1.htm) · [唐·南卓《羯鼓录》](https://www.shidianguji.com/book/SK1697/chapter/1lc4mq70ifsib)
 
 ## 构建

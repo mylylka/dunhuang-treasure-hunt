@@ -660,7 +660,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     if(!canControlCamera())return;
     if (mogaoGamePortal && nearMogaoGamePortal(checkpoint) && enterGamePortal(mogaoGamePortal, options.mogaoExhibit?.onGamePortal, point)) return;
     if (musicGamePortal && nearMusicGamePortal(checkpoint) && enterGamePortal(musicGamePortal, options.musicGamePortal?.onEnter, point)) return;
-    if (point && !musicSceneryOnly && options.onMusicInstrument && world.musicInstruments && checkpoint.walkSurface === 'music-floor-2') {
+    if (point && options.onMusicInstrument && world.musicInstruments && checkpoint.walkSurface === 'music-floor-2') {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const x = (point.clientX - rect.left) / rect.width * 2 - 1;
