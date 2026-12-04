@@ -298,7 +298,7 @@ export default function WorldScreen(props: Props) {
         firstGallery: callbacks.current.firstGallery, onGalleryInteract: requestGallery,
         connectedGalleries,
         musicSceneryOnly,
-        previewAllGalleries: connectedGalleries && previewAllGalleries,
+        previewAllGalleries,
         travelerId,
         musicBalconyV2, flyingHistory: flyingHistoryPreview,
         ...(!musicSceneryOnly ? {

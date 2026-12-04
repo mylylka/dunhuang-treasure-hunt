@@ -92,10 +92,11 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const [firstGallery] = useState(() => document.getElementById('root')?.dataset.firstGallery === 'v001');
   const [caissonOnly] = useState(() => document.getElementById('root')?.dataset.caissonOnly === 'v001');
   const [connectedGalleries] = useState(() => !caissonOnly && document.getElementById('root')?.dataset.connectedGalleries === 'v001');
+  const coWorkMusicScenery = caissonOnly && document.getElementById('root')?.dataset.coWorkMusicScenery === 'v001';
   const developerToolsAvailable = import.meta.env.DEV && (connectedGalleries || caissonOnly);
   const canPreviewMiniGames = developerToolsAvailable && connectedGalleries;
-  const canPreviewAllGalleries = canPreviewMiniGames
-    && document.getElementById('root')?.dataset.previewAllGalleries === 'v001';
+  const canPreviewAllGalleries = developerToolsAvailable && (coWorkMusicScenery ||
+    (connectedGalleries && document.getElementById('root')?.dataset.previewAllGalleries === 'v001'));
   const [previewAllGalleries, setPreviewAllGalleries] = useState(false);
   const [previewMiniGames, setPreviewMiniGames] = useState(false);
   const travelerSelectionEnabled = connectedGalleries || caissonOnly;
@@ -138,10 +139,10 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const mainRef = useRef<HTMLElement>(null);
   const [worldSessionOptions] = useState<WorldSessionOptions>(() => {
     if (connectedGalleries) return CONNECTED_GALLERY_SESSION_OPTIONS;
-    const entry = document.getElementById('root')?.dataset;
-    if (caissonOnly && entry?.coWorkMusicScenery === 'v001') {
+    if (coWorkMusicScenery) {
       const desertVariant = new URLSearchParams(window.location.search).get('desertDecoration');
-      return coWorkMusicSessionOptions(entry.environment === 'v001' && desertVariant !== '0' && desertVariant !== 'v004');
+      const environment = document.getElementById('root')?.dataset.environment;
+      return coWorkMusicSessionOptions(environment === 'v001' && desertVariant !== '0' && desertVariant !== 'v004');
     }
     return firstGallery ? { ...(caissonOnly ? TERRAIN_CAISSON_ONLY_SESSION_OPTIONS : TERRAIN_FIRST_GALLERY_SESSION_OPTIONS), key: caissonOnly ? CAISSON_ONLY_WORLD_SESSION_KEY : FIRST_GALLERY_WORLD_SESSION_KEY } : document.getElementById('root')?.dataset.musicCompanion === 'v002' ? (document.getElementById('root')?.dataset.musicGuide === 'v001' ? MUSIC_GUIDE_SESSION_OPTIONS : MUSIC_COMPANION_SESSION_OPTIONS_V2) : document.getElementById('root')?.dataset.musicCompanion === 'v001' ? MUSIC_COMPANION_SESSION_OPTIONS : document.getElementById('root')?.dataset.mogaoExhibit === 'v001' ? MOGAO_EXHIBIT_SESSION_OPTIONS : document.getElementById('root')?.dataset.mogaoUpper === 'v002' ? UPPER_SESSION_OPTIONS : document.getElementById('root')?.dataset.terrain === 'v001' ? TERRAIN_SESSION_OPTIONS : document.getElementById('root')?.dataset.flowRevision === 'v013' ? MOGAO_SESSION_OPTIONS_V13 : document.getElementById('root')?.dataset.mogao === 'v012' ? MOGAO_SESSION_OPTIONS_V12 : document.getElementById('root')?.dataset.mogao === 'v011' ? MOGAO_SESSION_OPTIONS_V11 : document.getElementById('root')?.dataset.mogao === 'v010' ? MOGAO_SESSION_OPTIONS_V10 : document.getElementById('root')?.dataset.mogao === 'v009' ? MOGAO_SESSION_OPTIONS_V9 : document.getElementById('root')?.dataset.mogao === 'v008' ? MOGAO_SESSION_OPTIONS_V8 : document.getElementById('root')?.dataset.mogao === 'v007' ? MOGAO_SESSION_OPTIONS_V7 : document.getElementById('root')?.dataset.mogao === 'v006' ? MOGAO_SESSION_OPTIONS_V6 : document.getElementById('root')?.dataset.mogao === 'v003' ? MOGAO_SESSION_OPTIONS_V3 : document.getElementById('root')?.dataset.mogao === 'v002' ? MOGAO_SESSION_OPTIONS_V2 : document.getElementById('root')?.dataset.mogao === 'v001' ? MOGAO_SESSION_OPTIONS : document.getElementById('root')?.dataset.musicPavilion === 'v006' ? { ...MUSIC_SESSION_OPTIONS_V4, key: 'dunhuang:music-pavilion-preview:v6' } : document.getElementById('root')?.dataset.musicPavilion === 'v005' ? { ...MUSIC_SESSION_OPTIONS_V4, key: 'dunhuang:music-pavilion-preview:v5' } : document.getElementById('root')?.dataset.musicPavilion === 'v004' ? MUSIC_SESSION_OPTIONS_V4 : document.getElementById('root')?.dataset.flyingVoice === 'v001' ? { ...MUSIC_SESSION_OPTIONS_V3, key: FLYING_VOICE_SESSION_KEY } : document.getElementById('root')?.dataset.musicPavilion === 'v003' ? MUSIC_SESSION_OPTIONS_V3 : document.getElementById('root')?.dataset.musicPavilion === 'v002' ? MUSIC_SESSION_OPTIONS_V2 : document.getElementById('root')?.dataset.musicPavilion === 'v001'
     ? { key: MUSIC_SESSION_KEY, colliders: MUSIC_PLAYER_COLLIDERS } : {};
@@ -632,19 +633,20 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   }
 
   function renderDeveloperSettings() {
+    const routePreviewStatus = coWorkMusicScenery
+      ? (previewAllGalleries ? '纹彩院至乐舞坊的路线已开放。返回漫游即可前往乐舞坊两层。' : '临时开放纹彩院至乐舞坊的路线，刷新页面后恢复。')
+      : (previewAllGalleries ? '三馆路线已开放。返回漫游可直接前往任意场馆。' : '临时开放三馆路线及总览地图，刷新页面后恢复。');
     return <div className="page narrow-page page-settings">
       <Breadcrumb catalog={catalog} items={[{ label: '设置', href: '#/settings' }, { label: '开发者功能' }]} />
       <div className="text-page-heading"><h1>开发者功能</h1></div>
       <div className="text-scroll">
-        {canPreviewMiniGames && <div className="setting-row">
+        {(canPreviewMiniGames || canPreviewAllGalleries) && <div className="setting-row">
           <div><h2>场馆试玩</h2>
-            {canPreviewAllGalleries && <p role="status">{previewAllGalleries
-              ? '三馆路线已开放。返回漫游可直接前往任意场馆。'
-              : '临时开放三馆路线及总览地图，刷新页面后恢复。'}</p>}
-            <button type="button" className="text-link" onClick={() => {
+            {canPreviewAllGalleries && <p role="status">{routePreviewStatus}</p>}
+            {canPreviewMiniGames && <button type="button" className="text-link" onClick={() => {
               setPreviewMiniGames(true);
               goTo('/themes');
-            }}>试玩小游戏</button>
+            }}>试玩小游戏</button>}
           </div>
           {canPreviewAllGalleries && <button type="button" className="button button-secondary" onClick={togglePreviewAllGalleries}>
             {previewAllGalleries ? '恢复正常门禁' : '一键解锁所有场馆'}

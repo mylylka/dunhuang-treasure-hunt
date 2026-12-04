@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { TERRAIN_REGIONS, TERRAIN_SPAWN, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
+import { fromTerrainPoint, TERRAIN_REGIONS, TERRAIN_SPAWN, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
 import { unlockPatternsForTest, useGalleryInspectionStation } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => {
@@ -206,10 +206,120 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '1');
 });
 
-test('co-work 现有入口的设置不提供试玩解锁', async ({ page }) => {
-  for (const entry of ['/', '/first-gallery-v001.html']) {
+test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原站位', async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await useGalleryInspectionStation(page);
+  await unlockPatternsForTest(page);
+  const progressKey = 'dunhuang:first-gallery-caisson:v1';
+  const checkpointKey = 'dunhuang:first-gallery-caisson-world:v1';
+  const fullProgress = 'dunhuang:first-gallery:v1';
+  const fullCheckpoint = 'dunhuang:first-gallery-world:v1';
+  const position = toTerrainPoint('courtyard', { x: -12, z: 7.45 });
+  const yaw = TERRAIN_REGIONS.courtyard.yaw;
+  const checkpoint = { version: 1, position: { x: position.x, z: position.z }, heading: yaw, cameraYaw: yaw, visitedEvents: [] };
+  await page.addInitScript(({ progressKey, checkpointKey, fullCheckpoint, checkpoint }) => {
+    localStorage.setItem(progressKey, JSON.stringify({
+      version: 1, muralParts: ['lotus'], caissonCompleted: false, coloringCompleted: false, ceremonySeen: false,
+    }));
+    sessionStorage.setItem(checkpointKey, JSON.stringify(checkpoint));
+    sessionStorage.setItem(fullCheckpoint, JSON.stringify({ ...checkpoint, heading: .3, cameraYaw: .3 }));
+  }, { progressKey, checkpointKey, fullCheckpoint, checkpoint });
+  await page.goto('/');
+  const ready = () => expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  const worldReturn = () => page.getByTestId('world-return').click();
+  const unlock = () => page.getByRole('button', { name: '一键解锁所有场馆', exact: true });
+  const restore = () => page.getByRole('button', { name: '恢复正常门禁', exact: true });
+  const stored = () => page.evaluate(({ progressKey, checkpointKey, fullProgress, fullCheckpoint }) => ({
+    progress: localStorage.getItem(progressKey), checkpoint: sessionStorage.getItem(checkpointKey),
+    fullProgress: localStorage.getItem(fullProgress), fullCheckpoint: sessionStorage.getItem(fullCheckpoint),
+    otherProgress: Object.keys(localStorage).filter(key => key.startsWith('dunhuang:music-gallery:progress:v1:')
+      || key.startsWith('dunhuang:mogao-exhibit:progress:') || key.startsWith('dunhuang:mogao-hall-a:progress:')),
+  }), { progressKey, checkpointKey, fullProgress, fullCheckpoint });
+  const currentPosition = () => page.evaluate(() => Reflect.get(window, '__terrain').inspect().checkpoint.position);
+  const courtyardZ = async () => fromTerrainPoint('courtyard', await currentPosition()).z;
+  const readScope = () => page.evaluate(() => {
+    const runtime = Reflect.get(window, '__terrain').inspect();
+    return { cliff: runtime.terrain.scene.streaming.cliffTowerVisible,
+      musicGamePortal: runtime.musicGamePortalNearby, mogaoGamePortal: runtime.mogaoGamePortalNearby };
+  });
+  const walkOut = async (check: () => Promise<void>) => {
+    if (isMobile) {
+      const box = await page.getByRole('group', { name: '拖动摇杆行走' }).boundingBox();
+      if (!box) throw new Error('找不到横屏摇杆');
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
+      try {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...center, y: center.y + box.height * .35 }] });
+        await check();
+      } finally {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await cdp.detach();
+      }
+    } else {
+      await page.keyboard.down('ArrowDown');
+      try {
+        await check();
+      } finally {
+        await page.keyboard.up('ArrowDown');
+      }
+    }
+  };
+  const openDeveloper = async () => {
+    if (await page.evaluate(() => document.pointerLockElement !== null)) {
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+      await page.waitForFunction(() => document.pointerLockElement === null);
+    }
+    await page.getByRole('navigation', { name: '世界导航' }).getByRole('link', { name: '设置' }).click();
+    await page.getByRole('link', { name: '开发者功能', exact: true }).click();
+  };
+
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await ready();
+  expect(await courtyardZ()).toBeCloseTo(7.45, 2);
+  await walkOut(async () => {
+    await expect.poll(courtyardZ).toBeGreaterThan(7.65);
+    await page.waitForTimeout(500);
+    expect(await courtyardZ()).toBeLessThanOrEqual(8.01);
+  });
+  await openDeveloper();
+  const original = await stored();
+  expect(original.checkpoint).not.toBeNull();
+  const originalPosition = JSON.parse(original.checkpoint!).position;
+  await unlock().click();
+  await expect(restore()).toBeVisible();
+  await worldReturn();
+  await ready();
+  expect(await currentPosition()).toEqual(originalPosition);
+  await walkOut(async () => {
+    await expect.poll(courtyardZ, { timeout: 10000 }).toBeGreaterThan(8.85);
+  });
+  await expect(page.getByTestId('world-mini-map-toggle')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
+  expect(await readScope()).toMatchObject({ cliff: false, musicGamePortal: false, mogaoGamePortal: false });
+  await openDeveloper();
+  expect(await stored()).toEqual(original);
+  await restore().click();
+  await expect(unlock()).toBeVisible();
+  await worldReturn();
+  await ready();
+  expect(await currentPosition()).toEqual(originalPosition);
+  await walkOut(async () => {
+    await page.waitForTimeout(700);
+    expect(await courtyardZ()).toBeLessThanOrEqual(8.01);
+  });
+});
+
+test('普通设置及未显式启用的独立三馆开发入口没有路线解锁按钮', async ({ page }) => {
+  const fullEntry = '/first-gallery-v001.html';
+  for (const entry of ['/', fullEntry]) {
     await page.goto(`${entry}#/settings`);
     await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '一键解锁所有场馆' })).toHaveCount(0);
   }
+  await page.getByRole('link', { name: '开发者功能', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '开发者功能' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '一键解锁所有场馆' })).toHaveCount(0);
 });

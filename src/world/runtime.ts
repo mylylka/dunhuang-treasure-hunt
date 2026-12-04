@@ -108,7 +108,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   const musicSceneryOnly = caissonOnly && !!options.musicSceneryOnly;
   const threeGalleries = !caissonOnly && !!options.connectedGalleries;
   const connected = threeGalleries || musicSceneryOnly;
-  const previewAll = threeGalleries && !!options.previewAllGalleries;
+  const previewMusicRoute = connected && !!options.previewAllGalleries;
+  const previewAll = threeGalleries && previewMusicRoute;
   const desertVariant = new URLSearchParams(window.location.search).get('desertDecoration');
   const desertEnabled = terrain && (connected || caissonOnly) && !!options.environmentVersion && desertVariant !== '0';
   const compactDesertScenery = desertEnabled && caissonOnly && !musicSceneryOnly;
@@ -139,7 +140,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   let galleryState = options.firstGallery ? loadFirstGallery().data : null;
   const firstGalleryUnlocked = () => (!caissonOnly || musicSceneryOnly) && !!galleryState && isFirstGalleryUnlocked(galleryState);
   const galleryPortalUnlocked = () => !!galleryState && isFirstGalleryCeremonyReady(galleryState, caissonOnly);
-  const canVisitMusic = () => previewAll || firstGalleryUnlocked();
+  const canVisitMusic = () => previewMusicRoute || firstGalleryUnlocked();
   const canVisitCliff = () => previewAll || (!musicSceneryOnly && firstGalleryUnlocked() && musicGalleryUnlocked);
   const gallery = options.firstGallery ? createFirstGalleryEvents(galleryState?.introductionsSeen, caissonOnly) : null;
   const galleryNarration = gallery ? createFirstGalleryNarration(options.sound ?? defaultSoundPreferences()) : null;
