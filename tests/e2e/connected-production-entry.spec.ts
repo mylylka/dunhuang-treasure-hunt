@@ -101,6 +101,8 @@ test('从指南直达后首次回到三馆漫游仍需确认已保存的旅人',
   await expect(page.getByTestId('world-host')).toHaveCount(0);
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', TERRAIN_SPAWN.z.toFixed(3));
   await expect(page.getByTestId('world-task-toggle')).toBeVisible();
 });
 
@@ -122,12 +124,14 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByRole('button', { name: '一键解锁所有场馆' }).click();
   await expect(page.getByRole('button', { name: '恢复正常门禁' })).toBeVisible();
   await page.getByTestId('world-return').click();
+  await expect(page.getByRole('radio', { name: '鸣沙' })).toBeChecked();
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '3');
   await page.getByTestId('world-mini-map-close').click();
   const start = TERRAIN_SPAWN.z.toFixed(3);
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
   await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', start);
   await page.keyboard.down('ArrowUp');
   try {
@@ -152,6 +156,7 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await page.getByRole('button', { name: '恢复正常门禁' }).click();
   await page.getByTestId('world-return').click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 50_000 });
+  await expect(page.getByTestId('world-position')).toHaveAttribute('data-x', TERRAIN_SPAWN.x.toFixed(3));
   await expect(page.getByTestId('world-position')).toHaveAttribute('data-z', start);
   await page.getByTestId('world-mini-map-toggle').click();
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '1');

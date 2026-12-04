@@ -8,6 +8,8 @@ export interface MusicSpatialAudio {
   departureFade?: { maxX:number; startZ:number; endZ:number };
   /** Raise smooth distance gain to make distant notes softer without shortening range. */
   falloffExponent?: number;
+  /** Minimum share of the gentler distance curve for music heard from far away. */
+  distantGainFloor?(point:WorldPoint):number;
   /** Optional region-specific departure mask, using the same local coordinates. */
   gainMultiplier?(point:WorldPoint):number;
 }
@@ -29,7 +31,9 @@ export function musicSpatialGain(p:WorldPoint,spatial:MusicSpatialAudio){
   const t=Math.max(0,Math.min(1,(spatial.outerRadius-distance)/(spatial.outerRadius-spatial.innerRadius)));
   const fade=spatial.departureFade;
   const departure=fade&&p.x<fade.maxX?Math.max(0,Math.min(1,(p.z-fade.startZ)/(fade.endZ-fade.startZ))):1;
-  const distanceGain=Math.pow(t*t*(3-2*t),Math.max(.1,spatial.falloffExponent??1));
+  const smoothGain=t*t*(3-2*t);
+  const distanceGain=Math.max(Math.pow(smoothGain,Math.max(.1,spatial.falloffExponent??1)),
+    smoothGain*(spatial.distantGainFloor?.(p)??0));
   const multiplier=Math.max(0,Math.min(1,spatial.gainMultiplier?.(p)??1));
   return distanceGain*departure*departure*(3-2*departure)*multiplier;
 }
@@ -38,7 +42,7 @@ export function musicSpatialGain(p:WorldPoint,spatial:MusicSpatialAudio){
 export function createMusicArrivalAudio(initial: SoundPreferences, spatial:MusicSpatialAudio = MUSIC_LAYOUT_V2.audio,
     deferUntilNear = false, assetPath = 'music-pavilion/v002/arrival-plucks.wav') {
   let disposed=false,unlocked=false,blocked=false,status:'loading'|'ready'|'error'='loading';
-  let preferences=initial,point:WorldPoint|null=null,yaw=0,gainValue=0,ducked=false,enabled=true;
+  let preferences=initial,point:WorldPoint|null=null,yaw=0,gainValue=0,duckingGain=1,enabled=true;
   let context:AudioContext|null=null,buffer:AudioBuffer|null=null,source:AudioBufferSourceNode|null=null;
   let gain:GainNode|null=null,pan:StereoPannerNode|null=null,recording:MediaStreamAudioDestinationNode|null=null;
   let bytes:ArrayBuffer|null=null,pending:Promise<void>|null=null;
@@ -79,7 +83,7 @@ export function createMusicArrivalAudio(initial: SoundPreferences, spatial:Music
   function apply(){
     sampleAudibleClock();
     const silent=!point||!enabled||blocked||document.hidden||!preferences.enabled;
-    gainValue=point&&!silent?musicSpatialGain(point,spatial)*preferences.volume*(ducked ? .22 : 1):0;
+    gainValue=point&&!silent?musicSpatialGain(point,spatial)*preferences.volume*duckingGain:0;
     if(!context)return;
     if(gain){gain.gain.cancelScheduledValues(context.currentTime);gain.gain.setTargetAtTime(gainValue,context.currentTime,silent ? .008 : .12);}
     if(pan&&point){const dx=spatial.source[0]-point.x,dz=spatial.source[2]-point.z;
@@ -104,7 +108,10 @@ export function createMusicArrivalAudio(initial: SoundPreferences, spatial:Music
     },
     setEnabled(value:boolean){if(value!==enabled){enabled=value;apply();}},
     setBlocked(value:boolean){blocked=value;apply();},
-    setDucked(value:boolean){if(value!==ducked){ducked=value;apply();}},
+    setDucked(value:boolean,level=.22){
+      const next=value?level:1;
+      if(next!==duckingGain){duckingGain=next;apply();}
+    },
     setPreferences(value:SoundPreferences){preferences=value;apply();},
     retry(){if(status==='error'){bytes=null;buffer=null;void load();}},
     loading:()=>requested&&(status==='loading'||pending!==null),

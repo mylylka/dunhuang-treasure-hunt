@@ -41,7 +41,7 @@ import companionConfig from '../content/world/music-companion-v001.json';
 import { createMusicCompanion } from './companion-follow';
 import { createCompanionSpeech } from './companion-speech';
 import { companionPreviewCheckpoint } from './music-companion-session';
-import { terrainCanHearMusic, terrainMusicSpatial } from './terrain-events-v001';
+import { connectedTerrainMusicSpatial, terrainCanHearMusic, terrainMusicSpatial } from './terrain-events-v001';
 import { TERRAIN_BOUNDS, TERRAIN_PLAYER_COLLIDERS, TERRAIN_SPAWN, TERRAIN_RUN_SPEED, TERRAIN_WALK_SPEED, fromTerrainPoint, terrainSurfaceHeight, terrainRegionAt, moveTerrainPlayer, sanitizeTerrainPosition } from './terrain-rules-v001';
 import { terrainCameraSpace, terrainFollowPose, terrainPose, settleTerrainCamera, terrainLocalCamera, TERRAIN_OVERVIEW, ENVIRONMENT_OVERVIEW } from './terrain-camera-v001';
 import {mogaoCameraSpace as mogaoCameraSpaceV11,mogaoFollowPose as mogaoFollowPoseV11,settleStairCamera} from './mogao-camera-v011';
@@ -67,7 +67,7 @@ import * as mogaoV2Rules from './mogao-rules-v002';
 import { mogaoCameraSpace as mogaoCameraSpaceV2, mogaoFollowPose as mogaoFollowPoseV2 } from './mogao-camera-v002';
 import { mogaoCameraSpace, mogaoFollowPose } from './mogao-camera-v001';
 import { createMusicEncounters, nearMuralSteps } from './music-encounters';
-import { musicEncounters } from '../content/world/music-encounters';
+import { connectedMusicQuestion, musicEncounters } from '../content/world/music-encounters';
 import { registerSpeechSkip } from '../services/speech-skip';
 import { MUSIC_PLAYER_COLLIDERS_V4, MUSIC_LAYOUT_V4, nearFlyingMuralV4, musicSurfaceHeightV4, inMusicCourtV4 } from './music-pavilion-rules-v004';
 import { musicCameraSpaceV4, flyingCameraPoseV4 } from './music-pavilion-v004';
@@ -544,7 +544,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   const musicAudioInScope = previewResources?.mode !== 'cliff' && previewResources?.mode !== 'courtyard';
   const audio = musicV2 && musicAudioInScope ? createMusicArrivalAudio(
     options.sound ?? defaultSoundPreferences(),
-    terrain ? terrainMusicSpatial : musicV4 ? MUSIC_LAYOUT_V4.audio : undefined,
+    terrain ? (connected ? connectedTerrainMusicSpatial : terrainMusicSpatial) : musicV4 ? MUSIC_LAYOUT_V4.audio : undefined,
     !!previewResources,
     connected ? 'music-pavilion-arrival/v001/dunhuang-sizhu.mp3' : undefined,
   ) : null;
@@ -553,7 +553,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     terrain ? { useAudiblePlayback: true, hearingDuration: 2.5, musicAvailable: world.musicCourtyardReady } : undefined,
   ) : null;
   const encounterVoices=encounters?{
-    music:createFlyingVoice(()=>new Audio(worldAssetUrl(musicEncounters.music.audioPath)),options.sound??defaultSoundPreferences()),
+    music:createFlyingVoice(()=>new Audio(worldAssetUrl(connected ? connectedMusicQuestion.audioPath : musicEncounters.music.audioPath)),options.sound??defaultSoundPreferences()),
     mural:createFlyingVoice(()=>new Audio(worldAssetUrl(musicEncounters.mural.audioPath)),options.sound??defaultSoundPreferences()),
   }:null;
   let terrainMusicArmed = false;
@@ -585,12 +585,14 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   });
   function currentEncounterVoice(){const id=encounters?.state?.id;return id?encounterVoices?.[id]:undefined;}
   function syncMusicDucking() {
+    const encounterSpeaking = currentEncounterVoice()?.inspect().playing;
+    const musicQuestionSpeaking = connected && encounterSpeaking && encounters?.state?.id === 'music';
     const speaking = Boolean(
       guideVisit?.speechLine || companion?.state.dialogue || history?.speaking ||
-      voice?.inspect().playing || currentEncounterVoice()?.inspect().playing ||
+      voice?.inspect().playing || encounterSpeaking ||
       buddhaVoice?.inspect()?.playing || galleryNarration?.inspect()?.playing
     );
-    audio?.setDucked(speaking);
+    audio?.setDucked(speaking, musicQuestionSpeaking ? connectedMusicQuestion.backgroundLevel : undefined);
     soundPlayer.setGalleryCuesDucked(speaking);
   }
   function syncMusicPlayback() {

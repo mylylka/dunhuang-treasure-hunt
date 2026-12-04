@@ -16,7 +16,7 @@ const caissonOnly = isCaissonOnlyMode();
 const root = document.getElementById('root');
 const connected = root?.dataset.connectedGalleries === 'v001';
 const sessionKey = caissonOnly ? CAISSON_ONLY_WORLD_SESSION_KEY : FIRST_GALLERY_WORLD_SESSION_KEY;
-if (station && positions[station] && (!caissonOnly || station === 'caisson')) {
+if (station && Object.hasOwn(positions, station) && (!caissonOnly || station === 'caisson')) {
   const [x, z, yaw] = positions[station], point = toTerrainPoint('courtyard', { x, z });
   const checkpoint = defaultWorldCheckpoint(TERRAIN_SPAWN);
   checkpoint.position = { x: point.x, z: point.z }; checkpoint.heading = checkpoint.cameraYaw = yaw + TERRAIN_REGIONS.courtyard.yaw;

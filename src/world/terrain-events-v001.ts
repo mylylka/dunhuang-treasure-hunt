@@ -19,5 +19,13 @@ export const terrainMusicSpatial:MusicSpatialAudio={
     return Math.max(t*t*(3-2*t),away*away*(3-2*away));
   },
 };
+export const connectedTerrainMusicSpatial: MusicSpatialAudio = {
+  ...terrainMusicSpatial,
+  distantGainFloor(point) {
+    // Fade the extra gain on the approach side before reaching the lake and the route to the cliff.
+    const towardPavilion = Math.max(0, Math.min(1, (point.x - 15) / 20));
+    return .56 * (1 - towardPavilion * towardPavilion * (3 - 2 * towardPavilion));
+  },
+};
 /** Diagnostic range only. Encounter timing must use AudioContext evidence. */
 export function terrainCanHearMusic(point:WorldPoint){return musicSpatialGain(point,terrainMusicSpatial)*.4>=MIN_AUDIBLE_MUSIC_GAIN;}

@@ -1,0 +1,45 @@
+{
+  "id": "music-question",
+  "text": "哪里来的音乐声？",
+  "usage": "三馆联通版从纹彩院前往乐舞坊的沙丘独白",
+  "source": "婧婧提供的录音",
+  "original": {
+    "name": "哪里来的音乐声.mp3",
+    "originalPath": "vault:sha256:42b6fa3866eaa0fbb67c2980cb89446e9635377440f495644e315af0821f74b8",
+    "codec": "mp3",
+    "sampleRateHz": 44100,
+    "channels": 2,
+    "durationSeconds": 1.22775,
+    "bytes": 29516,
+    "sha256": "42b6fa3866eaa0fbb67c2980cb89446e9635377440f495644e315af0821f74b8"
+  },
+  "conversion": {
+    "tool": "ffmpeg version 7.1.1",
+    "gainDb": -7,
+    "arguments": [
+      "-map",
+      "0:a:0",
+      "-map_metadata",
+      "-1",
+      "-af",
+      "volume=-7dB",
+      "-c:a",
+      "libmp3lame",
+      "-b:a",
+      "192k",
+      "-write_xing",
+      "1",
+      "-f",
+      "mp3"
+    ]
+  },
+  "runtime": {
+    "path": "public/assets/world/traveler-voice/v003/music-question.mp3",
+    "codec": "mp3",
+    "sampleRateHz": 44100,
+    "channels": 2,
+    "durationSeconds": 1.253878,
+    "bytes": 30763,
+    "sha256": "0267f895547e37cd22a1d9e78686b433cdc848100b8dea8db95343228756147a"
+  }
+}
