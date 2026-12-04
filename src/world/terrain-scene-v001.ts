@@ -67,7 +67,8 @@ function tileGroundGrid(source: THREE.BufferGeometry, columns: number, rows: num
 /** The spatial study owns only its new terrain, paving, backdrop and water.
  * Loaded GLBs retain their existing owners, animations and material resources.
  */
-export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = false, deferGroundDetail = false, compactGround = false) {
+export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = false,
+  deferGroundDetail = false, compactGround = false, musicSceneryOnly = false) {
   const root = new THREE.Group(); root.name = 'continuous-terrain-v001';
   // These are the graybox's old plane, test stand and fixed-height road.
   // Hide them only in this explicit preview; old previews keep their geometry.
@@ -166,7 +167,8 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
   const stoneMaterials = ['#c7b69b', '#d0bea0', '#bbaa90', '#d6c6a9', '#bfae92', '#dac7a7', '#c8b999', '#cab49a']
     .map(value => new THREE.MeshStandardMaterial({color: value, vertexColors: true, roughness: 1}));
   const batches: THREE.BufferGeometry[][] = stoneMaterials.map(() => []);
-  const stones = terrainRoadStones(TERRAIN_ROUTES);
+  const routes = musicSceneryOnly ? TERRAIN_ROUTES.filter(route => route.id === 'courtyard-to-valley') : TERRAIN_ROUTES;
+  const stones = terrainRoadStones(routes);
   const surfaceHeight = enhancedEnvironment ? environmentSurfaceHeight : terrainHeight;
   for (const { center, corners, shade } of stones) {
     const vertices: number[] = [], tints: number[] = [], faces: number[] = [];
@@ -290,7 +292,7 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
     // Keep the approved GLBs. A few passable shrubs guide the long new road;
     // tree placement is supplied by the existing shared collision layouts.
     let plant = 0;
-    for (const [routeIndex,route] of TERRAIN_ROUTES.entries()) for (let i = 10; i < route.points.length - 8; i += 23) {
+    for (const [routeIndex,route] of routes.entries()) for (let i = 10; i < route.points.length - 8; i += 23) {
       const a = route.points[i - 1], p = route.points[i], side = plant++ % 2 ? -1 : 1;
       // One set of planting belongs to a shared approach, just like its paving.
       if(nearEarlierRoute(p,routeIndex,route.width+3))continue;
@@ -313,7 +315,7 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
     groundDetailPending: () => groundSurface?.detailPending() ?? false,
     inspect: () => ({environmentVersion:enhancedEnvironment?'v001':null,groundMaterial:groundSurface?.inspect(),groundVertices,groundTriangles,groundTiles:groundGeometries.length,
       visualBounds: {minX: xs[0], maxX: xs.at(-1), minZ: zs[0], maxZ: zs.at(-1)},
-      stones: stones.length, groundedAttachments: grounded, outdoorShrubs:planted,
+      stones: stones.length, roadRoutes: routes.map(route => route.id), groundedAttachments: grounded, outdoorShrubs:planted,
       water: { mode: water.object.userData.mode, reflectionUpdates: water.object.userData.reflectionUpdates }}),
     dispose() {
       water.dispose(); groundSurface?.dispose();

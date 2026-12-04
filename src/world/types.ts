@@ -112,6 +112,7 @@ export interface WorldRuntime {
 export interface WorldRuntimeOptions {
   travelerId?: import('../content/world/assets').TravelerId;
   connectedGalleries?: boolean;
+  musicSceneryOnly?: boolean;
   previewAllGalleries?: boolean;
   musicGalleryUnlocked?: boolean;
   firstGallery?: boolean;

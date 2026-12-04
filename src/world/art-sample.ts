@@ -1,6 +1,7 @@
 import { createMusicInteriorDecoration } from './music-interior-decoration';
 import { isCaissonOnlyMode } from '../services/first-gallery';
 import { CAISSON_ONLY_HIDDEN_COURTYARD_OBJECTS } from './caisson-only-props';
+import { isCaissonOnlyWalkable } from './caisson-only-scope';
 import { createMusicInteriorLighting } from './music-interior-lighting';
 import { createMusicThreeWallMural } from './music-three-wall-mural';
 import type { createMusicInstrumentDisplay } from './music-instrument-display';
@@ -92,6 +93,9 @@ export interface ArtSampleSceneOptions {
   musicPavilion?: boolean;
   musicInteriorVersion?: 'v001';
   musicBalconyV2?: boolean;
+  /** Present the connected pavilion and its finishes without exhibit interactions. */
+  musicSceneryOnly?: boolean;
+  musicUnlockedAtStart?: boolean;
   musicInstrumentDisplay?: { mobile: boolean; onChange(): void };
   musicMuralTextureLimit?: number;
   musicVersion?: 'v001' | 'v002' | 'v003' | 'v004' | 'v005' | 'v006';
@@ -263,15 +267,20 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   const enhancedEnvironment=options.terrainVersion==='v001' && options.environmentVersion==='v001';
   const firstGallery = !!options.firstGalleryStart && enhancedEnvironment;
   const caissonOnly = firstGallery && isCaissonOnlyMode();
-  const connectedGalleries = firstGallery && !caissonOnly && !!options.connectedGalleries;
-  const compactDesertScenery = caissonOnly && !!options.compactDesertScenery;
+  const musicSceneryOnly = caissonOnly && !!options.musicSceneryOnly;
+  const connectedGalleries = firstGallery && (!caissonOnly || musicSceneryOnly) && !!options.connectedGalleries;
+  const compactDesertScenery = caissonOnly && !musicSceneryOnly && !!options.compactDesertScenery;
   const sharedDesertScenery = connectedGalleries || compactDesertScenery;
   const currentFirstGalleryVisuals = connectedGalleries || caissonOnly;
   const includeVegetation = !connectedGalleries || CONNECTED_DESERT_VEGETATION;
   const compactConnectedTerrain = currentFirstGalleryVisuals && !!options.compactConnectedTerrain;
+  const finishedMusicInterior = musicSceneryOnly || !!options.musicInstrumentDisplay;
   const initialRegion = firstGalleryStreamRegion(options.firstGalleryStart ?? { x: 0, z: 0 });
-  const firstGalleryInitialGroups: readonly PreviewResourceGroup[] = connectedGalleries
+  const initialGroups: readonly PreviewResourceGroup[] = connectedGalleries
     ? connectedGalleryEntryGroups(options.firstGalleryStart!, options.previewStartSurface) : [initialRegion ?? 'courtyard'];
+  const firstGalleryInitialGroups = musicSceneryOnly
+    ? initialGroups.filter(group => group === 'courtyard' || (group === 'music' && options.musicUnlockedAtStart))
+    : initialGroups;
   const profile = options.previewResources;
   const deferMusicDetails = (connectedGalleries || profile?.mode === 'music') && !!options.musicInteriorVersion;
   // The hall is already visible from the music preview's outdoor spawn. Warm
@@ -333,7 +342,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   const caissonEnabled=hasTerrain&&options.terrainCaissonVersion==='v001';
   const currentMusicBalcony = options.musicVersion === 'v006' ? (options.musicInteriorVersion ? 'interior' : 'exterior') : undefined;
   const createMusic = (): ArtSampleMusic | null => options.musicPavilion ? v5 ? createMusicPavilionV5(
-    environment.scene, !!options.flyingAwakened,
+    environment.scene, !musicSceneryOnly && !!options.flyingAwakened,
     currentMusicBalcony ? MUSIC_PAVILION_BUILDINGS_V006[currentMusicBalcony] : options.musicInteriorVersion ? musicInteriorLayout.assets.building : undefined,
     currentMusicBalcony, deferMusicDetails, options.musicBalconyV2,
     options.musicGuide ? 'music-pavilion/v010/mural-color-poster.webp' : undefined,
@@ -426,6 +435,10 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     p.z - TERRAIN_ANCHORS.cliffStairFoot.z);
   let cliffTreesNearby = options.firstGalleryStart ? cliffTreeDistance(options.firstGalleryStart) < 85 : false;
   let connectedMusicCourtyard: THREE.Object3D | null = null;
+  let connectedMusicUnlocked = !!options.musicUnlockedAtStart;
+  const backgroundGroups = musicSceneryOnly
+    ? ['music-exterior', 'cliff-landscape', 'cliff-rocks'] as const
+    : ['music-exterior', 'cliff-rocks', 'cliff-trees', 'scenery'] as const;
   function decorationVenueVisibility() {
     return {
       music: connectedMusicCourtyard?.visible === true,
@@ -668,7 +681,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     return loadedModels;
   });
   // Start the critical transfers before generating terrain and paving on the main thread.
-  if (hasTerrain) terrain = createTerrainScene(environment.scene, enhancedEnvironment, firstGallery || scoped, compactConnectedTerrain);
+  if (hasTerrain) terrain = createTerrainScene(environment.scene, enhancedEnvironment, firstGallery || scoped, compactConnectedTerrain, musicSceneryOnly);
   const deadline = new Promise<never>((_, reject) => {
     timeout = setTimeout(() => reject(new Error('model-loading-timeout')), firstGallery ? 60_000 : 30_000);
   });
@@ -695,7 +708,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     caveLighting?.addCave(root, { colorsAtFullAdaptation: finish.materials, finishOnly: part === 'entry' });
   }
   function attachCliffModel(model: GLTF, kind: 'exterior' | 'interior' | 'tower' | 'entry' | 'buddha', detailed = true) {
-    const distantLandscape = compactDesertScenery && kind === 'exterior';
+    const distantLandscape = (compactDesertScenery || musicSceneryOnly) && kind === 'exterior';
     if (kind === 'exterior' && enhancedEnvironment && detailed) rockFinish = applyTerrainSandstoneMaterial(model.scene);
     if (v10 && kind === 'buddha') buddhaSubject = model.scene;
     if (v10 && (kind === 'interior' || kind === 'entry')) buddhaOccluders.push(model.scene);
@@ -826,8 +839,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (options.musicInteriorVersion) {
       musicInteriorRoot = root;
       musicDecoration = createMusicInteriorDecoration(root, {
-        omitUpperLantern: !!options.musicInstrumentDisplay,
-        hideLanternFixtures: !!options.musicInstrumentDisplay,
+        omitUpperLantern: finishedMusicInterior,
+        hideLanternFixtures: finishedMusicInterior,
         avoidGroundMural: !!(deferMusicDetails && options.musicMuralTextureLimit),
       });
       // The front hall is visible from the preview's outdoor starting point.
@@ -837,7 +850,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         updateMusicGroundFinish(true);
         // These upper architectural elements are procedural and visible from
         // the same courtyard view; they do not load the instrument models.
-        if (options.musicInstrumentDisplay) updateMusicUpperRelief(undefined, true);
+        if (finishedMusicInterior) updateMusicUpperRelief(undefined, true);
       }
       if (!deferMusicDetails && currentMusicBalcony === 'interior' && options.musicMuralTextureLimit) {
         musicThreeWallMural = createMusicThreeWallMural(root, options.musicMuralTextureLimit);
@@ -853,9 +866,9 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   function attachMusicInteriorLighting() {
     if (!musicInteriorRoot) throw new Error('music-interior-lighting-root-missing');
     const guide = musicGuide?.root ?? companion?.root;
-    const daylight = options.musicInstrumentDisplay && {
-      avatars: guide ? [traveler, guide] : [traveler], mobile: options.musicInstrumentDisplay.mobile,
-    };
+    const daylight = finishedMusicInterior ? {
+      avatars: guide ? [traveler, guide] : [traveler], mobile: options.musicInstrumentDisplay?.mobile ?? compactConnectedTerrain,
+    } : undefined;
     musicInteriorLighting = createMusicInteriorLighting(environment.scene, musicInteriorRoot, daylight);
     musicInteriorLighting.update(traveler.position, 0, true);
   }
@@ -885,11 +898,11 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     courtyard.scene.traverse(object => {
       if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
       const name = String(object.userData.semanticGroup ?? object.name);
-      const removedPlant = !includeVegetation && isEmbeddedCourtyardVegetation(name);
+      const removedPlant = !includeVegetation && !caissonOnly && isEmbeddedCourtyardVegetation(name);
       if (removedPlant) removedVegetation.push(object);
       const hiddenCaissonProp = caissonOnly && CAISSON_ONLY_HIDDEN_COURTYARD_OBJECTS.has(name);
       const legacyPlant = currentFirstGalleryVisuals && /^(tree-|shrub-)/.test(name);
-      const replacedRock = connectedGalleries && options.composedDesertCourtyard && isReplacedCourtyardRock(name);
+      const replacedRock = connectedGalleries && !caissonOnly && options.composedDesertCourtyard && isReplacedCourtyardRock(name);
       if (hiddenCaissonProp || legacyPlant || removedPlant || replacedRock) {
         object.visible = false;
       }
@@ -1113,7 +1126,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     let incomingCaravans: ReturnType<typeof createBactrianCaravans> | null = null;
     let incomingCaissonTexture: THREE.Texture | null = null;
     const load = async (path: string) => {
-      const lowPriority = backgroundMountain || group === 'cliff-landscape' || (compactDesertScenery && group === 'cliff-rocks');
+      const lowPriority = backgroundMountain || group === 'cliff-landscape' || ((compactDesertScenery || musicSceneryOnly) && group === 'cliff-rocks');
       const model = lowPriority ? await loadSelectedModel(path, abort.signal, undefined, 'low') : await loadModel(path, abort.signal);
       incoming.push(model.scene);
       return model;
@@ -1138,7 +1151,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       const [, tree] = await Promise.all([candidate.ready, includeVegetation ? load(MUSIC_COURTYARD_TREE.assetPath) : undefined]);
       assertLive();
       attachMusicCourtyard(root, tree);
-      root.visible = true;
+      root.visible = !musicSceneryOnly || connectedMusicUnlocked;
       const exterior = distantMusic = { pavilion: candidate, root };
       stream['music-exterior'] = 'ready';
       // The courtyard stays usable if loading the guide or interior fails.
@@ -1287,7 +1300,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       stream[group] = backgroundMountain || abort.signal.reason === sceneryDeferred ? 'idle' : 'failed';
       if (backgroundMountain && abort.signal.reason !== sceneryDeferred) sceneryRetryAt.cliff = performance.now() + 20_000;
       if (connectedGalleries && stream[group] === 'failed' &&
-        (group === 'music-exterior' || group === 'scenery' || group === 'cliff-rocks' || group === 'cliff-trees' || group === 'cliff-tower')) {
+        (group === 'music-exterior' || group === 'scenery' || group === 'cliff-rocks' || group === 'cliff-trees' || group === 'cliff-tower' || group === 'cliff-landscape')) {
         sceneryRetryAt[group] = performance.now() + 20_000;
       }
     }).catch(error => { if (!disposed) console.warn('gallery-stream-shadow-refresh', error); }).finally(() => {
@@ -1298,8 +1311,10 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   function updateFirstGalleryStreaming(position: WorldPoint, musicUnlocked: boolean, cliffUnlocked = false,
     surfaceId?: string | null, buddhaGateOpen?: boolean, hallAGateOpen?: boolean, prewarmCliffTower = false) {
     if (!streamReady || disposed) return;
-    if (caissonOnly) return;
+    if (caissonOnly && !musicSceneryOnly) return;
     if (connectedGalleries) {
+      connectedMusicUnlocked = musicUnlocked;
+      const prepareMusic = musicUnlocked && (!musicSceneryOnly || !isCaissonOnlyWalkable(position));
       if (connectedCliffUnlocked !== cliffUnlocked) {
         connectedCliffUnlocked = cliffUnlocked;
         if (connectedCliffTower) {
@@ -1328,22 +1343,25 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         connectedMusicCourtyard.visible = musicUnlocked;
         if (musicTree) musicTree.root.visible = musicUnlocked;
       }
-      if (!musicUnlocked) streamControllers.get('music-exterior')?.abort(sceneryDeferred);
+      if (!musicUnlocked) {
+        streamControllers.get('music-exterior')?.abort(sceneryDeferred);
+        if (musicSceneryOnly) streamControllers.get('music')?.abort(sceneryDeferred);
+      }
       const approach = connectedGalleryApproachGroups(position, surfaceId, {
-        courtyardReady: stream.courtyard === 'ready', musicUnlocked, cliffUnlocked, buddhaGateOpen, hallAGateOpen,
+        courtyardReady: stream.courtyard === 'ready', musicUnlocked: prepareMusic, cliffUnlocked, buddhaGateOpen, hallAGateOpen,
       });
       updateLocalExhibitStreaming(position, surfaceId, approach.includes('music'));
       updatePreviewApproach(approach);
       // The low mountain is already drawn from the lake. On desktop, use time
       // inside the music gallery to replace it; phones already use the final compact mesh.
-      if (options.composedDesertCourtyard && musicUnlocked && surfaceId?.startsWith('music-') && stream.music === 'ready'
+      if (!musicSceneryOnly && options.composedDesertCourtyard && musicUnlocked && surfaceId?.startsWith('music-') && stream.music === 'ready'
         && stream.cliff === 'idle' && lowMountain && !streamControllers.size && performance.now() >= (sceneryRetryAt.cliff ?? 0)) {
         warmingCliffLandscape = true;
         beginStream('cliff', true);
       }
       if (!streamControllers.size) {
-        for (const group of ['music-exterior', 'cliff-rocks', 'cliff-trees', 'scenery'] as const) {
-          if (group === 'music-exterior' && (!musicUnlocked || !options.musicPavilion || music)) continue;
+        for (const group of backgroundGroups) {
+          if (group === 'music-exterior' && (!prepareMusic || !options.musicPavilion || music)) continue;
           if (group === 'cliff-trees' && (!includeVegetation
             || (options.connectedDesertOverlook && (!cliffUnlocked || !cliffTreesNearby)))) continue;
           if (stream[group] === 'failed' && performance.now() >= (sceneryRetryAt[group] ?? Infinity)) stream[group] = 'idle';
@@ -1362,7 +1380,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   }
   function firstGalleryEntryStatus(position: WorldPoint, surfaceId?: string | null,
     musicUnlocked = true, cliffUnlocked = true) {
-    if (caissonOnly) return null;
+    if (caissonOnly && !musicSceneryOnly) return null;
     if (connectedGalleries) return checkPreviewEntry(connectedGalleryEntryGroups(position, surfaceId).flatMap(group => {
       if (group === 'cliff' && cliffUnlocked) return ['cliff', 'cliff-tower'] as const;
       return group === 'courtyard' || (group === 'music' ? musicUnlocked : cliffUnlocked) ? [group] : [];
@@ -1389,7 +1407,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (streamControllers.size > Number(streamControllers.has('cliff-tower'))) {
       if (connectedGalleries) {
         if (warmingCliffLandscape && !queue.includes('cliff')) streamControllers.get('cliff')?.abort(sceneryDeferred);
-        for (const background of ['scenery', 'cliff-rocks', 'cliff-trees'] as const) {
+        for (const background of ['scenery', 'cliff-rocks', 'cliff-trees', 'cliff-landscape'] as const) {
           streamControllers.get(background)?.abort(sceneryDeferred);
         }
         // A nearby music entrance will use this exact building after it arrives.
@@ -1410,7 +1428,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       if (status !== 'idle' && !(status === 'failed' && (retry || !previous?.[detail]))) continue;
       void pavilion.loadDetail(detail, true).then(loaded => {
         if (!loaded || disposed) return;
-        if (options.musicInstrumentDisplay && musicInteriorRoot) musicInteriorLighting?.include(musicInteriorRoot);
+        if (finishedMusicInterior && musicInteriorRoot) musicInteriorLighting?.include(musicInteriorRoot);
         if (lightingRenderer) environmentLighting?.refresh(lightingRenderer);
       }).catch(error => { if (!disposed) console.warn('music-detail-shadow-refresh', error); });
     }
@@ -1419,7 +1437,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (!status || (status === 'failed' && (retry || !previous?.interiorMural))) {
       musicThreeWallMural?.dispose();
       musicThreeWallMural = createMusicThreeWallMural(musicInteriorRoot, options.musicMuralTextureLimit);
-      if (options.musicInstrumentDisplay) {
+      if (finishedMusicInterior) {
         const mural = musicThreeWallMural;
         void mural.ready.then(() => {
           if (musicThreeWallMural === mural && musicInteriorRoot) musicInteriorLighting?.include(musicInteriorRoot);
@@ -1469,14 +1487,14 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       previousMusicHallFinishApproach = hallFinishApproach;
       loadMusicDetailApproaches(prepareConnectedMusic ? connectedMusicDetails : musicPreviewDetailApproaches(musicPosition, surfaceId));
     }
-    if (options.musicInstrumentDisplay) {
+    if (finishedMusicInterior) {
       // The upper finish is generated locally; let first-floor textures finish
       // first on the courtyard approach, but never delay an upstairs restore.
       const groundSettled = !!musicGroundWalls && !!musicGroundCeiling &&
         musicGroundWalls.inspect().status !== 'loading' && musicGroundCeiling.inspect().status !== 'loading';
       updateMusicUpperRelief(surfaceId, hallFinishApproach && (groundSettled || musicGroundFinishFailed));
-      updateMusicInstruments(position, surfaceId);
     }
+    if (!musicSceneryOnly && options.musicInstrumentDisplay) updateMusicInstruments(position, surfaceId);
   }
   function updatePreviewApproach(groups: readonly StreamGroup[]) {
     const approach = groups.filter(previewGroupEnabled);
@@ -1501,8 +1519,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   function updateMusicUpperRelief(surfaceId?: string | null, visibleFromCourtyard = false) {
     const approaching = visibleFromCourtyard || isMusicInstrumentDisplayApproach(surfaceId);
     if (!approaching) musicUpperReliefFailed = false;
-    const parent = musicInteriorRoot, presentation = options.musicInstrumentDisplay;
-    if (!approaching || !parent || !presentation || musicUpperWalls || musicUpperReliefImporting || musicUpperReliefFailed) return;
+    const parent = musicInteriorRoot;
+    if (!approaching || !parent || !finishedMusicInterior || musicUpperWalls || musicUpperReliefImporting || musicUpperReliefFailed) return;
     musicUpperReliefImporting = true;
     void Promise.all([import('./music-upper-wall-relief'), import('./music-interior-relief-ceiling-v001'),
       import('./music-transition-trim-v001'), import('./music-transition-ceiling-v001'),
@@ -1536,7 +1554,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         musicUpperFloor = mountedFloor;
         musicBalconyFloor = mountedBalconyFloor;
         musicBalconyRail = mountedBalconyRail;
-        presentation.onChange();
+        options.musicInstrumentDisplay?.onChange();
       } catch (error) {
         if (mountedWalls) { musicInteriorLighting?.exclude(mountedWalls.group); mountedWalls.dispose(); }
         if (mountedCeiling) { musicInteriorLighting?.exclude(mountedCeiling.group); mountedCeiling.dispose(); }
@@ -1649,7 +1667,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
           for (const [group, request] of streamControllers) {
             if (group === 'cliff' && warmingCliffLandscape && !request.signal.aborted) continue;
             // An aborted scenery load can be handing its slot to a pending venue.
-            if (request.signal.aborted || (group !== 'cliff-rocks' && group !== 'cliff-trees' && group !== 'scenery')) return 'venue';
+            if (request.signal.aborted || (group !== 'cliff-rocks' && group !== 'cliff-trees' && group !== 'cliff-landscape' && group !== 'scenery')) return 'venue';
           }
           return streamControllers.size ? 'scenery' : null;
         },

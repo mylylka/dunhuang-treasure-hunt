@@ -1,7 +1,7 @@
 import { createFirstGalleryGaze } from './first-gallery-gaze';
 import { createFirstGalleryDisplay } from './first-gallery-display';
 import { createFirstGalleryEvents, galleryBlockedRegion, galleryNearby } from './first-gallery-events';
-import { connectedGalleryAt, connectedGalleryBlockedRegion, connectedGalleryStartCheckpoint, isMogaoWalkSurface, isMusicWalkSurface, sanitizeConnectedGalleryCheckpoint } from './connected-gallery-session';
+import { connectedGalleryAt, connectedGalleryBlockedRegion, connectedGalleryStartCheckpoint, isMogaoWalkSurface, isMusicWalkSurface, sanitizeCoWorkMusicCheckpoint, sanitizeConnectedGalleryCheckpoint } from './connected-gallery-session';
 import { createFirstGalleryMural, FIRST_GALLERY_MURAL_MARKER_KEY, MURAL_RENEW_SECONDS, muralObserver } from './first-gallery-mural';
 import { CAISSON_ONLY_MURAL_MARKER_KEY } from '../services/first-gallery-entry';
 import { firstGalleryCaissonCameraPose, GALLERY_CAISSON_CAMERA_SECONDS, galleryCaissonCoreVisible, projectGalleryCaissonQuad } from './first-gallery-caisson-camera';
@@ -11,7 +11,7 @@ import { GALLERY_INTRO, GALLERY_TARGETS, type GalleryTarget } from '../content/w
 import { createFirstGalleryNarration } from './first-gallery-narration';
 import type { FirstGalleryNarrationId } from '../content/world/first-gallery-narration';
 import { completeGalleryMuralPart, loadFirstGallery, subscribeFirstGallery, isFirstGalleryUnlocked, isFirstGalleryCeremonyReady, isCaissonOnlyMode, markGalleryIntroductionSeen } from '../services/first-gallery';
-import { isCaissonOnlyWalkable } from './caisson-only-scope';
+import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable } from './caisson-only-scope';
 import { createMusicCompanionV2 } from './companion-follow-v002';
 import { companionPreviewCheckpointV2, musicGuidePreviewCheckpoint, sanitizeMusicCompanionCheckpoint } from './music-companion-session-v002';
 import { createMusicGuideVisit } from './music-guide-visit';
@@ -25,7 +25,7 @@ import { getMusicInteriorStairOptions, startMusicInteriorStairAssist, advanceMus
 import { getUpperStairOptions, startUpperStairAssist, advanceUpperStairAssistFrame, isUpperStairAssistArea, type UpperStairAssistState } from './mogao-upper-stair-assist';
 import { createMogaoGroundGuidance } from './mogao-ground-guidance';
 import upperLayout from '../content/world/mogao-upper-v002.json';
-import { moveUpperPlayer, upperFloorHeight } from './mogao-upper-navigation';
+import { moveUpperPlayer, upperFloorHeight, type UpperWalkState } from './mogao-upper-navigation';
 import { UPPER_SESSION_OPTIONS, upperPreviewCheckpoint } from './mogao-upper-session';
 import { createMogaoGamePortal, nearMogaoGamePortal } from './mogao-game-portal';
 import { createGalleryGamePortal } from './first-gallery-portal-light';
@@ -94,7 +94,7 @@ import { clampCameraYaw, movePlayer, movementVector, RUN_SPEED, sanitizePosition
 import { CONNECTED_DESERT_VEGETATION } from '../content/world/desert-vegetation';
 import { createDesertDecorationStreaming } from './desert-decoration-streaming';
 import { createDesertOasisStreaming, inOasisRidgeApproach } from './desert-oasis-streaming-v013';
-import type { DiscoveryId, MogaoExhibitHall, WorldCheckpoint, WorldRuntime, WorldRuntimeOptions, WorldSnapshot, WorldView } from './types';
+import type { DiscoveryId, MogaoExhibitHall, WorldCheckpoint, WorldPoint, WorldRuntime, WorldRuntimeOptions, WorldSnapshot, WorldView } from './types';
 
 export function createWorldRuntime(container: HTMLElement, options: WorldRuntimeOptions): WorldRuntime {
   let disposed = false;
@@ -105,11 +105,13 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   let view: WorldView = 'follow';
   const terrain = options.terrainVersion === 'v001';
   const caissonOnly = !!options.firstGallery && isCaissonOnlyMode();
-  const connected = !caissonOnly && !!options.connectedGalleries;
-  const previewAll = connected && !!options.previewAllGalleries;
+  const musicSceneryOnly = caissonOnly && !!options.musicSceneryOnly;
+  const threeGalleries = !caissonOnly && !!options.connectedGalleries;
+  const connected = threeGalleries || musicSceneryOnly;
+  const previewAll = threeGalleries && !!options.previewAllGalleries;
   const desertVariant = new URLSearchParams(window.location.search).get('desertDecoration');
   const desertEnabled = terrain && (connected || caissonOnly) && !!options.environmentVersion && desertVariant !== '0';
-  const compactDesertScenery = desertEnabled && caissonOnly;
+  const compactDesertScenery = desertEnabled && caissonOnly && !musicSceneryOnly;
   const previousDesertLayout = connected && desertVariant === 'v004';
   const composedCourtyard = connected && desertEnabled && !previousDesertLayout;
   let desert: ReturnType<typeof createDesertDecorationStreaming> | undefined;
@@ -135,10 +137,10 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   let previewEntry: WorldSnapshot['previewEntry'];
   let previewAttempt: { position: WorldCheckpoint['position']; surface?: string } | undefined;
   let galleryState = options.firstGallery ? loadFirstGallery().data : null;
-  const firstGalleryUnlocked = () => !caissonOnly && !!galleryState && isFirstGalleryUnlocked(galleryState);
+  const firstGalleryUnlocked = () => (!caissonOnly || musicSceneryOnly) && !!galleryState && isFirstGalleryUnlocked(galleryState);
   const galleryPortalUnlocked = () => !!galleryState && isFirstGalleryCeremonyReady(galleryState, caissonOnly);
   const canVisitMusic = () => previewAll || firstGalleryUnlocked();
-  const canVisitCliff = () => previewAll || (firstGalleryUnlocked() && musicGalleryUnlocked);
+  const canVisitCliff = () => previewAll || (!musicSceneryOnly && firstGalleryUnlocked() && musicGalleryUnlocked);
   const gallery = options.firstGallery ? createFirstGalleryEvents(galleryState?.introductionsSeen, caissonOnly) : null;
   const galleryNarration = gallery ? createFirstGalleryNarration(options.sound ?? defaultSoundPreferences()) : null;
   const galleryCaissonGaze = gallery ? createBuddhaGaze() : null;
@@ -172,7 +174,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   const mural = gallery ? createFirstGalleryMural((part, replayParts) => {
     if (replayParts) { galleryDisplay?.setParts(replayParts); return true; }
     return completeGalleryMuralPart(part).ok;
-  }, savedMuralMarker, connected, caissonOnly) : null;
+  }, savedMuralMarker, threeGalleries, caissonOnly) : null;
   let galleryCaissonView: { entry: FirstGalleryMuralCameraPose; time: number; returning: boolean } | null = null;
   const unsubscribeGallery = options.firstGallery ? subscribeFirstGallery(local => {
     const previouslyUnlocked = galleryPortalUnlocked();
@@ -185,7 +187,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }) : () => {};
   const upper = options.mogaoUpperVersion === 'v002';
   const musicInterior = options.companionVersion === 'v002';
-  const musicInstrumentDisplay = musicInterior && !!options.onMusicInstrument;
+  const musicInstrumentDisplay = musicInterior && !musicSceneryOnly && !!options.onMusicInstrument;
   const interiorNavigation = musicInterior && (options.musicBalconyV2 || musicInstrumentDisplay) ? createMusicInteriorNavigation({
     compactBalcony: options.musicBalconyV2,
     additionalSolids: musicInstrumentDisplay ? MUSIC_INSTRUMENT_DISPLAY_SOLIDS : undefined,
@@ -195,15 +197,17 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }) : legacyMusicInteriorNavigation;
   const interiorCameraSpace = musicInterior ? createMusicInteriorCameraSpace(interiorNavigation.cameraSolids, !connected || CONNECTED_DESERT_VEGETATION) : undefined;
   const companionV1 = options.companionVersion === 'v001' ? createMusicCompanion() : null;
-  const guideVisit = options.musicGuide && musicInterior ? createMusicGuideVisit(() => {
+  const guideVisit = options.musicGuide && musicInterior && !musicSceneryOnly ? createMusicGuideVisit(() => {
     if (!reduced) void soundPlayer.prepare('guide-stardust');
     options.onMusicGuideWardrobe?.();
   }, { firstApproach: !hasApproachedMusicGalleryGuide(), captionSynchronized: true }) : null;
   const guideStation = guideVisit ? { position: toTerrainPoint('music', MUSIC_GUIDE_STATION), surfaceId: 'music-courtyard' } : undefined;
   const guideMeetingPoint = guideStation && { position: toTerrainPoint('music', { x: 38.4, z: 1.2 }), surfaceId: guideStation.surfaceId };
   let guideApproach: MusicInteriorWalkAssistState | 'facing' | null = null;
-  const companionV2 = musicInterior ? createMusicCompanionV2(guideStation, interiorNavigation, { musicGuide: !!guideVisit }) : null;
+  const companionV2 = musicInterior && !musicSceneryOnly ? createMusicCompanionV2(guideStation, interiorNavigation, { musicGuide: !!guideVisit }) : null;
   const companion = companionV2 ?? companionV1;
+  const moveInMusicPavilion = (walk: UpperWalkState, delta: WorldPoint) =>
+    companionV2?.constrainPlayerMove(walk, delta) ?? interiorNavigation.musicInteriorMove(walk, delta);
   const companionSpeech = companion ? createCompanionSpeech(options.sound ?? defaultSoundPreferences(), () => {
     if (disposed) return;
     companion.finishDialogue(); emit();
@@ -263,8 +267,15 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     return terrain ? terrainPose('music', pose) : pose;
   }
   const nearMural=(p:{x:number;z:number})=>baseNearMural(localPoint('music',p));
-  const cameraSpace=terrain?terrainCameraSpace(options.terrainCaissonVersion==='v001',!!options.firstGallery,musicV6,connected,composedCourtyard,caissonOnly):mogao?(mogaoV11?mogaoCameraSpaceV11:mogaoV8?mogaoCameraSpaceV8:mogaoV7?mogaoCameraSpaceV7:mogaoV6?mogaoCameraSpaceV6:mogaoV3?mogaoCameraSpaceV3:mogaoV2?mogaoCameraSpaceV2:mogaoCameraSpace)():musicPreview?(musicV4?musicCameraSpaceV4(musicV6):musicV3?musicCameraSpaceV3():musicV2?musicCameraSpaceV2():musicCameraSpace()):undefined;
-  const baseCameraCylinders = cameraSpace?.cylinders ?? [];
+  const compactCamera = caissonOnly && !musicSceneryOnly;
+  const includeCaissonCamera = options.terrainCaissonVersion === 'v001';
+  const baseCameraSpace=terrain?terrainCameraSpace(includeCaissonCamera,!!options.firstGallery,musicV6,connected,composedCourtyard,compactCamera):mogao?(mogaoV11?mogaoCameraSpaceV11:mogaoV8?mogaoCameraSpaceV8:mogaoV7?mogaoCameraSpaceV7:mogaoV6?mogaoCameraSpaceV6:mogaoV3?mogaoCameraSpaceV3:mogaoV2?mogaoCameraSpaceV2:mogaoCameraSpace)():musicPreview?(musicV4?musicCameraSpaceV4(musicV6):musicV3?musicCameraSpaceV3():musicV2?musicCameraSpaceV2():musicCameraSpace()):undefined;
+  // The compact courtyard retains its own rocks and other collision geometry.
+  const compactCourtyardSpace = terrain && musicSceneryOnly
+    ? terrainCameraSpace(includeCaissonCamera, true, false, false, false, true) : undefined;
+  const cameraSpaceAt = (position: WorldPoint) => compactCourtyardSpace && isCaissonOnlyWalkable(position)
+    ? compactCourtyardSpace : baseCameraSpace;
+  const baseCameraCylinders = baseCameraSpace?.cylinders ?? [];
   const usesMusicSurface = (surface?: string) => musicInterior && !!surface && (!connected || isMusicWalkSurface(surface));
   const usesUpperSurface = (surface?: string) => upper && !!surface && (!connected || isMogaoWalkSurface(surface));
   function heightAt(p: WorldCheckpoint['position']) {
@@ -293,7 +304,12 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       pose.position=settleUpperCamera(pose.target,pose.position,buddhaGateLocked,exhibit,aLocked);
       return pose;
     }
-    const original=terrain?terrainFollowPose(x,y,z,yaw,cameraSpace!,!!options.firstGallery,musicV6,connected,composedCourtyard,caissonOnly):mogao?(mogaoV11?mogaoFollowPoseV11:mogaoV8?mogaoFollowPoseV8:mogaoV7?mogaoFollowPoseV7:mogaoV6?mogaoFollowPoseV6:mogaoV3?mogaoFollowPoseV3:mogaoV2?mogaoFollowPoseV2:mogaoFollowPose)(x,y,z,yaw,cameraSpace!):followCameraPose(x,y,z,yaw,cameraSpace);
+    const cameraSpace = cameraSpaceAt({ x, z });
+    const original = terrain && cameraSpace
+      ? cameraSpace === compactCourtyardSpace
+        ? terrainFollowPose(x, y, z, yaw, cameraSpace, true, false, false, false, true)
+        : terrainFollowPose(x, y, z, yaw, cameraSpace, !!options.firstGallery, musicV6, connected, composedCourtyard, compactCamera)
+      : mogao?(mogaoV11?mogaoFollowPoseV11:mogaoV8?mogaoFollowPoseV8:mogaoV7?mogaoFollowPoseV7:mogaoV6?mogaoFollowPoseV6:mogaoV3?mogaoFollowPoseV3:mogaoV2?mogaoFollowPoseV2:mogaoFollowPose)(x,y,z,yaw,cameraSpace!):followCameraPose(x,y,z,yaw,cameraSpace);
     const pose=zoomFollowPose(original,zoomOffset);
     const subject=cameraSpace?.subjectHeight===undefined?undefined:new THREE.Vector3(x,y+cameraSpace.subjectHeight,z);
     pose.position=terrain&&cameraSpace&&subject
@@ -303,7 +319,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     return pose;
   };
   let checkpoint: WorldCheckpoint = { ...options.initial, position: terrain ? sanitizeTerrainPosition(options.initial.position, !!options.firstGallery, connected, composedCourtyard, caissonOnly) : sanitizePosition(options.initial.position, musicPreview ? regionColliders : undefined, bounds), cameraYaw: yawLimit(options.initial.cameraYaw), visitedEvents: [...options.initial.visitedEvents] };
-  if (connected) {
+  if (musicSceneryOnly) {
+    checkpoint = sanitizeCoWorkMusicCheckpoint(options.initial, canVisitMusic(), composedCourtyard);
+  } else if (connected) {
     checkpoint = sanitizeConnectedGalleryCheckpoint(options.initial, canVisitMusic(), canVisitCliff(), composedCourtyard);
   } else {
     if (caissonOnly && !isCaissonOnlyWalkable(checkpoint.position)) checkpoint = { ...checkpoint, position: { ...TERRAIN_SPAWN }, heading: TERRAIN_REGIONS.courtyard.yaw, cameraYaw: TERRAIN_REGIONS.courtyard.yaw, walkSurface: undefined };
@@ -356,6 +374,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     } : {}),
     previewResources: previewResources ?? (mobileTerrainStreaming ? TERRAIN_RESOURCE_PROFILE : undefined),
     connectedGalleries: connected, previewStart: checkpoint.position, previewStartSurface: checkpoint.walkSurface,
+    musicSceneryOnly, musicUnlockedAtStart: connected && canVisitMusic(),
     compactConnectedTerrain: (connected || caissonOnly) && coarsePointer,
     connectedDesertOverlook: desertEnabled && connected,
     compactDesertScenery,
@@ -376,7 +395,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     firstGalleryStart: options.firstGallery ? checkpoint.position : undefined, companion: !!companion, presentationClips: true, sampleNature: true, terrainVersion:options.terrainVersion, environmentVersion:options.environmentVersion, terrainCaissonVersion:options.terrainCaissonVersion, mogao, mogaoVersion:options.mogaoVersion, mogaoUpperVersion:options.mogaoUpperVersion, mogaoSurfaceVersion:options.mogaoSurfaceVersion, mogaoFacadeVersion:options.mogaoFacadeVersion, musicPavilion: musicPreview, musicVersion: options.musicVersion, musicInteriorVersion:musicInterior?'v001':undefined, flyingAwakened: checkpoint.visitedEvents.includes('flying') } : previewLoading);
   let mogaoGamePortal = options.mogaoExhibit?.gamePortalUnlocked ? createMogaoGamePortal(world.scene) : null;
   const createMusicGamePortal = () => createGalleryGamePortal(world.scene, 'music-courtyard-game-portal', MUSIC_GAME_PORTAL_CENTER);
-  let musicGamePortal = musicInterior && options.musicGamePortal?.unlocked ? createMusicGamePortal() : null;
+  let musicGamePortal = musicInterior && !musicSceneryOnly && options.musicGamePortal?.unlocked ? createMusicGamePortal() : null;
   function disposeGamePortals() {
     mogaoGamePortal?.dispose();
     mogaoGamePortal = null;
@@ -759,6 +778,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     checkpoint.cameraYaw = normalizedYaw(checkpoint.cameraYaw + (reduced ? yaw : THREE.MathUtils.clamp(yaw, -dt * 1.8, dt * 1.8)));
   }
   function galleryPortalCameraYaw(bearing: number) {
+    const cameraSpace = cameraSpaceAt(checkpoint.position);
     if (!cameraSpace) return bearing;
     const { x, z } = checkpoint.position;
     const y = heightAt(checkpoint.position);
@@ -1043,7 +1063,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       if (control.x || control.y) { cancelStairAssists(); companionV2?.cancelSettling(); }
       const stairTrip = stairAssist;
       const assisted = stairTrip ? advanceUpperStairAssistFrame(stairTrip,{position:checkpoint.position,surfaceId:checkpoint.walkSurface??null},dt,undefined,!!options.mogaoExhibit) : null;
-      const musicAssisted = musicStairAssist ? advanceMusicInteriorStairAssistFrame(musicStairAssist,{position:checkpoint.position,surfaceId:checkpoint.walkSurface??null},dt,undefined,(walk,delta)=>companionV2!.constrainPlayerMove(walk,delta)) : null;
+      const musicAssisted = musicStairAssist ? advanceMusicInteriorStairAssistFrame(musicStairAssist, walk, dt, undefined, moveInMusicPavilion) : null;
       if(musicAssisted){musicStairAssist=musicAssisted.assist;assistArrived=musicAssisted.done;if(musicAssisted.blocked)companionV2?.cancelSettling();}
       const guideWalk = guideApproach && guideApproach !== 'facing' && companionV2
         ? advanceMusicInteriorWalkAssistFrame(guideApproach, walk, dt, TERRAIN_WALK_SPEED, (state, delta) => companionV2.constrainPlayerMove(state, delta)) : null;
@@ -1060,10 +1080,15 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const movementDt = terrain && !guidedDelta && !guideWalk && !musicAssisted && !assisted ? Math.min(frameSeconds, .15) : dt;
       const delta = guidedDelta ?? guideWalk?.delta ?? { x: vector.x * desiredSpeed * movementDt, z: vector.z * desiredSpeed * movementDt };
       const upperNext = assisted?.walk ?? (upperNavigation ? moveUpperPlayer(walk, delta, exhibitGateBlocks(), hallAGateBlocks(), !!options.mogaoExhibit) : null);
-      const musicNext = guideWalk?.walk ?? musicAssisted?.walk ?? (musicNavigation ? companionV2?.constrainPlayerMove(walk, delta) : null);
-      let next = musicNext?.position ?? (companionV1 ? companionV1.constrainPlayerMove(checkpoint.position,delta) : upperNext?.position ?? (terrain ? moveTerrainPlayer(checkpoint.position,delta,!!options.firstGallery,desertObstacles,connected,composedCourtyard,caissonOnly) : mogaoV8 ? mogaoV8Rules.moveMogaoPlayer(checkpoint.position,delta) : mogaoV7 ? mogaoV7Rules.moveMogaoPlayer(checkpoint.position,delta) : movePlayer(checkpoint.position,delta,colliders,bounds)));
-      if (caissonOnly && !isCaissonOnlyWalkable(next)) next = checkpoint.position;
+      const musicNext = guideWalk?.walk ?? musicAssisted?.walk ?? (musicNavigation ? moveInMusicPavilion(walk, delta) : null);
+      const compactCollisions = caissonOnly && (!musicSceneryOnly || isCaissonOnlyWalkable(checkpoint.position));
+      let next = musicNext?.position ?? (companionV1 ? companionV1.constrainPlayerMove(checkpoint.position,delta) : upperNext?.position ?? (terrain ? moveTerrainPlayer(checkpoint.position,delta,!!options.firstGallery,desertObstacles,connected,composedCourtyard,compactCollisions) : mogaoV8 ? mogaoV8Rules.moveMogaoPlayer(checkpoint.position,delta) : mogaoV7 ? mogaoV7Rules.moveMogaoPlayer(checkpoint.position,delta) : movePlayer(checkpoint.position,delta,colliders,bounds)));
       let nextSurface = (musicNext ?? upperNext)?.surfaceId ?? undefined;
+      if (caissonOnly && !isCaissonOnlyWalkable(next) &&
+        !(musicSceneryOnly && canVisitMusic() && (usesMusicSurface(nextSurface) || isCoWorkMusicRouteWalkable(next)))) {
+        next = checkpoint.position;
+        nextSurface = previousSurface;
+      }
       const attemptedMove = nextSurface !== previousSurface || Math.hypot(next.x - checkpoint.position.x, next.z - checkpoint.position.z) > .00001;
       const galleryBlock = galleryState && attemptedMove ? connected
         ? connectedGalleryBlockedRegion(next, canVisitMusic(), canVisitCliff())
@@ -1119,6 +1144,10 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       }
       if (previousSurface === 'music-courtyard' && !checkpoint.walkSurface) resetMusicGuideVisit();
       moving = speed > .05;
+      if (musicSceneryOnly && input.mouseLookActive && wasMoving && !moving && !musicStairAssist && usesMusicSurface(checkpoint.walkSurface)) {
+        const stairs = getMusicInteriorStairOptions({ position: next, surfaceId: checkpoint.walkSurface ?? null }, interiorNavigation);
+        if (stairs.up.available || stairs.down.available) input.releaseMouseLook();
+      }
       if (guideWalk) {
         if (guideWalk.blocked || galleryBlock || entryStatus || checkpoint.walkSurface !== guideMeetingPoint?.surfaceId) finishGuideApproach(false);
         else guideApproach = guideWalk.done ? 'facing' : guideWalk.assist;
@@ -1165,12 +1194,15 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       (!galleryState || canVisitMusic()) && (!previewResources || (terrain ? terrainMusicArmed || moving : earlyIntent)));
     if (terrain && moving && !terrainMusicArmed) {
       terrainMusicArmed = true;
-      audio?.setEnabled(true);
+      if (!musicSceneryOnly) audio?.setEnabled(true);
     }
+    if (musicSceneryOnly) audio?.setEnabled(terrainMusicArmed && canVisitMusic());
     if(encounters && view==='follow' && !overview){
       const before=encounters.state, speech=currentEncounterVoice()?.inspect();
       const done=musicV6?!!speech?.ended:!speech||speech.ended||speech.status==='missing'||speech.status==='error'||speech.status==='blocked';
-      encounters.update(musicPoint, dt, done, terrain ? audio?.inspect() : undefined, !companion && world.musicFlyingReady?.() !== false);
+      const canAdmireMural = musicSceneryOnly ? inMusicGallery() && !!world.music && world.musicFlyingReady?.() !== false
+        : !companion && world.musicFlyingReady?.() !== false;
+      encounters.update(musicPoint, dt, done, terrain ? audio?.inspect() : undefined, canAdmireMural);
       const after=encounters.state;
       if(after&&!before){
         director?.skip();input.setEnabled(false);travelCamera?.reset();speed=0;moving=false;
@@ -1327,6 +1359,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       }
     }
     world.updateTerrain?.(dt);
+    const cameraSpace = cameraSpaceAt(checkpoint.position);
     const desiredPose = overview ? (options.environmentVersion?ENVIRONMENT_OVERVIEW:TERRAIN_OVERVIEW) : view === 'caisson' ? (terrain?terrainPose('courtyard',caissonCameraPose()):caissonCameraPose()) : view === 'flying' ? flyingPose(camera.aspect, history?.closeup) : followPose(checkpoint.position.x, heightAt(checkpoint.position), checkpoint.position.z, checkpoint.cameraYaw);
     const damping = reduced ? 1 : 1 - Math.exp(-dt * (view === 'caisson' ? 2 : 10));
     // Follow the current valid player anchor; easing an old anchor can cut through
@@ -1527,7 +1560,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   let openingScenery: Promise<unknown> | undefined;
   if ((composedCourtyard || compactDesertScenery) && world.desertDecoration) {
     oasis = createDesertOasisStreaming({ scene: world.scene, mobile: coarsePointer || mobileTerrainStreaming,
-      ...world.desertDecoration, firstGalleryVista: compactDesertScenery });
+      ...world.desertDecoration, musicSceneryOnly,
+      get firstGalleryVista() { return compactDesertScenery || (musicSceneryOnly && !canVisitMusic()); },
+    });
     // The gate and downhill originals share the existing character/courtyard loading time.
     // A restored summit presents its real meshes on the first playable frame.
     if (!document.hidden) {
@@ -1535,7 +1570,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const nearGate = !checkpoint.walkSurface && Math.hypot(checkpoint.position.x - TERRAIN_SPAWN.x, checkpoint.position.z - TERRAIN_SPAWN.z) <= 12;
       const route = oasis.prepareRoute(checkpoint.position, camera);
       const entrance = nearGate ? oasis.prepareOpening(camera, checkpoint.position, world.desertDecoration.venueVisibility().music) : undefined;
-      if (compactDesertScenery) void Promise.allSettled([route, entrance]);
+      if (compactDesertScenery || (musicSceneryOnly && !canVisitMusic())) void Promise.allSettled([route, entrance]);
       else openingScenery = Promise.allSettled([route, entrance]);
     }
   }
@@ -1567,9 +1602,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
         vegetation: CONNECTED_DESERT_VEGETATION,
         ...(previousDesertLayout ? { version: 'v004' as const } : {}),
         setObstacles(obstacles) {
-          if (!connected) return; // The compact edition uses its original movement and camera colliders.
+          if (!connected) return;
           desertObstacles.splice(0, desertObstacles.length, ...obstacles);
-          if (cameraSpace) cameraSpace.cylinders = [...baseCameraCylinders, ...obstacles];
+          if (baseCameraSpace) baseCameraSpace.cylinders = [...baseCameraCylinders, ...obstacles];
         },
       });
       desert.setVenueVisibility(world.desertDecoration.venueVisibility());
@@ -1617,7 +1652,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   return {
     snapshot, skipCinematic,
     setMusicGalleryAccess(unlocked, prewarm) {
-      if (!connected || (musicGalleryUnlocked === unlocked && prewarmCliffTower === prewarm)) return;
+      if (!threeGalleries || (musicGalleryUnlocked === unlocked && prewarmCliffTower === prewarm)) return;
       musicGalleryUnlocked = unlocked;
       prewarmCliffTower = prewarm;
       streamPreview(checkpoint.position, checkpoint.walkSurface);
@@ -1644,7 +1679,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       emit();
     },
     unlockMusicGamePortal() {
-      if (!musicInterior || !options.musicGamePortal || musicGamePortal || disposed || failed) return;
+      if (!musicInterior || musicSceneryOnly || !options.musicGamePortal || musicGamePortal || disposed || failed) return;
       musicGamePortal = createMusicGamePortal();
       schedule();
       emit();
@@ -1725,7 +1760,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       input.clear();
       travelCamera?.reset();
       const heading = Math.atan2(checkpoint.position.x - portalLookTarget.x, checkpoint.position.z - portalLookTarget.z);
-      portalPrelude = { time: 0, yaw: galleryPortalCameraYaw(heading), route: createGalleryPortalWalk(checkpoint.position, connected, composedCourtyard, caissonOnly) };
+      portalPrelude = { time: 0, yaw: galleryPortalCameraYaw(heading), route: createGalleryPortalWalk(checkpoint.position, threeGalleries, composedCourtyard, caissonOnly) };
       lookIntent = 0;
       soundPlayer.play('gallery-unlock');
       if (portalPrelude.route && !previewAll) void soundPlayer.prepare('first-gallery-clear');
@@ -1986,7 +2021,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     setReducedMotion(value) { reduced = value; if (value) { stopGuideShowcase(); skipCinematic(); } schedule(); },
     resetToStart() {
       const currentGallery = connected ? connectedGalleryAt(checkpoint) : undefined;
-      if (connected && !currentGallery) return;
+      if (threeGalleries && !currentGallery) return;
       stopGalleryClearSound();
       exhibitArrival = null; blockedArrival = null;
       exhibitGroundGuidance?.dismiss();
@@ -2006,7 +2041,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       skipCinematic();
       history?.leave(); world.music?.exit(); voice?.exit(); syncMusicDucking(); travelCamera?.reset();
       const spawn=terrain?TERRAIN_SPAWN:WORLD_SPAWN,yaw=terrain?TERRAIN_REGIONS.courtyard.yaw:0;
-      if (currentGallery === 'first') checkpoint = connectedGalleryStartCheckpoint();
+      if (musicSceneryOnly || currentGallery === 'first') checkpoint = connectedGalleryStartCheckpoint();
       else if (currentGallery === 'music') checkpoint = sanitizeMusicCompanionCheckpoint(musicGuidePreviewCheckpoint(), interiorNavigation, true);
       else if (options.mogaoExhibit) checkpoint = mogaoExhibitStartCheckpoint();
       else checkpoint = guideVisit ? musicGuidePreviewCheckpoint() : musicInterior?companionPreviewCheckpointV2(interiorNavigation):companion?companionPreviewCheckpoint():upper?upperPreviewCheckpoint():{ ...checkpoint, position: { ...spawn }, heading: yaw, cameraYaw: yaw };

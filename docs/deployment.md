@@ -5,7 +5,7 @@
 | 版本 | `origin` 源码分支 | 本地工作树（相对项目根目录） | Pages 发布仓库和分支 | 试玩入口 |
 | --- | --- | --- | --- | --- |
 | 3D-World（三馆联通） | `codex/3d-world` | `work/3d-world/` | `mylylka/dunhuang-treasure-hunt` 的 `gh-pages` 根目录 | [三馆试玩](https://mylylka.github.io/dunhuang-treasure-hunt/) |
-| Co-Work（第一馆精简版） | `co-work` | 项目根目录 | `mylylka/dunhuang-co-work` 的 `main` 根目录 | [Co-Work 试玩](https://mylylka.github.io/dunhuang-co-work/) |
+| Co-Work | `co-work` | 项目根目录 | `mylylka/dunhuang-co-work` 的 `main` 根目录 | [Co-Work 试玩](https://mylylka.github.io/dunhuang-co-work/) |
 
 本地开发和提交可以随时进行。只同步 Co-Work 源码时，只更新原仓库的 `co-work`。发布 Co-Work 新版时，Agent 检查原仓库已有该源码提交，缺少时先推送，再把静态成品上传到独立发布仓库。3D-World 的源码和成品在同一个仓库的不同分支，也可以用一条口令完成。各站继续使用已配置的 Pages 发布分支，发布仓分支只存放对应站点的静态成品。
 
@@ -24,7 +24,7 @@
 
 1. 在版本对应的工作树核对 `git status --short --branch`、`git rev-parse HEAD` 和 `git remote -v`。使用 `git ls-remote` 核实两个源码分支的远端提交，使用 `gh api repos/<owner>/<repo>/pages` 和 `gh api repos/<owner>/<repo>/pages/builds/latest` 核实站点的发布分支、状态和成品提交。
 2. 从确认要发布的已提交源码取构建输入，运行 `npm run validate:content` 和 `npm run typecheck`。用 Vite 的相对基路径 `./`，输出到 `work/` 下为本次发布新建的目录。项目默认构建目录会保留历史文件。Co-Work 只构建精简正式首页和所需运行素材。3D-World 构建三馆正式首页，核对当前线上仍提供的入口及三馆素材。每个包都在各自的 Pages URL 子目录下验收资源路径。
-3. 包含该版本所需的图片、模型、音频和字体，核对发布包大小及运行资源是否齐全。交付的正式入口须先显示旅人选角，分别以新浏览器和已有角色记录的隔离存档核验；不得通过清除玩家存档制造选角效果。若当前源码无法满足，报告问题并交由获授权的开发者修复，部署 Agent 不自行修改游戏功能代码。Co-Work 从选角进入第一馆，检查地貌、借物补画、三兔共耳、画卷解锁、小游戏和其余场馆门禁。3D-World 检查选角、三馆主路和门禁、各馆关键互动及小游戏入口。按变动补做桌面与手机横屏核查。
+3. 包含该版本所需的图片、模型、音频和字体，核对发布包大小及运行资源是否齐全。交付的正式入口须先显示旅人选角，分别以新浏览器和已有角色记录的隔离存档核验；不得通过清除玩家存档制造选角效果。若当前源码无法满足，报告问题并交由获授权的开发者修复，部署 Agent 不自行修改游戏功能代码。Co-Work 从选角核查第一馆任务、画卷、小游戏和新路线门禁。发布包含乐舞坊漫游的版本时，沿正路复核月牙泉、庭院和两层展陈，并核对四乐师、一楼三张图、楼梯壁画两套贴图、《敦煌丝竹》和两句旅人对白的运行素材。3D-World 检查选角、三馆主路和门禁、各馆关键互动及小游戏入口。按变动补做桌面与手机横屏核查。
 4. 把要发布的完整源码 SHA 写到站点 `release.json` 的 `sourceCommit`，把对应源码分支写到 `branch`。准备好成品后，把源码提交、待推送分支、线上去向及验证结果一起交给婧婧确认。按确认将缺少的源码同步到 `origin`，再将静态成品推到表里指定的 Pages 发布分支。发布提交说明也记录完整源码 SHA。等目标成品齐备后再更新正式 Pages 分支。
 5. 等待目标成品提交的 Pages 构建成功。访问正式 URL，核对 `release.json` 和浏览器入口，确认关键素材能加载。旧版没有 `release.json` 时可查当前部署对应的成品提交说明。回报版本、源码 SHA、成品 SHA 和试玩链接。若源码已推送但成品尚未上线，明确回报两处状态，下次可以从同一源码 SHA 继续发布。
 

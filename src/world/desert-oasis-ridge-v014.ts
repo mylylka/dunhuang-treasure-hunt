@@ -10,6 +10,7 @@ interface Prototype { mesh: SourceMesh; normalize: THREE.Matrix4 }
 interface RidgeWorld {
   scene: THREE.Scene;
   firstGalleryVista?: boolean;
+  musicSceneryOnly?: boolean;
   load(path: string, signal: AbortSignal, priority?: RequestPriority): Promise<THREE.Object3D>;
   receiveShadows(root: THREE.Object3D): void;
   forgetMeshes(root: THREE.Object3D): void;
@@ -33,8 +34,6 @@ const zone = placements.map(p => {
   if (alongApproach(p)) return 'road';
   return p.area === 'cliff' ? null : 'shore';
 });
-const target = {road: zone.filter(z => z === 'road').length, shore: zone.filter(z => z === 'shore').length};
-const species = [...new Set(placements.filter((_,i) => zone[i]).map(p => p.id))];
 const volumePath = 'desert-decoration/v014/route-volume.glb';
 
 interface Cohort {
@@ -60,18 +59,21 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
   world.scene.add(group);
   const indices = new Map<string,number[]>();
   const idsByZone = new Set<string>();
+  const target = {road: 0, shore: 0};
   placements.forEach((p,i) => {
-    if (!zone[i]) return;
+    const layer = zone[i];
+    if (!layer || (world.musicSceneryOnly && p.area === 'cliff')) return;
     let same = indices.get(p.id);
     if (!same) indices.set(p.id,same=[]);
     same.push(i);
-    if (zone[i] === 'road') idsByZone.add(p.id);
+    if (layer === 'road') idsByZone.add(p.id);
+    target[layer]++;
   });
   const cohorts: Cohort[] = [...indices].map(([id,list])=>({id,indices:list,high:new Uint8Array(list.length)}));
   const owned = new Uint8Array(placements.length);
   // The vista uses the common volume models at a distance. Its nearby plants keep
   // the ordinary streaming budget for the courtyard, with no road-wide preloading.
-  const modelIds = world.firstGalleryVista ? [] : [...idsByZone,...species.filter(id => !idsByZone.has(id))];
+  const modelIds = [...idsByZone,...Array.from(indices.keys()).filter(id => !idsByZone.has(id))];
   const volumes = new Map<string,Prototype>();
   let volumeSource: THREE.Object3D | undefined, request: AbortController | undefined;
   let preparation: Promise<void> | undefined, retryAfter = 0, disposed = false;
@@ -110,7 +112,7 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
   }
   function prepare() {
     if (disposed || suspended || preparation || performance.now()<retryAfter) return preparation;
-    const missing = modelIds.filter(id => !original(id));
+    const missing = world.firstGalleryVista ? [] : modelIds.filter(id => !original(id));
     if (volumeSource && !missing.length) return;
     const pool = async () => {
       while (!disposed && !suspended && missing.length) await loadOriginal(missing.shift()!);
@@ -241,12 +243,13 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     suspend() { suspended=true; request?.abort(); },
     resume() { suspended=false; },
     owns(i:number) {return !!owned[i];},
-    pinned(key:string) {return key.endsWith(':near') && modelIds.includes(key.slice(0,-5));},
+    pinned(key:string) {return !world.firstGalleryVista && key.endsWith(':near') && modelIds.includes(key.slice(0,-5));},
     takeShadowChange() {const value=changed;changed=false;return value;},
     inspect() {
       return {corridorPlacements:target.road,corridorOriginalInstances:roadOriginal,corridorVolumeInstances:roadVolume,corridorReady:roadOriginal===target.road,
         shorePlacements:target.shore,shoreVolumeInstances:shoreReal,shoreReady:shoreReal===target.shore,
-        ridgeOriginalModels:modelIds.length,ridgeResidentModels:modelIds.filter(id=>original(id)).length,
+        ridgeOriginalModels:world.firstGalleryVista ? 0 : modelIds.length,
+        ridgeResidentModels:world.firstGalleryVista ? 0 : modelIds.filter(id=>original(id)).length,
         ridgeDraws:draws,ridgeTriangles:triangles};
     },
     dispose() {

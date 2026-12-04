@@ -12,6 +12,7 @@ interface OasisWorld {
   scene: THREE.Scene;
   mobile: boolean;
   firstGalleryVista?: boolean;
+  musicSceneryOnly?: boolean;
   load(path: string, signal: AbortSignal, priority?: RequestPriority): Promise<THREE.Object3D>;
   receiveShadows(root: THREE.Object3D): void;
   forgetMeshes(root: THREE.Object3D): void;
@@ -74,7 +75,7 @@ export function createDesertOasisStreaming(world: OasisWorld) {
   root.name = 'desert-oasis-v013';
   root.matrixAutoUpdate = false;
   world.scene.add(root);
-  const route = createOasisRouteView(world.scene, world.firstGalleryVista);
+  const route = createOasisRouteView(world.scene, world.firstGalleryVista, world.musicSceneryOnly);
   const capacity = new Map<string, number>();
   const plants: Plant[] = DESERT_OASIS_PLACEMENTS.map((item, index) => {
     const model = oasisModelV013(item.id);

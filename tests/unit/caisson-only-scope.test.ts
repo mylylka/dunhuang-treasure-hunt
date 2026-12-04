@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toTerrainPoint, TERRAIN_SPAWN } from '../../src/content/world/terrain-layout-v001';
-import { completeGalleryCaisson, loadFirstGallery, FIRST_GALLERY_STORAGE_KEY, CAISSON_ONLY_GALLERY_STORAGE_KEY } from '../../src/services/first-gallery';
+import { toTerrainPoint, fromTerrainPoint, TERRAIN_ROUTES, TERRAIN_ANCHORS, TERRAIN_SPAWN } from '../../src/content/world/terrain-layout-v001';
+import { completeGalleryCaisson, emptyFirstGallery, loadFirstGallery, FIRST_GALLERY_STORAGE_KEY, CAISSON_ONLY_GALLERY_STORAGE_KEY } from '../../src/services/first-gallery';
+import { CAISSON_ONLY_WORLD_SESSION_KEY } from '../../src/services/first-gallery-entry';
 import { galleryNearby } from '../../src/world/first-gallery-events';
-import { isCaissonOnlyWalkable } from '../../src/world/caisson-only-scope';
+import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable } from '../../src/world/caisson-only-scope';
+import { coWorkMusicSessionOptions, sanitizeCoWorkMusicCheckpoint } from '../../src/world/connected-gallery-session';
+import { defaultWorldCheckpoint, loadWorldSession } from '../../src/world/session';
 import { sanitizeTerrainPosition, TERRAIN_CAISSON_ONLY_PLAYER_COLLIDERS, TERRAIN_FIRST_GALLERY_PLAYER_COLLIDERS } from '../../src/world/terrain-rules-v001';
 import { terrainCameraSpace } from '../../src/world/terrain-camera-v001';
 import { PATTERN_STATIONS } from '../../src/world/pattern-interactives';
@@ -52,5 +55,44 @@ describe('精简版第一馆', () => {
     expect(isCaissonOnlyWalkable(toTerrainPoint('courtyard', { x: -12, z: -15 }))).toBe(true);
     expect(isCaissonOnlyWalkable(toTerrainPoint('music', { x: 46, z: -9 }))).toBe(false);
     expect(isCaissonOnlyWalkable(toTerrainPoint('cliff', { x: 122, z: -68 }))).toBe(false);
+  });
+});
+
+describe('Co-Work 乐舞坊漫游', () => {
+  it('石板路连续通往乐舞坊，可走近月牙泉内岸，九层楼岔路和水面均在通行范围外', () => {
+    const musicRoute = TERRAIN_ROUTES.find(({ id }) => id === 'courtyard-to-valley')!;
+    const cliffRoute = TERRAIN_ROUTES.find(({ id }) => id === 'lake-to-cliff')!;
+    expect(musicRoute.points.every(isCoWorkMusicRouteWalkable)).toBe(true);
+    expect(isCoWorkMusicRouteWalkable(toTerrainPoint('music', { x: 80, z: 10 }))).toBe(true);
+    expect(isCoWorkMusicRouteWalkable(toTerrainPoint('music', { x: 96, z: -10 }))).toBe(false);
+    expect(isCoWorkMusicRouteWalkable(toTerrainPoint('music', { x: 53, z: 45 }))).toBe(false);
+    const beyondSharedFork = cliffRoute.points.filter(point => fromTerrainPoint('music', point).z > 17.2);
+    expect(beyondSharedFork.some(isCoWorkMusicRouteWalkable)).toBe(false);
+  });
+
+  it('仅 Co-Work 第一馆三项完成后恢复二楼位置，旧收卷和三馆版进度不放行', () => {
+    const { x, z } = toTerrainPoint('music', { x: 40, z: -26 });
+    const upstairs = { ...defaultWorldCheckpoint({ x, z, heading: .5 }), walkSurface: 'music-floor-2', cameraYaw: 1.3 };
+    const localRecords = new Map<string, string>();
+    const localStorage = { getItem: (key: string) => localRecords.get(key) ?? null };
+    const rawPosition = JSON.stringify(upstairs);
+    const sessionStorage = { getItem: () => rawPosition, setItem: vi.fn() };
+    const options = coWorkMusicSessionOptions();
+    expect(options.key).toBe(CAISSON_ONLY_WORLD_SESSION_KEY);
+    vi.stubGlobal('document', { getElementById: () => ({ dataset: { caissonOnly: 'v001' } }) });
+    vi.stubGlobal('window', { localStorage });
+
+    const legacy = { ...emptyFirstGallery(), muralParts: ['lotus', 'bird', 'grapes'], caissonCompleted: true, ceremonySeen: true };
+    const artwork = { artworkId: 'sample', levelId: 'coloring-feitian-lotus', artworkVersion: 'v001', colors: { '1': '#aa7733' },
+      materials: {}, submittedAt: '2026-12-04T00:00:00.000Z' };
+    const completed = { ...legacy, coloringCompleted: true, artworks: { sample: artwork }, displayedArtworkId: 'sample' };
+    expect(loadWorldSession(sessionStorage, options).data.position).toEqual(TERRAIN_SPAWN);
+    localRecords.set(FIRST_GALLERY_STORAGE_KEY, JSON.stringify(completed));
+    localRecords.set(CAISSON_ONLY_GALLERY_STORAGE_KEY, JSON.stringify(legacy));
+    expect(loadWorldSession(sessionStorage, options).data.position).toEqual(TERRAIN_SPAWN);
+    localRecords.set(CAISSON_ONLY_GALLERY_STORAGE_KEY, JSON.stringify(completed));
+    expect(loadWorldSession(sessionStorage, options).data).toEqual(upstairs);
+    expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    expect(sanitizeCoWorkMusicCheckpoint({ ...upstairs, position: TERRAIN_ANCHORS.cliffDoor }, true).position).toEqual(TERRAIN_SPAWN);
   });
 });

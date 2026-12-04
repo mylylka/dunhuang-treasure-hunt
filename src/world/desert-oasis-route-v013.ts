@@ -79,7 +79,7 @@ function createRouteGeometry() {
   return geometry;
 }
 
-export function createOasisRouteView(scene: THREE.Scene, firstGalleryVista = false) {
+export function createOasisRouteView(scene: THREE.Scene, firstGalleryVista = false, musicSceneryOnly = false) {
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   let texture: THREE.Texture | undefined;
   let treeShadows: ReturnType<typeof createOasisGroundShadowsV013> | undefined;
@@ -146,7 +146,8 @@ export function createOasisRouteView(scene: THREE.Scene, firstGalleryVista = fal
 
   function update(position: WorldPoint, inSecondCourt: boolean, _musicVisible?: boolean) {
     point.x = position.x; point.z = position.z;
-    const next = firstGalleryVista ? stage : Math.max(stage,initialStage(position,inSecondCourt)) as Stage;
+    const distanceStage = Math.min(initialStage(position, inSecondCourt), musicSceneryOnly ? 1 : 3);
+    const next = firstGalleryVista ? stage : Math.max(stage, distanceStage) as Stage;
     const refresh = changed || stage !== next;
     changed = false; stage = next;
     start();

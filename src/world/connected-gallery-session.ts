@@ -1,17 +1,18 @@
 import { OASIS_OBSTACLES } from './desert-oasis-obstacles-v013';
 import { PLAYER_RADIUS } from './movement';
 import { TERRAIN_COURTYARD_EXPANSION, TERRAIN_REGIONS } from '../content/world/terrain-layout-v001';
-import { FIRST_GALLERY_WORLD_SESSION_KEY } from '../services/first-gallery-entry';
+import { CAISSON_ONLY_WORLD_SESSION_KEY, FIRST_GALLERY_WORLD_SESSION_KEY } from '../services/first-gallery-entry';
 import { isFirstGalleryUnlocked, loadFirstGallery } from '../services/first-gallery';
 import { finishedMusicGallery, loadMusicGalleryProgress } from '../services/music-gallery-progress';
 import { galleryBlockedRegion } from './first-gallery-events';
 import { MOGAO_EXHIBIT_SESSION_OPTIONS } from './mogao-exhibit-session';
 import { MOGAO_EXHIBIT_UPPER_LAYOUT } from './mogao-upper-navigation';
 import { sanitizeMusicCompanionCheckpoint } from './music-companion-session-v002';
-import { createMusicInteriorNavigation, MUSIC_INTERIOR_LAYOUT } from './music-interior-navigation';
+import { createMusicInteriorNavigation, MUSIC_INTERIOR_LAYOUT, type MusicInteriorNavigation } from './music-interior-navigation';
 import { MUSIC_INSTRUMENT_DISPLAY_SOLIDS } from '../content/world/music-instrument-display-layout-v001';
 import { defaultWorldCheckpoint, type WorldSessionOptions } from './session';
-import { fromTerrainPoint, isTerrainWalkable, terrainRegionAt, TERRAIN_SPAWN } from './terrain-rules-v001';
+import { fromTerrainPoint, isTerrainWalkable, terrainRegionAt, TERRAIN_CAISSON_ONLY_SESSION_OPTIONS, TERRAIN_SPAWN } from './terrain-rules-v001';
+import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable } from './caisson-only-scope';
 import type { WorldCheckpoint, WorldPoint } from './types';
 
 export type ConnectedGallery = 'first' | 'music' | 'mogao';
@@ -22,6 +23,7 @@ const musicNavigationOptions = {
 };
 const connectedMusicNavigation = createMusicInteriorNavigation({ ...musicNavigationOptions, composedCourtyard: true });
 const priorMusicNavigation = createMusicInteriorNavigation(musicNavigationOptions);
+const coWorkMusicNavigation = new Map<boolean, MusicInteriorNavigation>();
 
 export const isMusicWalkSurface = (surface?: string | null) => !!surface && musicSurfaces.has(surface);
 export const isMogaoWalkSurface = (surface?: string | null) => !!surface && caveSurfaces.has(surface);
@@ -89,3 +91,38 @@ export const CONNECTED_GALLERY_SESSION_OPTIONS: WorldSessionOptions = {
   sanitizeCheckpoint: checkpoint => sanitizeConnectedGalleryCheckpoint(checkpoint,
     isFirstGalleryUnlocked(loadFirstGallery().data), finishedMusicGallery(loadMusicGalleryProgress())),
 };
+
+export function sanitizeCoWorkMusicCheckpoint(checkpoint: WorldCheckpoint, unlocked: boolean, composedCourtyard = true): WorldCheckpoint {
+  const { position, walkSurface } = checkpoint;
+  const start = () => ({ ...connectedGalleryStartCheckpoint(), visitedEvents: checkpoint.visitedEvents });
+  if (isCaissonOnlyWalkable(position)) {
+    return isTerrainWalkable(position, true, undefined, false, false, true) ? { ...checkpoint, walkSurface: undefined } : start();
+  }
+  if (!unlocked) return start();
+
+  if (isMusicWalkSurface(walkSurface)) {
+    const navigation = coWorkMusicNavigation.get(composedCourtyard)
+      ?? createMusicInteriorNavigation({ compactBalcony: true, connectedTerrain: true, composedCourtyard });
+    coWorkMusicNavigation.set(composedCourtyard, navigation);
+    const local = fromTerrainPoint('music', position);
+    const surface = navigation.layout.surfaces.find(({ id }) => id === walkSurface);
+    // Only an actual point on the recorded floor can recover to its safe spot.
+    // A stray surface ID on an outdoor point must not teleport into the hall.
+    if (surface && local.x >= surface.minX - .001 && local.x <= surface.maxX + .001
+      && local.z >= surface.minZ - .001 && local.z <= surface.maxZ + .001) {
+      return sanitizeMusicCompanionCheckpoint(checkpoint, navigation, false);
+    }
+  }
+  if (isCoWorkMusicRouteWalkable(position) && isTerrainWalkable(position, true, undefined, true, composedCourtyard)) {
+    return { ...checkpoint, walkSurface: undefined };
+  }
+  return start();
+}
+
+export function coWorkMusicSessionOptions(composedCourtyard = true): WorldSessionOptions {
+  return {
+    ...TERRAIN_CAISSON_ONLY_SESSION_OPTIONS,
+    key: CAISSON_ONLY_WORLD_SESSION_KEY,
+    sanitizeCheckpoint: checkpoint => sanitizeCoWorkMusicCheckpoint(checkpoint, isFirstGalleryUnlocked(loadFirstGallery().data), composedCourtyard),
+  };
+}
