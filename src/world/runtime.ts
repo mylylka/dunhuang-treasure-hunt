@@ -1070,9 +1070,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const guideWalk = guideApproach && guideApproach !== 'facing' && companionV2
         ? advanceMusicInteriorWalkAssistFrame(guideApproach, walk, dt, TERRAIN_WALK_SPEED, (state, delta) => companionV2.constrainPlayerMove(state, delta)) : null;
       const guidedDelta = guided ? mogaoHallArrivalDelta(guided, checkpoint.position, dt) : null;
-      // Captured mouse movement steers held keys against the latest camera yaw.
+      // Travel keeps its bearing as the camera follows. Mouse turns re-anchor it through turnCamera.
       const vector = guidedDelta ?? guideWalk?.delta ?? musicAssisted?.delta ?? assisted?.delta ??
-        (travelCamera && !input.mouseLookActive
+        (travelCamera
           ? travelCamera.vector(control.x, control.y, checkpoint.cameraYaw, dt)
           : movementVector(control.x, control.y, checkpoint.cameraYaw));
       const desiredSpeed = terrain ? control.run ? TERRAIN_RUN_SPEED : TERRAIN_WALK_SPEED
@@ -1177,7 +1177,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
           // waypoint heading changes quickly at the landing's two corners.
           checkpoint.cameraYaw=yawLimit(checkpoint.cameraYaw+(reduced?eased:THREE.MathUtils.clamp(eased,-dt*2.2,dt*2.2)));
         }
-      } else if (travelCamera && !input.mouseLookActive) {
+      } else if (travelCamera) {
         checkpoint.cameraYaw = travelCamera.yaw(checkpoint.cameraYaw, checkpoint.heading, moving, dt, reduced);
       }
       if (guided) {

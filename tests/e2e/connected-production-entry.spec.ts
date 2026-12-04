@@ -45,6 +45,50 @@ test('精简首页走近壁画停步后可直接用鼠标接受邀请', async ({
   await expect(page.getByTestId('gallery-mural-guide')).toBeVisible();
 });
 
+test('精简首页锁定鼠标后，按键转向时镜头跟随且行进路线保持直线', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium' || isMobile, '此用例核查桌面 Chromium 的指针锁。');
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await useGalleryInspectionStation(page);
+  await unlockPatternsForTest(page, 'dunhuang:first-gallery-caisson:v1');
+  const position = toTerrainPoint('courtyard', { x: -12, z: -15 });
+  const yaw = TERRAIN_REGIONS.courtyard.yaw;
+  await page.addInitScript(({ position, yaw }) => {
+    sessionStorage.setItem('dunhuang:first-gallery-caisson-world:v1', JSON.stringify({
+      version: 1, position, heading: yaw, cameraYaw: yaw, visitedEvents: [],
+    }));
+  }, { position, yaw });
+  await page.goto('/');
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+
+  await page.keyboard.down('KeyW');
+  try {
+    await page.waitForFunction(start => {
+      const at = Reflect.get(window, '__terrain').inspect().checkpoint.position;
+      return document.pointerLockElement instanceof HTMLCanvasElement && Math.hypot(at.x - start.x, at.z - start.z) > .55;
+    }, position);
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
+  const before = await page.evaluate(() => Reflect.get(window, '__terrain').inspect().checkpoint);
+  await page.keyboard.down('KeyD');
+  try {
+    await page.waitForFunction(previous => {
+      const current = Reflect.get(window, '__terrain').inspect().checkpoint;
+      const yawError = (delta: number) => Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)));
+      const dx = current.position.x - previous.position.x, dz = current.position.z - previous.position.z;
+      const distance = Math.hypot(dx, dz);
+      return document.pointerLockElement instanceof HTMLCanvasElement && distance > 1.4
+        && yawError(current.heading - previous.cameraYaw + Math.PI / 2) < .12
+        && yawError(current.cameraYaw - current.heading) < .18
+        && Math.abs(dx * Math.sin(previous.cameraYaw) + dz * Math.cos(previous.cameraYaw)) < .1;
+    }, before, { timeout: 6_000 });
+  } finally {
+    await page.keyboard.up('KeyD');
+  }
+});
+
 for (const edition of ['精简首页', '独立三馆入口'] as const) {
   test(`${edition}同次确认旅人后，从游戏关卡返回画卷台继续漫游`, async ({ page }) => {
     test.setTimeout(120_000);
