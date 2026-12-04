@@ -187,7 +187,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }) : () => {};
   const upper = options.mogaoUpperVersion === 'v002';
   const musicInterior = options.companionVersion === 'v002';
-  const musicInstrumentDisplay = musicInterior && !musicSceneryOnly && !!options.onMusicInstrument;
+  const musicInstrumentDisplay = musicInterior && (musicSceneryOnly || !!options.onMusicInstrument);
   const interiorNavigation = musicInterior && (options.musicBalconyV2 || musicInstrumentDisplay) ? createMusicInteriorNavigation({
     compactBalcony: options.musicBalconyV2,
     additionalSolids: musicInstrumentDisplay ? MUSIC_INSTRUMENT_DISPLAY_SOLIDS : undefined,
@@ -660,7 +660,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     if(!canControlCamera())return;
     if (mogaoGamePortal && nearMogaoGamePortal(checkpoint) && enterGamePortal(mogaoGamePortal, options.mogaoExhibit?.onGamePortal, point)) return;
     if (musicGamePortal && nearMusicGamePortal(checkpoint) && enterGamePortal(musicGamePortal, options.musicGamePortal?.onEnter, point)) return;
-    if (point && options.onMusicInstrument && world.musicInstruments && checkpoint.walkSurface === 'music-floor-2') {
+    if (point && !musicSceneryOnly && options.onMusicInstrument && world.musicInstruments && checkpoint.walkSurface === 'music-floor-2') {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const x = (point.clientX - rect.left) / rect.width * 2 - 1;

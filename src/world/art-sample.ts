@@ -1494,7 +1494,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         musicGroundWalls.inspect().status !== 'loading' && musicGroundCeiling.inspect().status !== 'loading';
       updateMusicUpperRelief(surfaceId, hallFinishApproach && (groundSettled || musicGroundFinishFailed));
     }
-    if (!musicSceneryOnly && options.musicInstrumentDisplay) updateMusicInstruments(position, surfaceId);
+    if (options.musicInstrumentDisplay) updateMusicInstruments(position, surfaceId);
   }
   function updatePreviewApproach(groups: readonly StreamGroup[]) {
     const approach = groups.filter(previewGroupEnabled);
