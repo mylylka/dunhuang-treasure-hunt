@@ -77,7 +77,7 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
   const matrix = new THREE.Matrix4(), transform = new THREE.Object3D();
   const projection = new THREE.Matrix4(), previousProjection = new THREE.Matrix4(), frustum = new THREE.Frustum();
   let viewDirty=true;
-  let active = false, changed = false, suspended = false, roadOriginal = 0, shoreReal = 0;
+  let active = false, changed = false, suspended = false, roadReal = 0, roadOriginal = 0, shoreReal = 0;
   let draws = 0, triangles = 0;
   async function loadVolume() {
     const controller = new AbortController();
@@ -166,7 +166,7 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     if (!on && !active) return false;
     active=true; group.visible=true;
     let swap=false;
-    roadOriginal=0; shoreReal=0;
+    roadReal=0; roadOriginal=0; shoreReal=0;
     for (const set of cohorts) {
       const native=original(set.id), volume=volumes.get(set.id);
       if (volume && !set.volume) instantiate(set,volume,'volume');
@@ -174,12 +174,17 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
       if (volume && !set.caster) instantiate(set,volume,'shadow');
       for (let n=0;n<set.indices.length;n++) {
         const i=set.indices[n], p=placements[i];
-        const road=zone[i]==='road', range=set.high[n]===2 ? 23 : 15;
+        const road=zone[i]==='road';
+        // Keep the original along the verge and around tall silhouettes. The
+        // same placements farther along the road can use the solid shore mesh.
+        const near=road ? THREE.MathUtils.clamp(p.height*6,22,42) : 15;
+        const range=near+(set.high[n]===2 ? 8 : 0);
         const close=(p.x-position.x)**2+(p.z-position.z)**2<range*range;
-        const tier=set.original && (road || close || !set.volume) ? 2 : set.volume ? 1 : 0;
+        const tier=set.original && (close || !set.volume) ? 2 : set.volume ? 1 : 0;
         if (tier!==set.high[n]) {
           set.high[n]=tier; owned[i]=Number(tier>0); swap=true;
         }
+        if (road && tier) roadReal++;
         if (road && tier===2) roadOriginal++;
         if (!road && tier) shoreReal++;
       }
@@ -240,7 +245,7 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     pinned(key:string) {return key.endsWith(':near') && species.includes(key.slice(0,-5));},
     takeShadowChange() {const value=changed;changed=false;return value;},
     inspect() {
-      return {corridorPlacements:target.road,corridorOriginalInstances:roadOriginal,corridorReady:roadOriginal===target.road,
+      return {corridorPlacements:target.road,corridorInstances:roadReal,corridorOriginalInstances:roadOriginal,corridorReady:roadReal===target.road,
         shorePlacements:target.shore,shoreVolumeInstances:shoreReal,shoreReady:shoreReal===target.shore,
         ridgeOriginalModels:modelIds.length,ridgeResidentModels:modelIds.filter(id=>original(id)).length,
         ridgeDraws:draws,ridgeTriangles:triangles};

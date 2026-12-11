@@ -18,7 +18,7 @@ class Context {
   decodeAudioData=vi.fn(async()=>({}));
   createGain=()=>Object.assign(new Node(),{gain:new Parameter()});
   createStereoPanner=()=>Object.assign(new Node(),{pan:new Parameter()});
-  createMediaStreamDestination=()=>Object.assign(new Node(),{stream:{}});
+  createMediaStreamDestination=vi.fn(()=>Object.assign(new Node(),{stream:{}}));
   createBufferSource=()=>this.source=new Source();
   resume=vi.fn(async()=>{this.state='running';});
   suspend=vi.fn(async()=>{this.state='suspended';});
@@ -32,12 +32,92 @@ function environment(fetcher=vi.fn(async()=>({ok:true,arrayBuffer:async()=>new A
   vi.stubGlobal('window',window);vi.stubGlobal('document',document);
   vi.stubGlobal('PointerEvent',Pointer);vi.stubGlobal('KeyboardEvent',Keyboard);
   vi.stubGlobal('AudioContext',Context);vi.stubGlobal('fetch',fetcher);
-  return {window,document};
+  return {window,document,fetcher};
 }
 const spatial={source:[0,0,0],innerRadius:2,outerRadius:20};
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('real music playback evidence',()=>{
+  it('prepares the track once without starting the loop outside its audible approach', async () => {
+    const { window, fetcher } = environment();
+    const player = createMusicArrivalAudio(defaultSoundPreferences(), spatial, true);
+    player.update({ x: 30, z: 0 }, 0);
+    expect(fetcher).not.toHaveBeenCalled();
+
+    player.prepare();
+    player.prepare();
+    await settle();
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(player.inspect()).toMatchObject({ unlocked: false, playing: false, audibleTime: 0 });
+
+    window.dispatchEvent(new Pointer('pointerdown'));
+    await settle();
+    const context = Context.current;
+    expect(context.decodeAudioData).toHaveBeenCalledOnce();
+    expect(context.source?.start.mock.calls.length ?? 0).toBe(0);
+    expect(player.inspect()).toMatchObject({ gain: 0, playing: false, audibleTime: 0 });
+
+    player.prepare();
+    player.update({ x: 0, z: 0 }, 0);
+    await settle();
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(context.decodeAudioData).toHaveBeenCalledOnce();
+    expect(context.source?.start).toHaveBeenCalledOnce();
+    expect(player.inspect()).toMatchObject({ gain: .4, playing: true, audible: true, audibleTime: 0 });
+    player.dispose();
+  });
+
+  it('uses the current sound setting when a prepared track finishes decoding', async () => {
+    const { window } = environment();
+    const sound = defaultSoundPreferences();
+    const player = createMusicArrivalAudio(sound, spatial, true);
+    window.dispatchEvent(new Pointer('pointerdown'));
+    const context = Context.current;
+    let finishDecode: (() => void) | undefined;
+    context.decodeAudioData.mockImplementationOnce(() => new Promise(resolve => {
+      finishDecode = () => resolve({});
+    }));
+
+    player.prepare();
+    player.update({ x: 0, z: 0 }, 0);
+    await settle();
+    expect(context.decodeAudioData).toHaveBeenCalledOnce();
+    player.setPreferences({ ...sound, enabled: false });
+    finishDecode?.();
+    await settle();
+    expect(context.source?.start.mock.calls.length ?? 0).toBe(0);
+    expect(player.inspect()).toMatchObject({ gain: 0, playing: false, audibleTime: 0 });
+
+    player.setPreferences(sound);
+    await settle();
+    expect(context.source?.start).toHaveBeenCalledOnce();
+    expect(player.inspect()).toMatchObject({ gain: .4, playing: true, audible: true });
+    player.dispose();
+  });
+
+  it('opens a single recording stream on demand before entering the audible approach', async () => {
+    const { window } = environment();
+    const player = createMusicArrivalAudio(defaultSoundPreferences(), spatial);
+    player.update({ x: 30, z: 0 }, 0);
+    window.dispatchEvent(new Pointer('pointerdown'));
+    await settle();
+    const context = Context.current;
+    expect(context.createMediaStreamDestination).not.toHaveBeenCalled();
+
+    const recording = player.recordingStream();
+    expect(recording).not.toBeNull();
+    expect(player.recordingStream()).toBe(recording);
+    expect(context.createMediaStreamDestination).toHaveBeenCalledOnce();
+    expect(context.source?.start.mock.calls.length ?? 0).toBe(0);
+
+    player.update({ x: 0, z: 0 }, 0);
+    await settle();
+    expect(context.source?.start).toHaveBeenCalledOnce();
+    expect(player.recordingStream()).toBe(recording);
+    expect(context.createMediaStreamDestination).toHaveBeenCalledOnce();
+    player.dispose();
+  });
+
   it('waits for a real position and an enabled world even if a gesture unlocks audio during loading', async () => {
     const { window } = environment(), player = createMusicArrivalAudio(defaultSoundPreferences(), spatial);
     await settle();

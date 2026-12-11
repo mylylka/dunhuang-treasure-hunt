@@ -12,6 +12,7 @@ export interface MusicInteriorDecorationOptions {
   /** Testable load boundary; the default uses abortable fetch and ImageBitmap. */
   loadFloralTexture?: (url: string, signal: AbortSignal) => Promise<MusicInteriorDecorationTexture>;
   omitUpperLantern?: boolean;
+  deferLights?: boolean;
   /** Leave the existing room lighting in place while clearing the mural sightlines. */
   hideLanternFixtures?: boolean;
   /** Shift the visible ground-floor pendant away from the new mural's face. */
@@ -210,6 +211,7 @@ export function createMusicInteriorDecoration(root: THREE.Object3D, options: Mus
     lamp.position.set(...definition.position as [number, number, number]);
     lamp.userData.musicInteriorLantern = true;
     lamp.userData.musicInteriorLanternId = definition.id;
+    lamp.visible = !options.deferLights;
     lamp.castShadow = false; group.add(lamp);
     return { definition, lamp };
   });
@@ -264,6 +266,7 @@ export function createMusicInteriorDecoration(root: THREE.Object3D, options: Mus
   }).catch(error => { dispose(); throw error; });
   return {
     ready,
+    enableLights() { for (const { lamp } of lights) lamp.visible = true; },
     inspect(): MusicInteriorDecorationSnapshot {
       return { version: config.version, status, materials: [...materials].map(m => m.name).sort(),
         textures: technical.size + (floral ? 1 : 0),

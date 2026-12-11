@@ -15,7 +15,8 @@ const panels = [
   { id: 'flying-reverse', left: [eastX, frontZ], right: [44.907851, frontZ] },
 ] as const;
 
-export function createMusicThreeWallMural(root: THREE.Object3D, textureLimit: number) {
+export function createMusicThreeWallMural(root: THREE.Object3D, textureLimit: number,
+  prepareMaps?: (maps: readonly THREE.Texture[], signal: AbortSignal) => Promise<void>) {
   const group = new THREE.Group();
   group.name = 'music-three-wall-mural-v001';
   const quality = textureLimit >= 4096 ? 'desktop' : 'mobile';
@@ -49,8 +50,9 @@ export function createMusicThreeWallMural(root: THREE.Object3D, textureLimit: nu
     const resource: typeof resources[number] = { bitmap };
     resources.push(resource);
     return { panel, resource };
-  })).then(loaded => {
+  })).then(async loaded => {
     if (controller.signal.aborted) throw new Error('music-three-wall-mural-load-cancelled');
+    const maps: THREE.Texture[] = [];
     for (const { panel, resource } of loaded) {
       const [leftX, leftZ] = panel.left;
       const [rightX, rightZ] = panel.right;
@@ -68,6 +70,7 @@ export function createMusicThreeWallMural(root: THREE.Object3D, textureLimit: nu
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
       map.needsUpdate = true;
+      maps.push(map);
       const material = new THREE.MeshStandardMaterial({ map, roughness: 1 });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = `music-three-wall-mural-${panel.id}`;
@@ -75,6 +78,8 @@ export function createMusicThreeWallMural(root: THREE.Object3D, textureLimit: nu
       group.add(mesh);
       resource.mesh = mesh;
     }
+    await prepareMaps?.(maps, controller.signal);
+    if (controller.signal.aborted) throw new Error('music-three-wall-mural-load-cancelled');
     root.add(group);
     status = 'ready';
   }).catch(() => {

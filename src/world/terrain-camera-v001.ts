@@ -123,8 +123,9 @@ export function clearTerrainCamera(target: THREE.Vector3, eye: THREE.Vector3) {
   const candidate = eye.clone();
   candidate.y = Math.max(candidate.y, terrainSurfaceHeight(candidate) + .32);
   const length = target.distanceTo(candidate), steps = Math.max(1, Math.ceil(length / .24));
+  const sample = new THREE.Vector3();
   for (let i = 1; i <= steps; i++) {
-    const sample = target.clone().lerp(candidate, i / steps);
+    sample.copy(target).lerp(candidate, i / steps);
     if (sample.y < terrainSurfaceHeight(sample) + .24) return target.clone().lerp(candidate, Math.max(0, (i - 1) / steps));
   }
   return candidate;

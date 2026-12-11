@@ -541,7 +541,7 @@ export function createDesertOasisStreaming(world: OasisWorld) {
         route:{...routeView,...ridgeView, courtWarmup, backgroundModels:courtModels, backgroundReady:courtModels.filter(key => models.has(key))},
         placements:plants.length,landmarks,visibleDraws:batches.length + routeView.visibleDraws + ridgeView.ridgeDraws,
         visibleTriangles:batches.reduce((n,b)=>n+b.triangles,routeView.visibleTriangles + ridgeView.ridgeTriangles),
-        visibleInstances:batches.reduce((n,b)=>n+b.count,routeView.visibleInstances + ridgeView.corridorOriginalInstances + ridgeView.shoreVolumeInstances),
+        visibleInstances:batches.reduce((n,b)=>n+b.count,routeView.visibleInstances + ridgeView.corridorInstances + ridgeView.shoreVolumeInstances),
         models:batches,resident:[...models.keys()],pending:requests.keys().next().value??null,failed:[...retryAt.keys()],wanted};
     },
     dispose() {

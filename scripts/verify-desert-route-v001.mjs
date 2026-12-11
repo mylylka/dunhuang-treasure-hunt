@@ -113,7 +113,6 @@ try {
           if (p.x <= 145) { crestSamples++; crest ??= record(); }
           if (!gateArrival && distance(p, gate) < 2) gateArrival = record();
           if (!firstGap && (!r.corridorReady || !r.shoreReady
-            || r.corridorOriginalInstances !== r.corridorPlacements || r.shoreVolumeInstances !== r.shorePlacements
             || r.corridorPlacements <= 0 || r.shorePlacements <= 0
             || (r.stage==='ridge-to-lake' && r.visibleInstances!==0))) firstGap = record();
         }
