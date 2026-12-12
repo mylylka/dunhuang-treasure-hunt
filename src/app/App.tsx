@@ -1,3 +1,4 @@
+import { isMobilePhone } from '../services/mobile-landscape';
 import { MUSIC_COMPANION_SESSION_OPTIONS_V2, MUSIC_GUIDE_SESSION_OPTIONS } from '../world/music-companion-session-v002';
 import { MUSIC_COMPANION_SESSION_OPTIONS } from '../world/music-companion-session';
 import { TERRAIN_CAISSON_ONLY_SESSION_OPTIONS, TERRAIN_FIRST_GALLERY_SESSION_OPTIONS, TERRAIN_SESSION_OPTIONS } from '../world/terrain-rules-v001';
@@ -42,6 +43,7 @@ import { MobileLandscapeGuard } from './MobileLandscapeGuard';
 import { ColoringResult } from './ColoringResult';
 import { SoundSettings } from './SoundSettings';
 import { GalleryResetSettings } from './GalleryResetSettings';
+import { preloadConfirmedTraveler } from '../services/world-entry-preload';
 import { TravelerSelection } from './TravelerSelection';
 import { readTravelerSelection, saveTravelerSelection, travelerProfiles } from '../services/traveler-selection';
 import type { TravelerId } from '../content/world/assets';
@@ -58,6 +60,9 @@ import { useMusicGalleryProgress } from './use-music-gallery-progress';
 import type { ContentCatalog, GameEvent, Level, LevelMetadata, ProgressData, RegionColors, RegionMaterials, ThemeDefinition } from '../types';
 
 const WorldScreen = lazy(async () => {
+  // The mounted screen imports this same module and handles any failure.
+  // Start it beside the UI chunk instead of waiting for the first React effect.
+  void import('../world/runtime').catch(() => {});
   const galleryStyles = document.getElementById('root')?.dataset.firstGallery === 'v001'
     ? import('../world/first-gallery-world-styles') : Promise.resolve();
   const [screen] = await Promise.all([import('./WorldScreen'), import('../styles/world-preview.css'), galleryStyles]);
@@ -661,7 +666,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
     route.id === FIRST_GALLERY_EASEL_LEVEL && !!easelEntry.current;
   const confirmTraveler = (id: TravelerId) => {
     const inspectingStation = document.getElementById('root')?.dataset.firstGalleryPreviewStation === 'v001';
-    if (!startedWorldThisVisit.current && !inspectingStation) {
+    const startsAtCourtyard = !startedWorldThisVisit.current && !inspectingStation;
+    if (startsAtCourtyard) {
       const start = {
         ...defaultWorldCheckpoint(worldSessionOptions.spawn),
         visitedEvents: worldCheckpoint.current.visitedEvents,
@@ -669,6 +675,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       worldCheckpoint.current = start;
       if (previewCheckpoint.current) previewCheckpoint.current = start;
     }
+    preloadConfirmedTraveler(id, isMobilePhone(), startsAtCourtyard);
     startedWorldThisVisit.current = true;
     saveTravelerSelection(id);
     setTravelerId(id);

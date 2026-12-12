@@ -1,3 +1,4 @@
+import { fetchWorldModel } from '../services/world-model-fetch';
 import { createMuralMist } from './mural-mist';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -31,6 +32,10 @@ export function flyingCameraPoseV4(aspect:number) {
 
 type MusicDetail = 'balcony' | 'flying';
 type DetailStatus = 'idle' | 'loading' | 'ready' | 'failed';
+interface MusicDetailPreparation {
+  model(root: THREE.Object3D, signal: AbortSignal): Promise<void>;
+  textures(textures: readonly THREE.Texture[], signal: AbortSignal): Promise<void>;
+}
 
 /** From the courtyard approach the open pavilion can already be seen.  Prepare
  * only its lightweight interior finishes here, not the instrument models or
@@ -225,7 +230,8 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
   }
   const url=(name:string)=>new URL(worldAssetUrl(name==='music-pavilion.glb' && buildingPath ? buildingPath : `music-pavilion/${name==='music-pavilion.glb'?'v005':'v002'}/${name}`),document.baseURI);
   async function request(source: URL, signal: AbortSignal) {
-    const response = await fetch(source, { signal });
+    const response = source.pathname.endsWith('.glb')
+      ? await fetchWorldModel(source, { signal }) : await fetch(source, { signal });
     if (!response.ok) throw new Error('music-asset-request-failed');
     return response;
   }
@@ -291,7 +297,7 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
     return legacy.length;
   });
 
-  async function prepareBalcony(signal: AbortSignal) {
+  async function prepareBalcony(signal: AbortSignal, prepare?: MusicDetailPreparation) {
     if (!balconyVariant) return;
     const [replacedLegacyMeshes, ensemble] = await Promise.all([
       pavilionReady,
@@ -307,6 +313,7 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
         if (!meshPresent) throw new Error(`music-balcony-performer-missing: ${id}`);
         return id;
       });
+      if (prepare) await prepare.model(ensemble, signal);
       if (disposed || signal.aborted) throw new Error('music-load-cancelled');
       if (compactBalcony) applyCompactMusicBalcony(ensemble);
       ensemble.name = 'music-balcony-ensemble';
@@ -365,7 +372,7 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
     mural.name='flying-original-art';mural.position.set(...MUSIC_LAYOUT.mural.center as [number,number,number]);mural.receiveShadow=true;root.add(mural);
     originalMural = mural;
   }
-  async function prepareFlying(load: AbortController) {
+  async function prepareFlying(load: AbortController, prepare?: MusicDetailPreparation) {
     const owned: THREE.Texture[] = [];
     try {
       const [original, underlay, masks, colorArtwork] = await Promise.all([
@@ -374,6 +381,7 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
         texture(url('ribbon-masks-crop.png'), false, load.signal, owned),
         colorArtworkPath ? texture(new URL(worldAssetUrl(colorArtworkPath), document.baseURI), true, load.signal, owned) : null,
       ]);
+      if (prepare) await prepare.textures(owned, load.signal);
       if (disposed || load.signal.aborted) throw new Error('music-load-cancelled');
       installMural(original, underlay, masks, colorArtwork);
       textures.push(...owned);
@@ -383,7 +391,7 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
       throw error;
     }
   }
-  function loadDetail(detail: MusicDetail, retry = false): Promise<boolean> {
+  function loadDetail(detail: MusicDetail, retry = false, prepare?: MusicDetailPreparation): Promise<boolean> {
     if (disposed) return Promise.resolve(false);
     if (detailStatus[detail] === 'ready') return Promise.resolve(true);
     const pending = detailTasks.get(detail);
@@ -393,7 +401,7 @@ export function createMusicPavilionV5(scene:THREE.Scene, initiallyAwakened:boole
     detailStatus[detail] = 'loading';
     detailControllers.set(detail, load);
     const deadline = setTimeout(() => load.abort(), 45_000);
-    const task = (detail === 'balcony' ? prepareBalcony(load.signal) : prepareFlying(load)).then(() => {
+    const task = (detail === 'balcony' ? prepareBalcony(load.signal, prepare) : prepareFlying(load, prepare)).then(() => {
       if (disposed) return false;
       if (load.signal.aborted) {
         detailStatus[detail] = 'failed';

@@ -171,17 +171,22 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     active=true; group.visible=true;
     let swap=false;
     roadOriginal=0; roadVolume=0; shoreReal=0;
+    const firstGalleryVista = world.firstGalleryVista;
     for (const set of cohorts) {
-      const native=world.firstGalleryVista ? undefined : original(set.id), volume=volumes.get(set.id);
+      const native=firstGalleryVista ? undefined : original(set.id), volume=volumes.get(set.id);
       if (volume && !set.volume) instantiate(set,volume,'volume');
       if (native && !set.original) instantiate(set,native,'original');
       if (volume && !set.caster) instantiate(set,volume,'shadow');
       for (let n=0;n<set.indices.length;n++) {
         const i=set.indices[n], p=placements[i];
-        const road=zone[i]==='road', range=set.high[n]===2 ? 23 : 15;
+        const road=zone[i]==='road';
+        // Keep the original along the verge and around tall silhouettes. The
+        // same placements farther along the road can use the solid shore mesh.
+        const near=road && !firstGalleryVista ? THREE.MathUtils.clamp(p.height*6,22,42) : 15;
+        const range=near+(set.high[n]===2 ? 8 : 0);
         const close=(p.x-position.x)**2+(p.z-position.z)**2<range*range;
-        const tier = world.firstGalleryVista ? Number(!!set.volume && !close)
-          : set.original && (road || close || !set.volume) ? 2 : set.volume ? 1 : 0;
+        const tier = firstGalleryVista ? Number(!!set.volume && !close)
+          : set.original && (close || !set.volume) ? 2 : set.volume ? 1 : 0;
         if (tier!==set.high[n]) {
           set.high[n]=tier; owned[i]=Number(tier>0); swap=true;
         }
@@ -246,7 +251,8 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     pinned(key:string) {return !world.firstGalleryVista && key.endsWith(':near') && modelIds.includes(key.slice(0,-5));},
     takeShadowChange() {const value=changed;changed=false;return value;},
     inspect() {
-      return {corridorPlacements:target.road,corridorOriginalInstances:roadOriginal,corridorVolumeInstances:roadVolume,corridorReady:roadOriginal===target.road,
+      const corridorInstances = roadOriginal + roadVolume;
+      return {corridorPlacements:target.road,corridorInstances,corridorOriginalInstances:roadOriginal,corridorVolumeInstances:roadVolume,corridorReady:corridorInstances===target.road,
         shorePlacements:target.shore,shoreVolumeInstances:shoreReal,shoreReady:shoreReal===target.shore,
         ridgeOriginalModels:world.firstGalleryVista ? 0 : modelIds.length,
         ridgeResidentModels:world.firstGalleryVista ? 0 : modelIds.filter(id=>original(id)).length,

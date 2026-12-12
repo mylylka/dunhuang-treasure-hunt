@@ -1,0 +1,28 @@
+{
+  "title": "敦煌丝竹",
+  "usage": "三馆联通版第二馆空间背景乐",
+  "original": {
+    "name": "dunhuang_sizhu_loop.mp3",
+    "originalPath": "vault:sha256:cd2d7c30affd149cf17ff9270212ee805c71121c4f88731eaf6671b39ac1a09e",
+    "sha256": "cd2d7c30affd149cf17ff9270212ee805c71121c4f88731eaf6671b39ac1a09e"
+  },
+  "conversion": {
+    "tool": "ffmpeg version 7.1.1",
+    "arguments": [
+      "-map", "0:a:0", "-map_metadata", "-1",
+      "-af", "volume=-3.8dB", "-c:a", "libmp3lame",
+      "-b:a", "64k", "-write_xing", "1", "-f", "mp3"
+    ],
+    "note": "从原件直接编码，保留 v001 的响度调整、曲长及双声道。"
+  },
+  "runtime": {
+    "path": "public/assets/world/music-pavilion-arrival/v002/dunhuang-sizhu.mp3",
+    "codec": "mp3",
+    "sampleRateHz": 44100,
+    "channels": 2,
+    "bitRate": 64000,
+    "durationSeconds": 70.556735,
+    "bytes": 564705,
+    "sha256": "28260bb865198da682b98a6565f2d13e6b4d408aef973e5a282bff144ba575d8"
+  }
+}

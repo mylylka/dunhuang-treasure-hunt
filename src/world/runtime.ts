@@ -66,7 +66,7 @@ import * as mogaoV1Rules from './mogao-rules-v001';
 import * as mogaoV2Rules from './mogao-rules-v002';
 import { mogaoCameraSpace as mogaoCameraSpaceV2, mogaoFollowPose as mogaoFollowPoseV2 } from './mogao-camera-v002';
 import { mogaoCameraSpace, mogaoFollowPose } from './mogao-camera-v001';
-import { createMusicEncounters, nearMuralSteps } from './music-encounters';
+import { createMusicEncounters, nearMuralSteps, type MusicQuestionSpeech } from './music-encounters';
 import { connectedMusicQuestion, musicEncounters } from '../content/world/music-encounters';
 import { registerSpeechSkip } from '../services/speech-skip';
 import { MUSIC_PLAYER_COLLIDERS_V4, MUSIC_LAYOUT_V4, nearFlyingMuralV4, musicSurfaceHeightV4, inMusicCourtV4 } from './music-pavilion-rules-v004';
@@ -547,11 +547,11 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     options.sound ?? defaultSoundPreferences(),
     terrain ? (connected ? connectedTerrainMusicSpatial : terrainMusicSpatial) : musicV4 ? MUSIC_LAYOUT_V4.audio : undefined,
     !!previewResources,
-    connected ? 'music-pavilion-arrival/v001/dunhuang-sizhu.mp3' : undefined,
+    connected ? 'music-pavilion-arrival/v002/dunhuang-sizhu.mp3' : undefined,
   ) : null;
   const encounters = musicV5 && musicAudioInScope && (!companion || connected) ? createMusicEncounters(
     localPoint('music', checkpoint.position), musicV6, terrain ? terrainCanHearMusic : undefined,
-    terrain ? { useAudiblePlayback: true, hearingDuration: 2.5, musicAvailable: world.musicCourtyardReady } : undefined,
+    terrain ? { useAudiblePlayback: true, hearingDuration: 2.5, musicAvailable: world.musicCourtyardReady, ambientMusicQuestion: connected } : undefined,
   ) : null;
   const encounterVoices=encounters?{
     music:createFlyingVoice(()=>new Audio(worldAssetUrl(connected ? connectedMusicQuestion.audioPath : musicEncounters.music.audioPath)),options.sound??defaultSoundPreferences()),
@@ -600,9 +600,11 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     audio?.setBlocked(failed || document.hidden || galleryWindowBlurred || view === 'story' || (paused && !musicContinuesWhilePaused));
   }
   function skipEncounter(){
+    const blockedMovement = encounters?.blocksMovement;
     currentEncounterVoice()?.exit();encounters?.skip();
     syncMusicDucking();
-    input.setEnabled(loaded&&!paused&&view==='follow');travelCamera?.reset();moving=false;emit();
+    if(blockedMovement){input.setEnabled(loaded&&!paused&&view==='follow');travelCamera?.reset();moving=false;}
+    emit();
   }
   function blockEncounterVoices(blocked:boolean){encounterVoices?.music.setBlocked(blocked);encounterVoices?.mural.setBlocked(blocked);}
   function nearestDiscovery(): DiscoveryId | null {
@@ -824,7 +826,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     const shot = director?.state;
     world.traveler.rotation.y = shot?.id === 'opening' ? openingHeading(shot.time) : checkpoint.heading;
     const encounter=encounters?.state;
-    if(encounter && !reduced) world.animatePresentation(encounter.id==='music'?'LookAround':'HallLookUp',encounter.id==='music'?3.5+Math.min(1,encounter.time/2.8)*8.4:Math.min(encounter.time,2.25));
+    if(encounter && encounter.caption===undefined && !reduced) world.animatePresentation(encounter.id==='music'?'LookAround':'HallLookUp',encounter.id==='music'?3.5+Math.min(1,encounter.time/2.8)*8.4:Math.min(encounter.time,2.25));
     else if (shot?.id === 'opening' && shot.time < 1.75) world.animatePresentation('Greeting', shot.time);
     else if (shot?.id === 'hall') world.animatePresentation('HallLookUp', shot.time);
     else if (cinematicPreview && exhibitArrival?.phase === 'title') world.animatePresentation('HallLookUp', reduced ? 2.25 : exhibitArrival.seconds);
@@ -1040,7 +1042,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     }
     const wasMoving = moving;
     let speed = 0, playerRunning = false, assistArrived = false, arrivalChanged = false;
-    if (view === 'follow' && guideSurfaceRevealElapsed === null && guideVisit?.speechLine !== 'intro' && !overview && !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !galleryArtworkFeedbackActive() && !mural?.active && !encounters?.state && hallArrival?.phase!=='waiting') {
+    if (view === 'follow' && guideSurfaceRevealElapsed === null && guideVisit?.speechLine !== 'intro' && !overview && !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !galleryArtworkFeedbackActive() && !mural?.active && !encounters?.blocksMovement && hallArrival?.phase!=='waiting') {
       const guided = exhibitArrival;
       const previousSurface = checkpoint.walkSurface;
       const walk = { position: checkpoint.position, surfaceId: previousSurface ?? null };
@@ -1193,31 +1195,51 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       }
     } else moving = false;
     const musicPoint = localPoint('music', checkpoint.position);
+    const musicMayLoad = (!galleryState || canVisitMusic()) && (!previewResources || (terrain ? terrainMusicArmed || moving : earlyIntent));
+    if(connected && terrain && musicMayLoad && view==='follow' && !overview && !galleryWindowBlurred){
+      audio?.prepare();
+      if(!encounters?.musicHeard)encounterVoices?.music.prepare();
+    }
     audio?.update(musicPoint, checkpoint.cameraYaw - (terrain ? TERRAIN_REGIONS.music.yaw : 0),
-      (!galleryState || canVisitMusic()) && (!previewResources || (terrain ? terrainMusicArmed || moving : earlyIntent)));
+      musicMayLoad);
     if (terrain && moving && !terrainMusicArmed) {
       terrainMusicArmed = true;
       if (!musicSceneryOnly) audio?.setEnabled(true);
     }
     if (musicSceneryOnly) audio?.setEnabled(terrainMusicArmed && canVisitMusic());
-    if(encounters && view==='follow' && !overview){
-      const before=encounters.state, speech=currentEncounterVoice()?.inspect();
-      const done=musicV6?!!speech?.ended:!speech||speech.ended||speech.status==='missing'||speech.status==='error'||speech.status==='blocked';
-      const canAdmireMural = musicSceneryOnly ? inMusicGallery() && !!world.music && world.musicFlyingReady?.() !== false
-        : !companion && world.musicFlyingReady?.() !== false;
-      encounters.update(musicPoint, dt, done, terrain ? audio?.inspect() : undefined, canAdmireMural);
+    let encounterChanged = false;
+    if(encounters && view==='follow' && !overview && !galleryWindowBlurred){
+      const before=encounters.state, player=currentEncounterVoice(), speech=player?.inspect();
+      const unavailable = !speech || speech.status==='missing' || speech.status==='error' || speech.status==='blocked';
+      const done = !!speech?.ended || (!musicV6 && unavailable);
+      const ambient = before?.caption !== undefined;
+      const questionSpeech: MusicQuestionSpeech = speech?.ended ? 'ended'
+        : unavailable || !player?.soundEnabled() ? 'unavailable'
+        : speech?.playing && speech.currentTime > 0 ? 'playing'
+        : 'waiting';
+      const canAdmireMural = world.musicFlyingReady?.() !== false &&
+        (musicSceneryOnly ? inMusicGallery() && !!world.music : !companion);
+      encounters.update(musicPoint, ambient ? frameSeconds : dt, done, terrain ? audio?.inspect() : undefined, canAdmireMural, questionSpeech);
       const after=encounters.state;
+      encounterChanged = before?.id !== after?.id || before?.caption !== after?.caption;
       if(after&&!before){
-        director?.skip();input.setEnabled(false);travelCamera?.reset();speed=0;moving=false;
+        if(encounters.blocksMovement){director?.skip();input.setEnabled(false);travelCamera?.reset();}
         encounterVoices?.[after.id].enter();
       }else if(before&&!after){
-        encounterVoices?.[before.id].exit();input.setEnabled(loaded&&!paused);travelCamera?.reset();
+        player?.exit();
+        if(!ambient){input.setEnabled(loaded&&!paused);travelCamera?.reset();}
+      }else if(after?.caption==='reading' && before?.caption!=='reading'){
+        player?.exit();
       }
-      if(after){speed=0;moving=false;currentEncounterVoice()?.update(after.time>=(after.id==='music'?.35:.1));}
+      if(after?.caption==='waiting' || after?.caption==='speaking') {
+        currentEncounterVoice()?.update(true);
+      }else if(after && encounters.blocksMovement){
+        speed=0;moving=false;currentEncounterVoice()?.update(after.time>=(after.id==='music'?.35:.1));
+      }
       if (!terrain) audio?.setEnabled(encounters.musicHeard);
     }
     const beforeShot = director?.state;
-    if (director && view === 'follow' && !encounters?.state && hallArrival?.phase!=='waiting') {
+    if (director && view === 'follow' && !encounters?.blocksMovement && hallArrival?.phase!=='waiting') {
       const control = input.read();
       const intent = Math.hypot(control.x, control.y) > .01 || control.camera !== 0;
       const nearHall = nearestDiscovery() === 'caisson';
@@ -1324,7 +1346,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       if (!connected) world.updateFirstGalleryStreaming?.(checkpoint.position, firstGalleryUnlocked());
       prepareGalleryDisplay();
       gallery.update(checkpoint.position, moving, dt, { mural: galleryState.muralParts.length === 3, caisson: galleryState.caissonCompleted, easel: galleryState.coloringCompleted, unlocked: galleryPortalUnlocked() && !portalLightPending },
-        !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !mural?.active && mural?.phase !== 'invite' && view === 'follow' && !overview && !encounters?.state,
+        !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !mural?.active && mural?.phase !== 'invite' && view === 'follow' && !overview && !encounters?.blocksMovement,
         true, galleryWindowBlurred ? 0 : frameSeconds);
       galleryStepped = true;
       const readIntroduction = gallery.consumeIntroduction();
@@ -1354,7 +1376,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     galleryDisplay?.update(dt, reduced);
     if(companion){
       if (guideSurfaceRevealElapsed !== null) presentCompanion(dt);
-      else if(view!=='follow'||overview||encounters?.state)stopCompanion();
+      else if(view!=='follow'||overview||encounters?.blocksMovement)stopCompanion();
       else {
         const settleAtUpperLanding = manualUpperLanding && !moving;
         if (settleAtUpperLanding) manualUpperLanding = false;
@@ -1440,7 +1462,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const inside=inMogaoRoom(checkpoint.position);
       const surface = checkpoint.walkSurface;
       const observationFloor = !options.mogaoExhibit || surface === 'ground' || !!surface?.startsWith('view-');
-      const eligible=inside&&observationFloor&&view==='follow'&&hallArrival?.phase!=='waiting'&&!encounters?.state&&!director?.state&&!overview&&buddhaInView();
+      const eligible=inside&&observationFloor&&view==='follow'&&hallArrival?.phase!=='waiting'&&!encounters?.blocksMovement&&!director?.state&&!overview&&buddhaInView();
       buddhaSightTime-=dt;
       if(!eligible){buddhaSightClear=false;buddhaSightTime=0;}
       else if(!buddhaGaze.inspect().seen&&buddhaSightTime<=0){
@@ -1461,7 +1483,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     updateDesertDecoration(time);
     input.updateMouseLook();
     render(true);
-    if (arrivalChanged || time - lastEmit > 100 || moving !== wasMoving) { lastEmit = time; emit(); }
+    if (arrivalChanged || encounterChanged || time - lastEmit > 100 || moving !== wasMoving) { lastEmit = time; emit(); }
     // Caisson is static once the observation camera arrives; avoid wasteful idle renders.
     if (!(view === 'caisson' && poseSettled && observationTime>3.2)) schedule();
   }
@@ -1481,7 +1503,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     skipCinematic(); travelCamera?.manual(); checkpoint.cameraYaw = yawLimit(checkpoint.cameraYaw + delta); schedule();
   }
   function canControlCamera() {
-    return loaded && guideSurfaceRevealElapsed === null && guideVisit?.speechLine !== 'intro' && !disposed && !failed && !paused && !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !galleryArtworkFeedbackActive() && !mural?.active && !exhibitArrival && !document.hidden && !overview && view==='follow' && !encounters?.state && hallArrival?.phase!=='waiting';
+    return loaded && guideSurfaceRevealElapsed === null && guideVisit?.speechLine !== 'intro' && !disposed && !failed && !paused && !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !galleryArtworkFeedbackActive() && !mural?.active && !exhibitArrival && !document.hidden && !overview && view==='follow' && !encounters?.blocksMovement && hallArrival?.phase!=='waiting';
   }
   function updateDesertDecoration(now: number) {
     if (!desert || !world.desertDecoration) return;
@@ -1496,7 +1518,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       || audio?.loading() === true
       || galleryNarration?.inspect()?.status === 'loading'
       || buddhaVoice?.inspect()?.status === 'loading'
-      || currentEncounterVoice()?.inspect().status === 'loading'
+      || (encounters?.blocksMovement && currentEncounterVoice()?.inspect().status === 'loading')
       || !!guideVisit?.speechLine || !!companion?.state.dialogue;
     desert.update({
       now, busy: busy || !desertHasMoved || activity === 'scenery', position: checkpoint.position,
@@ -1628,7 +1650,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     // A recovered award can pause the first frame. Start any authorized
     // viewing-room load before notifying the UI that it can show the award.
     if (options.mogaoExhibit) streamPreview(checkpoint.position, checkpoint.walkSurface);
-    loaded = true; input.clear(); input.setEnabled(loaded && !paused && !galleryBlocked && !overview && view === 'follow' && !encounters?.state && hallArrival?.phase!=='waiting');
+    loaded = true; input.clear(); input.setEnabled(loaded && !paused && !galleryBlocked && !overview && view === 'follow' && !encounters?.blocksMovement && hallArrival?.phase!=='waiting');
     updateTraveler(0); if(companion)updateCompanion(0);
     const loadedPose = followPose(checkpoint.position.x, heightAt(checkpoint.position), checkpoint.position.z, checkpoint.cameraYaw);
     camera.position.copy(loadedPose.position); cameraTarget.copy(loadedPose.target); camera.lookAt(cameraTarget);
@@ -1942,7 +1964,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       blockEncounterVoices(paused || document.hidden || view !== 'follow');
       travelCamera?.reset(); voice?.setBlocked(paused || document.hidden || view !== 'flying');
       syncMusicPlayback();
-      input.setEnabled(loaded && !paused && !galleryBlocked && !overview && !exhibitArrival && view === 'follow' && !encounters?.state && hallArrival?.phase !== 'waiting');
+      input.setEnabled(loaded && !paused && !galleryBlocked && !overview && !exhibitArrival && view === 'follow' && !encounters?.blocksMovement && hallArrival?.phase !== 'waiting');
       moving = false; previousTime = 0;
       galleryNarration?.setBlocked(paused || document.hidden || galleryWindowBlurred || view !== 'follow' || overview);
       syncFlyingPlayback();
@@ -1973,7 +1995,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const exitingFlying = view === 'flying';
       if(exitingFlying) {history?.leave();world.music?.exit();voice?.exit();}
       if(next==='flying') { world.music?.update(0,reduced); world.music?.enter(); history?.enter(!!guideVisit?.following); voice?.enter(); const pose=flyingPose(camera.aspect);camera.position.copy(pose.position);cameraTarget.copy(pose.target);camera.lookAt(cameraTarget); }
-      view = next; overview=false; observationTime=0; buddhaVoice?.setBlocked(paused||document.hidden||view!=='follow'); blockEncounterVoices(paused||document.hidden||view!=='follow'); travelCamera?.reset(); voice?.setBlocked(paused||document.hidden||view!=='flying'); syncMusicPlayback(); if(next==='follow' && exitingFlying) restoreFollow(); input.setEnabled(loaded && !paused && !galleryBlocked && !overview && view === 'follow' && !encounters?.state && hallArrival?.phase!=='waiting'); moving = false; poseSettled = false; previousTime = 0;
+      view = next; overview=false; observationTime=0; buddhaVoice?.setBlocked(paused||document.hidden||view!=='follow'); blockEncounterVoices(paused||document.hidden||view!=='follow'); travelCamera?.reset(); voice?.setBlocked(paused||document.hidden||view!=='flying'); syncMusicPlayback(); if(next==='follow' && exitingFlying) restoreFollow(); input.setEnabled(loaded && !paused && !galleryBlocked && !overview && view === 'follow' && !encounters?.blocksMovement && hallArrival?.phase!=='waiting'); moving = false; poseSettled = false; previousTime = 0;
       galleryNarration?.setBlocked(paused || document.hidden || galleryWindowBlurred || view !== 'follow');
       syncFlyingPlayback();
       syncMusicDucking();

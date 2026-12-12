@@ -1,8 +1,9 @@
+import { rememberWorldModel, startWorldModel, takeWorldModel } from '../services/world-model-fetch';
 import { createMusicInteriorDecoration } from './music-interior-decoration';
 import { isCaissonOnlyMode } from '../services/first-gallery';
 import { CAISSON_ONLY_HIDDEN_COURTYARD_OBJECTS } from './caisson-only-props';
 import { isCaissonOnlyWalkable } from './caisson-only-scope';
-import { createMusicInteriorLighting } from './music-interior-lighting';
+import { createMusicInteriorLighting, warmMusicLighting } from './music-interior-lighting';
 import { createMusicThreeWallMural } from './music-three-wall-mural';
 import type { createMusicInstrumentDisplay } from './music-instrument-display';
 import type { createMusicUpperWallRelief } from './music-upper-wall-relief';
@@ -287,6 +288,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   // just its three small visible textures while the scene loads. Share the
   // promises with the walls and ceiling so each image is downloaded once.
   // This never enters the player-ready await chain and is cancellable.
+  let guideRequestedOnApproach = false;
+  let preparingMusicLights = false;
   let musicHallWarmup: AbortController | undefined;
   const musicHallAssets = new Map<string, Promise<Blob>>();
   function warmMusicHall() {
@@ -453,10 +456,11 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   let pendingPreviewGroup: StreamGroup | null = null;
   let requestedGround = false;
   let previousMusicApproaches: ReturnType<typeof musicPreviewDetailApproaches> | undefined;
-  const connectedMusicDetails = { balcony: true, flying: true, interiorMural: true };
   let previousMusicHallFinishApproach = false;
   let streamReady = false;
+  let lightingCamera: THREE.Camera | null = null;
   let lightingRenderer: THREE.WebGLRenderer | null = null;
+  let musicTextureQueue = Promise.resolve();
   const streamTimings = { modelStart: performance.now(), modelsReady: 0, lightingStart: 0, lightingReady: 0 };
   let timeout: ReturnType<typeof setTimeout> | undefined;
   function disposeMusicInterior() {
@@ -527,7 +531,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   async function loadSelectedModel(path: string, signal: AbortSignal,
     progress?: (fraction: number | null) => void, priority?: RequestPriority): Promise<GLTF> {
     const url = new URL(worldAssetUrl(path), document.baseURI);
-    const response = await fetch(url, { signal, priority });
+    const response = await takeWorldModel(url, signal, priority);
     // Never include server response text in a player-visible error.
     if (!response.ok) throw new Error('model-request-failed');
     const bytes = progress && response.body ? await readGuideModel(response.body, progress) : await response.arrayBuffer();
@@ -551,6 +555,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       throw new Error('model-decode-cancelled');
     }
     models.push(model.scene);
+    void rememberWorldModel(url, response, bytes);
     return model;
   }
   function adoptModel(model: THREE.Object3D) {
@@ -603,11 +608,10 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     for (const texture of modelTextures(model)) renderer.initTexture(texture);
     await renderer.compileAsync(model, camera, environment.scene);
   }
-  async function warmCliffTextures(model: THREE.Object3D, renderer: THREE.WebGLRenderer, signal: AbortSignal) {
-    for (const texture of modelTextures(model)) {
+  async function warmStreamedTextures(textures: Iterable<THREE.Texture>, renderer: THREE.WebGLRenderer, signal: AbortSignal) {
+    for (const texture of textures) {
       if (disposed || signal.aborted || document.hidden || renderer.getContext().isContextLost()) return;
-      // One upload per frame on the approach. Uploading every mural and the
-      // Buddha together makes a single long render stall on a phone.
+      // Keep large exhibit uploads out of the main scene's first joint draw.
       await new Promise<void>(resolve => {
         const finish = () => {
           cancelAnimationFrame(frame);
@@ -621,6 +625,19 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       renderer.initTexture(texture);
     }
   }
+  function prepareMusicTextures(textures: Iterable<THREE.Texture>, signal: AbortSignal) {
+    const renderer = lightingRenderer;
+    if (!renderer) return Promise.resolve();
+    // The building, guide and gallery fixtures can finish downloading together.
+    // Share one upload queue so only one of their maps is uploaded per frame.
+    const prepared = musicTextureQueue.then(() => warmStreamedTextures(textures, renderer, signal));
+    musicTextureQueue = prepared.catch(() => {});
+    return prepared;
+  }
+  const musicDetailPreparation = {
+    model: (root: THREE.Object3D, signal: AbortSignal) => prepareMusicTextures(modelTextures(root), signal),
+    textures: prepareMusicTextures,
+  };
   function updateGuideLighting() {
     if (!musicGuide) return;
     includeGuideReceivers(musicGuide.root);
@@ -840,6 +857,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       musicInteriorRoot = root;
       musicDecoration = createMusicInteriorDecoration(root, {
         omitUpperLantern: finishedMusicInterior,
+        deferLights: connectedGalleries,
         hideLanternFixtures: finishedMusicInterior,
         avoidGroundMural: !!(deferMusicDetails && options.musicMuralTextureLimit),
       });
@@ -870,6 +888,9 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       avatars: guide ? [traveler, guide] : [traveler], mobile: options.musicInstrumentDisplay?.mobile ?? compactConnectedTerrain,
     } : undefined;
     musicInteriorLighting = createMusicInteriorLighting(environment.scene, musicInteriorRoot, daylight);
+    // The lantern count and scoped materials change the same shader variants.
+    // Publish them together instead of recompiling once for each change.
+    musicDecoration?.enableLights();
     musicInteriorLighting.update(traveler.position, 0, true);
   }
   function showDistantMusicSilhouette() {
@@ -1150,6 +1171,14 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       root.visible = false;
       const [, tree] = await Promise.all([candidate.ready, includeVegetation ? load(MUSIC_COURTYARD_TREE.assetPath) : undefined]);
       assertLive();
+      const textures = modelTextures(root);
+      if (tree) for (const texture of modelTextures(tree.scene)) textures.add(texture);
+      await prepareMusicTextures(textures, abort.signal);
+      assertLive();
+      // Install the final sunlight variant before the first visible frame.
+      // Otherwise the next shadow refresh compiles the same building twice.
+      environmentLighting?.includeReceivers(root);
+      if (tree) environmentLighting?.includeReceivers(tree.scene);
       attachMusicCourtyard(root, tree);
       root.visible = !musicSceneryOnly || connectedMusicUnlocked;
       const exterior = distantMusic = { pavilion: candidate, root };
@@ -1164,12 +1193,27 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         await loadConnectedMusicExterior();
       } else if (group === 'music') {
         warmMusicHall();
-        const guideLoading = options.musicGuide ? load(guidePath) : undefined;
+        const guideLoading = options.musicGuide ? load(guidePath).then(async guide => {
+          if (connectedGalleries) await musicDetailPreparation.model(guide.scene, abort.signal);
+          return guide;
+        }) : undefined;
         if (connectedGalleries) {
           const [exterior, guide] = await Promise.all([distantMusic ?? loadConnectedMusicExterior(), guideLoading]);
           assertLive();
           await attachMusicPavilionInterior(exterior.root); assertLive();
           if (guide) attachMusicGuide(guide);
+          if (options.musicInteriorVersion && lightingRenderer && lightingCamera) {
+            preparingMusicLights = true;
+            try {
+              await warmMusicLighting(lightingRenderer, lightingCamera, environment.scene,
+                finishedMusicInterior, abort.signal);
+            } catch (error) {
+              console.warn('music-lighting-warmup', error);
+            } finally {
+              preparingMusicLights = false;
+            }
+            assertLive();
+          }
           if (options.musicInteriorVersion) attachMusicInteriorLighting();
           music = exterior.pavilion; distantMusic = null;
           return;
@@ -1231,7 +1275,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
           const parts: { model: GLTF; kind: (typeof kinds)[number] }[] = [];
           for (const { path, kind } of selected) {
             const model = await load(path);
-            await warmCliffTextures(model.scene, renderer, abort.signal);
+            await warmStreamedTextures(modelTextures(model.scene), renderer, abort.signal);
             assertLive();
             parts.push({ model, kind });
           }
@@ -1350,7 +1394,17 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       const approach = connectedGalleryApproachGroups(position, surfaceId, {
         courtyardReady: stream.courtyard === 'ready', musicUnlocked: prepareMusic, cliffUnlocked, buddhaGateOpen, hallAGateOpen,
       });
-      updateLocalExhibitStreaming(position, surfaceId, approach.includes('music'));
+      const approachingMusic = approach.includes('music');
+      // The hall and the guide used to wait for the entire courtyard transfer.
+      // Start on the same uphill bend even when the exterior is still in flight.
+      if (approachingMusic && stream.music === 'idle' && stream['music-exterior'] === 'loading') {
+        warmMusicHall();
+        if (options.musicGuide && !guideRequestedOnApproach) {
+          guideRequestedOnApproach = true;
+          startWorldModel(new URL(worldAssetUrl(guidePath), document.baseURI), 'low', controller.signal);
+        }
+      }
+      updateLocalExhibitStreaming(position, surfaceId, approachingMusic);
       updatePreviewApproach(approach);
       // The low mountain is already drawn from the lake. On desktop, use time
       // inside the music gallery to replace it; phones already use the final compact mesh.
@@ -1359,7 +1413,9 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         warmingCliffLandscape = true;
         beginStream('cliff', true);
       }
-      if (!streamControllers.size) {
+      // GPU preparation has no network dependency. Continue the normal
+      // scenery queue so an uncached shader cannot hold back distant rocks.
+      if (!streamControllers.size || (preparingMusicLights && streamControllers.size === 1 && streamControllers.has('music'))) {
         for (const group of backgroundGroups) {
           if (group === 'music-exterior' && (!prepareMusic || !options.musicPavilion || music)) continue;
           if (group === 'cliff-trees' && (!includeVegetation
@@ -1426,17 +1482,22 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       if (!approaches[detail]) continue;
       const status = pavilion.detailStatus(detail);
       if (status !== 'idle' && !(status === 'failed' && (retry || !previous?.[detail]))) continue;
-      void pavilion.loadDetail(detail, true).then(loaded => {
+      void pavilion.loadDetail(detail, true, connectedGalleries ? musicDetailPreparation : undefined).then(loaded => {
         if (!loaded || disposed) return;
         if (finishedMusicInterior && musicInteriorRoot) musicInteriorLighting?.include(musicInteriorRoot);
-        if (lightingRenderer) environmentLighting?.refresh(lightingRenderer);
+        if (detail === 'balcony' && lightingRenderer) environmentLighting?.refresh(lightingRenderer);
+        if (detail === 'flying') {
+          const root = currentMusicRoot();
+          if (root) environmentLighting?.includeReceivers(root);
+        }
       }).catch(error => { if (!disposed) console.warn('music-detail-shadow-refresh', error); });
     }
     if (!approaches.interiorMural || !musicInteriorRoot || !options.musicMuralTextureLimit) return;
     const status = musicThreeWallMural?.inspect().status;
     if (!status || (status === 'failed' && (retry || !previous?.interiorMural))) {
       musicThreeWallMural?.dispose();
-      musicThreeWallMural = createMusicThreeWallMural(musicInteriorRoot, options.musicMuralTextureLimit);
+      musicThreeWallMural = createMusicThreeWallMural(musicInteriorRoot, options.musicMuralTextureLimit,
+        connectedGalleries ? prepareMusicTextures : undefined);
       if (finishedMusicInterior) {
         const mural = musicThreeWallMural;
         void mural.ready.then(() => {
@@ -1485,7 +1546,13 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (musicPosition) {
       updateMusicGroundFinish(hallFinishApproach, hallFinishApproach && !previousMusicHallFinishApproach);
       previousMusicHallFinishApproach = hallFinishApproach;
-      loadMusicDetailApproaches(prepareConnectedMusic ? connectedMusicDetails : musicPreviewDetailApproaches(musicPosition, surfaceId));
+      const details = musicPreviewDetailApproaches(musicPosition, surfaceId);
+      // The stair paintings are inside the building. Begin preparing them
+      // near the courtyard while the exterior exhibits keep their earlier start.
+      const nearStairMural = musicPosition.x >= 28 && musicPosition.x <= 70 && musicPosition.z >= -40 && musicPosition.z <= 4;
+      loadMusicDetailApproaches(prepareConnectedMusic
+        ? { balcony: true, flying: true, interiorMural: details.interiorMural || nearStairMural }
+        : details);
     }
     if (finishedMusicInterior) {
       // The upper finish is generated locally; let first-floor textures finish
@@ -1676,9 +1743,15 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
           adoptModel(model.scene);
           return model.scene;
         },
-        receiveShadows: (root: THREE.Object3D) => environmentLighting?.includeReceivers(root),
+        receiveShadows(root: THREE.Object3D) {
+          // Late vegetation must use the same daylight scope as vegetation
+          // that was present when the interior lanterns were switched on.
+          environmentLighting?.includeReceivers(root);
+          musicInteriorLighting?.include(root);
+        },
         forgetMeshes: (root: THREE.Object3D) => environmentLighting?.forgetStreamedMeshes(root),
         release(root: THREE.Object3D) {
+          musicInteriorLighting?.exclude(root);
           environmentLighting?.excludeReceivers(root);
           releaseModel(root);
         },
@@ -1792,7 +1865,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       await environmentLighting?.prepare(renderer,camera);
       if ((firstGallery || scoped) && !disposed) {
         streamTimings.lightingReady = performance.now();
-        lightingRenderer = renderer; streamReady = true;
+        lightingRenderer = renderer; lightingCamera = camera; streamReady = true;
         if (compactDesertScenery && stream['cliff-landscape'] === 'idle') {
           beginStream('cliff-landscape');
           beginStream('cliff-rocks');

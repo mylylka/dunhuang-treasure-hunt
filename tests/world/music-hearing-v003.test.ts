@@ -78,3 +78,81 @@ describe('terrain v003 heard-music anticipation',()=>{
     }
   });
 });
+
+describe('linked three-gallery road question', () => {
+  const ambientOptions = { ...options, ambientMusicQuestion: true };
+  const audible = { audible: true, audibleTime: 2.5 };
+  const mural = { x: 52.35, z: -11.9 };
+
+  it('waits through a 9.9-second first response and follows real speech without blocking travel', () => {
+    const encounter = createMusicEncounters(initial, true, undefined, ambientOptions);
+    encounter.update(initial, 0, false, audible);
+    expect(encounter.state).toMatchObject({ id: 'music', caption: 'waiting' });
+    expect(encounter.blocksMovement).toBe(false);
+
+    const fartherAlong = { x: initial.x + 10, z: initial.z };
+    encounter.update(fartherAlong, 9.9, false, audible, true, 'waiting');
+    expect(encounter.state?.caption).toBe('waiting');
+    expect(encounter.blocksMovement).toBe(false);
+    encounter.update(fartherAlong, .016, false, audible, true, 'playing');
+    expect(encounter.state?.caption).toBe('speaking');
+    expect(encounter.blocksMovement).toBe(false);
+    encounter.update(fartherAlong, 1.25, false, audible, true, 'playing');
+    expect(encounter.state?.caption).toBe('speaking');
+    encounter.update(fartherAlong, 0, false, audible, true, 'ended');
+    expect(encounter.state).toBeNull();
+    expect(encounter.musicHeard).toBe(true);
+  });
+
+  it('falls back to a bounded reading time when the first response has waited 15 seconds', () => {
+    const encounter = createMusicEncounters(initial, true, undefined, ambientOptions);
+    encounter.update(initial, 0, false, audible);
+    encounter.update(initial, 14, false, audible, true, 'waiting');
+    expect(encounter.state?.caption).toBe('waiting');
+    encounter.update(initial, 1, false, audible, true, 'waiting');
+    expect(encounter.state).toMatchObject({ caption: 'reading', time: 0 });
+    expect(encounter.blocksMovement).toBe(false);
+
+    const readingTime = encounter.state!.duration;
+    encounter.update(initial, readingTime / 2, false, audible, true, 'playing');
+    expect(encounter.state?.caption).toBe('reading');
+    encounter.update(initial, readingTime / 2, false, audible, true, 'waiting');
+    expect(encounter.state).toBeNull();
+  });
+
+  it('reads immediately when speech becomes unavailable and supports skipping without replay', () => {
+    const encounter = createMusicEncounters(initial, true, undefined, ambientOptions);
+    encounter.update(initial, 0, false, audible);
+    encounter.update(initial, .016, false, audible, true, 'unavailable');
+    expect(encounter.state?.caption).toBe('reading');
+    expect(encounter.blocksMovement).toBe(false);
+    encounter.skip();
+    encounter.update(initial, .016, false, { audible: true, audibleTime: 10 });
+    expect(encounter.state).toBeNull();
+  });
+
+  it('keeps the approach silent without audible music', () => {
+    const encounter = createMusicEncounters(initial, true, undefined, ambientOptions);
+    encounter.update(initial, 20, false, { audible: false, audibleTime: 0 }, true, 'unavailable');
+    expect(encounter.state).toBeNull();
+    expect(encounter.musicHeard).toBe(false);
+    expect(encounter.blocksMovement).toBe(false);
+  });
+
+  it('ends the pending road question in the courtyard so mural admiration can start', () => {
+    const encounter = createMusicEncounters(initial, true, undefined, ambientOptions);
+    encounter.update(initial, 0, false, audible);
+    expect(encounter.state?.caption).toBe('waiting');
+    encounter.update(mural, .016, false, audible, true, 'waiting');
+    expect(encounter.state).toBeNull();
+    encounter.update(mural, .016, false, audible);
+    expect(encounter.state?.id).toBe('mural');
+    expect(encounter.blocksMovement).toBe(true);
+  });
+
+  it('does not start the road question if the music first becomes ready in the courtyard', () => {
+    const encounter = createMusicEncounters(initial, true, undefined, ambientOptions);
+    encounter.update(mural, .016, false, audible);
+    expect(encounter.state?.id).toBe('mural');
+  });
+});

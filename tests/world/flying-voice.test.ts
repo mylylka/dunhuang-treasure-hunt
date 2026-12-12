@@ -16,6 +16,46 @@ function fixture() {
 const settle=async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve();};
 
 describe('flying narration lifecycle',()=>{
+  it('prepares a lazy source once, without starting playback before the line is due', async () => {
+    const media = new Media();
+    const source = vi.fn(() => media as unknown as HTMLAudioElement);
+    const voice = createFlyingVoice(source, defaultSoundPreferences(), { keyboardSkip: false });
+    expect(source).not.toHaveBeenCalled();
+    voice.prepare();
+    voice.prepare();
+    media.dispatchEvent(new Event('canplay'));
+    expect(source).toHaveBeenCalledTimes(1);
+    expect(media.preload).toBe('auto');
+    expect(media.play).not.toHaveBeenCalled();
+    expect(voice.inspect()).toMatchObject({ status: 'ready', active: false, playing: false });
+
+    voice.enter();
+    expect(media.play).not.toHaveBeenCalled();
+    voice.update(true);
+    await settle();
+    expect(source).toHaveBeenCalledTimes(1);
+    expect(media.play).toHaveBeenCalledTimes(1);
+    expect(voice.inspect().playing).toBe(true);
+    voice.dispose();
+  });
+
+  it('does not prefetch a lazy source while muted or at zero volume', () => {
+    const media = new Media();
+    const source = vi.fn(() => media as unknown as HTMLAudioElement);
+    const preferences = defaultSoundPreferences();
+    const voice = createFlyingVoice(source, { ...preferences, enabled: false }, { keyboardSkip: false });
+    voice.prepare();
+    voice.setPreferences({ ...preferences, volume: 0 });
+    voice.prepare();
+    expect(source).not.toHaveBeenCalled();
+
+    voice.setPreferences(preferences);
+    voice.prepare();
+    expect(source).toHaveBeenCalledTimes(1);
+    expect(media.play).not.toHaveBeenCalled();
+    voice.dispose();
+  });
+
   it('does not speak on approach; pause resumes the same position; exit and replay start at zero',async()=>{
     const {media,voice}=fixture();voice.update(true);expect(media.play).not.toHaveBeenCalled();
     voice.enter();voice.update(false);expect(media.play).not.toHaveBeenCalled();

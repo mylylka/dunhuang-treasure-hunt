@@ -17,6 +17,7 @@ export function createFlyingVoice(source: HTMLAudioElement | (() => HTMLAudioEle
   let active = false, due = false, blocked = false, disposed = false, ended = false;
   let status: FlyingVoiceState['status'] = source ? 'loading' : 'missing';
   let preferences = initial, pending = false, generation = 0;
+  const soundEnabled = () => preferences.enabled && preferences.volume > 0;
   function skip() {
     if (!active || !due || blocked || disposed || ended) return false;
     generation++; ended = true; media?.pause(); return true;
@@ -61,11 +62,13 @@ export function createFlyingVoice(source: HTMLAudioElement | (() => HTMLAudioEle
   if (media) attach(media);
   return {
     skip,
+    soundEnabled,
+    prepare() { if (!disposed && soundEnabled() && status !== 'error') ensureMedia(); },
     enter() {
       if (disposed) return;
       ensureMedia();
       generation++; active = true; due = false; ended = false;
-      if (media) { media.pause(); media.currentTime = 0; }
+      if (media) { media.pause(); if (media.currentTime !== 0) media.currentTime = 0; }
     },
     update(shouldSpeak: boolean) { due = shouldSpeak; apply(); },
     setBlocked(value: boolean) {
@@ -86,7 +89,7 @@ export function createFlyingVoice(source: HTMLAudioElement | (() => HTMLAudioEle
     },
     exit() {
       generation++; active = false; due = false; ended = false;
-      if (media) { media.pause(); media.currentTime = 0; }
+      if (media) { media.pause(); if (media.currentTime !== 0) media.currentTime = 0; }
     },
     inspect(): FlyingVoiceState {
       return { status, active, ended,

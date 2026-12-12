@@ -15,7 +15,11 @@ const STATIC_LAYER=ENVIRONMENT_STATIC_SHADOW_LAYER,DYNAMIC_LAYER=28,BAKE_VIEW_LA
 const DETAIL_REGIONS=[['courtyard',45],['music',55],['cliff',90]] as const;
 const KEY='environment-static-sun-v001';
 
+type ShadowInputs = (number|string|boolean|null)[];
 interface ShadowTile {
+  frustum:THREE.Frustum;
+  bounds:THREE.Box3;
+  inputs:ShadowInputs|null;
   id:string;
   target:THREE.WebGLRenderTarget;
   matrix:THREE.Matrix4;
@@ -191,6 +195,18 @@ export function environmentShadowShaderSource(vertex:string,fragment:string,ridg
       directLight.color*=${shadow};
     #endif`,
   );
+  // Three's attenuation is exactly zero beyond a finite point light's
+  // cutoff. Keep an extra centimetre at the boundary and leave unlimited
+  // lights alone. Skip only the point-light contribution, never the sun.
+  const point = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+  const direct = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  const start = lighting.indexOf(point), end = lighting.indexOf(direct, start);
+  if (start >= 0 && end > start) {
+    lighting = lighting.slice(0, start) + `if (pointLight.distance <= 0.0 ||
+      length(pointLight.position - geometryPosition) <= pointLight.distance + 0.01) {
+      ${lighting.slice(start, end + direct.length)}
+    }` + lighting.slice(end + direct.length);
+  }
   if(firstGalleryArchitecture){
     // Open sky and reflection from the surrounding sand fill the shaded facade.
     // Preserve the sign of the cosine so a grazing facade and a wall facing
@@ -223,6 +239,43 @@ function releaseTarget(target:THREE.RenderTarget|null) {
 }
 function boxCorners(box:THREE.Box3) {
   return [0,1,2,3,4,5,6,7].map(i=>new THREE.Vector3(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z));
+}
+
+/** Compare exactly what the opaque PCF depth pass would draw, in draw order.
+ * The shadow camera looks along the sun, so a distant caster may overlap more
+ * than one venue. Use Three's actual shadow frustum, never the player's camera
+ * or a distance threshold. Deformed/cutout/custom casters always force a bake.
+ * Store only primitive values so a tile cannot keep a streamed model alive. */
+function shadowInputs(scene:THREE.Scene,frustum:THREE.Frustum):ShadowInputs|null {
+  const inputs:ShadowInputs=[];
+  let reusable=true;
+  scene.traverseVisible(object=>{
+    if(!reusable||!object.castShadow||!object.layers.isEnabled(STATIC_LAYER))return;
+    if(!(object instanceof THREE.Mesh)){reusable=false;return;}
+    if(object.frustumCulled&&!object.intersectsFrustum(frustum))return;
+    const mesh=object,geometry=mesh.geometry;
+    if(mesh instanceof THREE.SkinnedMesh||mesh instanceof THREE.BatchedMesh||mesh.morphTargetInfluences||
+      mesh.customDepthMaterial||mesh.onBeforeShadow!==THREE.Object3D.prototype.onBeforeShadow||
+      mesh.onAfterShadow!==THREE.Object3D.prototype.onAfterShadow){reusable=false;return;}
+    const position=geometry.attributes.position;
+    if(!position){reusable=false;return;}
+    inputs.push(mesh.id,...mesh.matrixWorld.elements,geometry.id,geometry.index?.id??-1,geometry.index?.version??-1,
+      geometry.drawRange.start,geometry.drawRange.count);
+    if(position instanceof THREE.InterleavedBufferAttribute)inputs.push(position.data.uuid,position.data.version,position.offset);
+    else inputs.push(position.id,position.version);
+    if(mesh instanceof THREE.InstancedMesh)inputs.push(mesh.count,mesh.instanceMatrix.id,mesh.instanceMatrix.version);
+    if(Array.isArray(mesh.material)){
+      inputs.push(geometry.groups.length);
+      for(const group of geometry.groups)inputs.push(group.start,group.count,group.materialIndex??0);
+    }
+    for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+      if(!material||material.alphaTest||material.alphaToCoverage||material.clipShadows||material.displacementMap||material.wireframe){
+        reusable=false;return;
+      }
+      inputs.push(material.id,material.visible,material.side,material.shadowSide);
+    }
+  });
+  return reusable?inputs:null;
 }
 
 /** Four static shadow tiles are rendered once during loading. The existing sun
@@ -399,7 +452,8 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
           // little extra depth clearance at grazing light; preserve the much
           // smaller indoor bias so columns and workshop props keep contact.
           const depthClearance=spec.id==='world'?Math.max(.035,texel*.22):Math.max(.014,texel*.045);
-          tiles.push({id:spec.id,target,matrix:sun.shadow.matrix.clone(),extent:spec.extent.clone(),depthRange,
+          const frustum=sun.shadow.getFrustum().clone();
+          tiles.push({frustum,bounds:bounds.clone(),inputs:shadowInputs(scene,frustum),id:spec.id,target,matrix:sun.shadow.matrix.clone(),extent:spec.extent.clone(),depthRange,
             parameters:new THREE.Vector4(1/size,-depthClearance/depthRange,Math.max(.022,texel*.28),1.1)});
           staticPasses++;sun.shadow.map=null;pendingTile=null;
           await new Promise<void>(resolve=>setTimeout(resolve,0));
@@ -437,6 +491,8 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
   function refreshNextTile(renderer:THREE.WebGLRenderer) {
     refreshFrame=null;
     if(disposed||!dynamicTarget||renderer.getContext().isContextLost())return;
+    // Additional tiles run on later frames, after more models may have moved.
+    scene.updateMatrixWorld(refreshDirty);
     if(refreshDirty){
       refreshDirty=false;
       scene.traverse(object=>{
@@ -444,7 +500,6 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
         layers.set(object,object.layers.mask);
         if(object.castShadow&&!object.userData.excludeEnvironmentShadowBake){object.layers.enable(STATIC_LAYER);staticCasters++;}
       });
-      scene.updateMatrixWorld(true);
       refreshBounds=worldBounds();refreshBounds.getCenter(refreshFocus);
       installMaterials();
       for(const tile of tiles)pendingRefreshTiles.add(tile);
@@ -455,6 +510,10 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
     // Allow the game to paint between tiles. Multiple streamed groups can share
     // the outstanding tiles instead of baking four shadow maps per attachment.
     if(pendingRefreshTiles.size)refreshFrame=requestAnimationFrame(()=>refreshNextTile(renderer));
+    const inputs=tile.bounds.equals(refreshBounds)?shadowInputs(scene,tile.frustum):null;
+    const previous=tile.inputs;
+    if(inputs&&previous&&inputs.length===previous.length&&inputs.every((value,i)=>value===previous[i]))return;
+    tile.inputs=null;
     refreshScratch??=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false});
     const savedTarget=renderer.getRenderTarget(),savedFace=renderer.getActiveCubeFace(),savedMip=renderer.getActiveMipmapLevel();
     const viewport=renderer.getViewport(new THREE.Vector4()),scissor=renderer.getScissor(new THREE.Vector4()),scissorTest=renderer.getScissorTest();
@@ -469,6 +528,9 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
       configureTile(tileFocus,tile.extent,refreshBounds,tile.target.width);sun.shadow.map=tile.target;
       renderer.setRenderTarget(refreshScratch);renderer.render(scene,refreshCamera);
       tile.matrix.copy(sun.shadow.matrix);staticPasses++;
+      tile.frustum.copy(sun.shadow.getFrustum());
+      tile.bounds.copy(refreshBounds);
+      tile.inputs=inputs;
     }catch(error){
       console.warn('gallery-stream-shadow-refresh',error);
     }finally{
