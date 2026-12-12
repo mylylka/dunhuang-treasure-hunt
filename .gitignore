@@ -1,5 +1,13 @@
 node_modules/
 work/
+# New generated output only. Keep release manifests and handoff documents visible.
+/outputs/releases/*/assets/
+/outputs/releases/*/*.zip
+/coverage/
+/playwright-report/
+/test-results/
+/.vite/
+/.vitest-cache/
 outputs/web/
 /outputs/terrain/
 /outputs/*.zip

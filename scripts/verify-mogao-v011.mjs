@@ -1,5 +1,6 @@
 import {chromium,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
+import { keepRecording } from './keep-recording.mjs';
 import {PerspectiveCamera,Vector3} from 'three';
 import {mogaoCameraSpace} from '../src/world/mogao-camera-v011.ts';
 import {mogaoSurfaceHeight} from '../src/world/mogao-rules-v008.ts';
@@ -47,4 +48,4 @@ try{
  report.landscape=await p.evaluate(()=>{const c=document.querySelector('.world-camera-controls').getBoundingClientRect(),h=document.querySelector('.world-keyboard-hint').getBoundingClientRect();return {buttons:[c.x,c.y,c.right,c.bottom],hint:[h.x,h.y,h.right,h.bottom],overflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight};});expect(report.landscape.overflow).toBe(false);expect(report.landscape.buttons[3]).toBeLessThanOrEqual(390);expect(report.landscape.buttons[2]).toBeLessThanOrEqual(844);await p.screenshot({path:`${prefix}-global-look-landscape.png`});
  await p.getByTestId('world-pause').click();const pitch=(await inspect()).caveLook;await p.keyboard.press('r');expect((await inspect()).caveLook).toBe(pitch);await p.getByTestId('world-resume').click();await p.setViewportSize({width:390,height:844});await expect(p.getByTestId('world-rotate')).toBeVisible();check('Landscape controls fit; pause and unsupported portrait lock exploration');
  expect(report.errors).toEqual([]);report.passed=true;
-}catch(e){report.failure=e.stack;process.exitCode=1;await p.screenshot({path:`${prefix}-failure.png`});console.error(e);}finally{const video=p.video();await context.close();await video.saveAs(`${prefix}-walkthrough.webm`);await browser.close();await writeFile(`${prefix}-verification.json`,JSON.stringify(report,null,2));}
+}catch(e){report.failure=e.stack;process.exitCode=1;await p.screenshot({path:`${prefix}-failure.png`});console.error(e);}finally{const video=p.video();await context.close();report.recording=await keepRecording(video,`${prefix}-walkthrough.webm`);await browser.close();await writeFile(`${prefix}-verification.json`,JSON.stringify(report,null,2));}
