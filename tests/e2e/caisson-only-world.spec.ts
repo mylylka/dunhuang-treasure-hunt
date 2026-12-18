@@ -8,6 +8,7 @@ import { useGalleryInspectionStation } from './gallery-unlock-fixtures';
 const muralModel = '/pattern-interactives/v003/mural-station.glb';
 const easelModel = '/pattern-interactives/v002/coloring-station.glb';
 const scrollRewardArt = '/mogao-exhibit/v001/reward-scroll.webp';
+const musicArrival = '/music-pavilion-arrival/v002/dunhuang-sizhu.mp3';
 const coloringLevel = JSON.parse(readFileSync('src/content/levels/coloring-feitian-lotus.json', 'utf8')) as ColoringLevel;
 const rosetteLevel = JSON.parse(readFileSync('src/content/levels/coloring-lotus-rosette.json', 'utf8')) as ColoringLevel;
 const savedRosette = {
@@ -111,8 +112,11 @@ test('精简版已补画和设色，完成三兔共耳并在讲解结束后触�
   });
   const otherGalleryAssets: string[] = [];
   const missingWorldAssets: string[] = [];
+  let arrivalRequests = 0;
   page.on('request', request => {
-    if (isUnavailableWorldAsset(request.url())) otherGalleryAssets.push(request.url());
+    const url = request.url();
+    if (new URL(url).pathname.endsWith(musicArrival)) arrivalRequests++;
+    else if (isUnavailableWorldAsset(url)) otherGalleryAssets.push(url);
   });
   page.on('response', response => {
     if (response.status() >= 400 && new URL(response.url()).pathname.includes('/assets/world/')) missingWorldAssets.push(response.url());
@@ -121,6 +125,7 @@ test('精简版已补画和设色，完成三兔共耳并在讲解结束后触�
   await page.getByRole('button', { name: '开启敦煌之旅' }).click({ timeout: 30_000 });
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   await expect(page.getByTestId('world-mini-map-toggle')).toHaveCount(0);
+  expect(arrivalRequests).toBe(0);
   await page.getByRole('button', { name: '抬头看看' }).click({ timeout: 90_000 });
   const magnify = page.getByRole('button', { name: '放大看看' });
   await expect.poll(async () => {
@@ -172,6 +177,7 @@ test('精简版已补画和设色，完成三兔共耳并在讲解结束后触�
   await dialog.click({ position: { x: 10, y: 10 } });
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   await finishCeremony(page, 'skip');
+  await expect.poll(() => arrivalRequests).toBe(1);
   expect(otherGalleryAssets).toEqual([]);
   expect(missingWorldAssets).toEqual([]);
 });
@@ -193,14 +199,18 @@ test('精简版补齐壁画后从庆祝页打开观艺卷，再进入纹样小�
     }));
   }, { record: originalRecord, completedEasel: finishedEasel, position, heading });
   const unavailableAssets: string[] = [];
+  let arrivalRequests = 0;
   page.on('request', request => {
-    if (isUnavailableWorldAsset(request.url())) unavailableAssets.push(request.url());
+    const url = request.url();
+    if (new URL(url).pathname.endsWith(musicArrival)) arrivalRequests++;
+    else if (isUnavailableWorldAsset(url)) unavailableAssets.push(url);
   });
   const stationReady = page.waitForResponse(response => new URL(response.url()).pathname.endsWith(muralModel), { timeout: 60_000 });
   await page.goto('/');
   await page.getByRole('button', { name: '开启敦煌之旅' }).click();
   await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   expect((await stationReady).ok()).toBe(true);
+  expect(arrivalRequests).toBe(0);
 
   const invitation = page.getByTestId('gallery-mural-invite');
   await invitation.getByRole('button', { name: '玩壁画' }).click();
@@ -281,6 +291,7 @@ test('精简版补齐壁画后从庆祝页打开观艺卷，再进入纹样小�
     coloringCompleted: true, ceremonySeen: true });
   expect(records.full).toEqual(originalRecord);
   expect(records.scene).toMatchObject({ music: 'idle', musicBuildingVisible: false, cliffTowerVisible: false });
+  await expect.poll(() => arrivalRequests).toBe(1);
   expect(unavailableAssets).toEqual([]);
   await page.getByTestId('world-task-toggle').click();
   const enter = page.getByTestId('gallery-interact');
