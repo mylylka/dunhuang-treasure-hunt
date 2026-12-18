@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { MusicGuideLineId, MusicGuideOutfitId } from '../content/world/music-guide-v001';
 import type { CompanionAvatarSnapshot } from './companion-avatar';
+import { createMusicGuideGaze } from './music-guide-gaze';
 import { createMusicGuideGestures } from './music-guide-gestures';
 
 export interface MusicGuideAvatarPresentation {
   line: MusicGuideLineId | null;
+  lookAtTraveler?: THREE.Vector3;
 }
 
 const required = ['Idle', 'Walk', 'Run', 'Talk'] as const;
@@ -50,6 +52,9 @@ function makeRig(id: MusicGuideOutfitId, source: GLTF) {
     object.userData.excludeEnvironmentShadowBake = true;
     object.castShadow = false;
     object.receiveShadow = true;
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      if (material instanceof THREE.MeshStandardMaterial) material.userData.musicGuideFill = true;
+    }
   });
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<Action, THREE.AnimationAction>();
@@ -69,7 +74,7 @@ function makeRig(id: MusicGuideOutfitId, source: GLTF) {
   const height = new THREE.Box3().setFromObject(model, true).max.y;
   const restHeight = Number.isFinite(height) && height > 0 ? height : 1.8;
   return { id, source, model, mixer, actions, restHeight, action: 'Idle' as Action,
-    gestures: createMusicGuideGestures(model, id) };
+    gestures: createMusicGuideGestures(model, id), gaze: createMusicGuideGaze(model) };
 }
 
 function play(rig: Rig, next: Action, snap: boolean) {
@@ -82,11 +87,13 @@ function play(rig: Rig, next: Action, snap: boolean) {
   rig.action = next;
 }
 
-export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Object3D) => void) {
+export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Object3D) => void, scale = 1) {
   if (!isMusicGuideAvatarModel('plain', initial)) throw new Error('music-guide-avatar-incomplete');
   const root = new THREE.Group();
   root.name = 'music-guide';
   root.visible = false;
+  // All outfits share this ground-level parent, including during the reveal.
+  root.scale.setScalar(scale);
   const plain = makeRig('plain', initial);
   let rig = plain;
   root.add(rig.model);
@@ -95,6 +102,7 @@ export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Obje
 
   function detachRig(value: Rig) {
     value.gestures?.reset();
+    value.gaze?.reset();
     value.mixer.stopAllAction();
     value.mixer.uncacheRoot(value.model);
     value.model.removeFromParent();
@@ -112,6 +120,7 @@ export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Obje
       return makeRig(id, model);
     }
     plain.gestures?.reset();
+    plain.gaze?.reset();
     play(plain, 'Idle', true);
     plain.mixer.update(0);
     return plain;
@@ -163,11 +172,12 @@ export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Obje
       else if (line) next = 'Talk';
       else next = 'Idle';
       if (line) lineSeconds += seconds;
-      // The mixer may skip unchanged tracks, so undo last frame's additive arm pose first.
+      // The mixer may skip unchanged tracks, so undo last frame's additive poses first.
       rig.gestures?.restore();
+      rig.gaze?.restore();
       play(rig, next, reduced);
       const pace = next === 'Walk' || next === 'Run'
-        ? THREE.MathUtils.clamp(speed / strideSpeed[rig.id][next], .35, 3.7) : 1;
+        ? THREE.MathUtils.clamp(speed / (strideSpeed[rig.id][next] * scale), .35, 3.7) : 1;
       rig.actions.get(next)!.setEffectiveTimeScale(pace);
       rig.mixer.update(reduced ? 0 : seconds);
       if (reduced || line === 'welcome') rig.gestures?.reset();
@@ -176,10 +186,13 @@ export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Obje
         const gestureWeight = next === 'Talk' ? 1 : next === 'Walk' && line ? .20 : 0;
         rig.gestures?.update(gestureWeight, seconds);
       }
+      if (presentation?.lookAtTraveler) {
+        rig.gaze?.update(presentation.lookAtTraveler, heading, speed, !!line, reduced ? 0 : seconds);
+      } else rig.gaze?.reset();
     },
     setCameraPosition(eye: THREE.Vector3) {
       if (disposed || !posed || ![eye.x, eye.y, eye.z].every(Number.isFinite)) return;
-      const y = THREE.MathUtils.clamp(eye.y, root.position.y + .3, root.position.y + rig.restHeight);
+      const y = THREE.MathUtils.clamp(eye.y, root.position.y + .3 * scale, root.position.y + rig.restHeight * scale);
       const distance = Math.hypot(eye.x - root.position.x, eye.y - y, eye.z - root.position.z);
       if (distance < 1) cameraHidden = true;
       else if (distance > 1.25) cameraHidden = false;
@@ -187,6 +200,7 @@ export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Obje
     },
     inspect(): CompanionAvatarSnapshot & {
       outfit: MusicGuideOutfitId; action: Action; line: MusicGuideLineId | null;
+      gaze?: { pitch: number; yaw: number };
     } {
       const { action } = rig;
       const animation = action === 'Walk' || action === 'Run' ? action : 'Idle';
@@ -194,8 +208,8 @@ export function createMusicGuideAvatar(initial: GLTF, release: (root: THREE.Obje
       let visible = false;
       if (root.visible && !disposed) rig.model.traverseVisible(object => { visible ||= object instanceof THREE.Mesh; });
       return { visible, animation, time: active.time, position: root.position.toArray(),
-        heading: root.rotation.y, restHeight: rig.restHeight, playbackRate: active.getEffectiveTimeScale(),
-        outfit: rig.id, action, line };
+        heading: root.rotation.y, restHeight: rig.restHeight * scale, playbackRate: active.getEffectiveTimeScale(),
+        outfit: rig.id, action, line, gaze: rig.gaze?.inspect() };
     },
     prepareOutfit(id: MusicGuideOutfitId, model?: GLTF): PreparedMusicGuideOutfit | null {
       const previous = rig;
