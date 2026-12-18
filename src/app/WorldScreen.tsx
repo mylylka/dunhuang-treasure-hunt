@@ -95,7 +95,7 @@ export default function WorldScreen(props: Props) {
   const companionPreview=companionVersion==='v001'||companionVersion==='v002';
   const musicInteriorPreview=companionVersion==='v002';
   const musicInstrumentPreview = connectedGalleries || (!musicSceneryOnly && musicInteriorPreview && rootData?.musicInstruments === 'v001');
-  const musicGuidePreview = connectedGalleries || (!musicSceneryOnly && musicInteriorPreview && rootData?.musicGuide === 'v001');
+  const musicGuidePreview = connectedGalleries || (musicInteriorPreview && rootData?.musicGuide === 'v001');
   const musicBalconyV2 = musicSceneryOnly || rootData?.musicBalcony === 'v002';
   const terrainCaisson=terrain&&document.getElementById('root')?.dataset.terrainCaisson==='v001';
   const initialLook=useRef<number|undefined>(terrainCaisson?Number(document.getElementById('root')?.dataset.terrainInitialLook??'NaN'):undefined);

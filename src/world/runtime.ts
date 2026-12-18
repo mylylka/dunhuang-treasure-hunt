@@ -198,14 +198,15 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }) : legacyMusicInteriorNavigation;
   const interiorCameraSpace = musicInterior ? createMusicInteriorCameraSpace(interiorNavigation.cameraSolids, !connected || CONNECTED_DESERT_VEGETATION) : undefined;
   const companionV1 = options.companionVersion === 'v001' ? createMusicCompanion() : null;
-  const guideVisit = options.musicGuide && musicInterior && !musicSceneryOnly ? createMusicGuideVisit(() => {
+  const guideVisit = options.musicGuide && musicInterior ? createMusicGuideVisit(() => {
     if (!reduced) void soundPlayer.prepare('guide-stardust');
     options.onMusicGuideWardrobe?.();
-  }, { firstApproach: !hasApproachedMusicGalleryGuide(), captionSynchronized: true }) : null;
+  }, { firstApproach: !hasApproachedMusicGalleryGuide(undefined, musicSceneryOnly), captionSynchronized: true }) : null;
   const guideStation = guideVisit ? { position: toTerrainPoint('music', MUSIC_GUIDE_STATION), surfaceId: 'music-courtyard' } : undefined;
   const guideMeetingPoint = guideStation && { position: toTerrainPoint('music', { x: 38.4, z: 1.2 }), surfaceId: guideStation.surfaceId };
   let guideApproach: MusicInteriorWalkAssistState | 'facing' | null = null;
-  const companionV2 = musicInterior && !musicSceneryOnly ? createMusicCompanionV2(guideStation, interiorNavigation, { musicGuide: !!guideVisit }) : null;
+  const companionV2 = musicInterior && (guideVisit || !musicSceneryOnly)
+    ? createMusicCompanionV2(guideStation, interiorNavigation, { musicGuide: !!guideVisit }) : null;
   const companion = companionV2 ?? companionV1;
   const moveInMusicPavilion = (walk: UpperWalkState, delta: WorldPoint) =>
     companionV2?.constrainPlayerMove(walk, delta) ?? interiorNavigation.musicInteriorMove(walk, delta);
@@ -851,13 +852,14 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const stationDistance = Math.hypot(player.x - MUSIC_GUIDE_STATION.x, player.z - MUSIC_GUIDE_STATION.z);
       const upperFloor = onMusicUpperFloor(checkpoint.walkSurface);
       const sameHeight = Math.abs(guide.height - heightAt(checkpoint.position)) < .22;
+      const upstairsReady = !musicInstrumentDisplay || world.musicInstruments?.isReady() === true;
       guideVisit.update(captionSeconds, {
         entered: !!checkpoint.walkSurface && player.z < 2.96 && !!world.musicGuideRoot?.visible,
         canApproach: checkpoint.walkSurface === 'music-courtyard',
         nearby: !!checkpoint.walkSurface && checkpoint.walkSurface !== 'music-stair' && sameHeight && guide.distance <= 2.4,
         atBirthplace: stationDistance <= 2.8,
         onUpperFloor: upperFloor,
-        upstairs: upperFloor && !musicStairAssist && !!world.musicInstruments?.isReady() &&
+        upstairs: upperFloor && !musicStairAssist && upstairsReady &&
           (stationaryGuide || (onMusicUpperFloor(guide.surfaceId) && sameHeight && guide.distance <= 2.6 && !guide.settling)),
       });
       if (stationaryGuide) companionV2.facePlayer(checkpoint.position);
@@ -919,7 +921,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     if (!guideVisit?.approaching) return;
     guideApproach = null;
     guideVisit.finishApproach(arrived);
-    if (arrived) rememberMusicGalleryGuideApproach();
+    if (arrived && (!musicSceneryOnly || !previewMusicRoute)) rememberMusicGalleryGuideApproach(undefined, musicSceneryOnly);
   }
   function resetMusicGuideVisit() {
     if (!guideVisit) return;

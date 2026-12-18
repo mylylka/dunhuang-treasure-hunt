@@ -344,12 +344,13 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   if(enhancedEnvironment)environment.scene.userData.environmentShadowBounds=new THREE.Box3(new THREE.Vector3(-160,-10,-270),new THREE.Vector3(815,175,400));
   const caissonEnabled=hasTerrain&&options.terrainCaissonVersion==='v001';
   const currentMusicBalcony = options.musicVersion === 'v006' ? (options.musicInteriorVersion ? 'interior' : 'exterior') : undefined;
+  const guideMuralColor = options.musicGuide && !musicSceneryOnly;
   const createMusic = (): ArtSampleMusic | null => options.musicPavilion ? v5 ? createMusicPavilionV5(
     environment.scene, !musicSceneryOnly && !!options.flyingAwakened,
     currentMusicBalcony ? MUSIC_PAVILION_BUILDINGS_V006[currentMusicBalcony] : options.musicInteriorVersion ? musicInteriorLayout.assets.building : undefined,
     currentMusicBalcony, deferMusicDetails, options.musicBalconyV2,
-    options.musicGuide ? 'music-pavilion/v010/mural-color-poster.webp' : undefined,
-    options.musicGuide ? 'music-pavilion/v010/mural-color-loop.mp4' : undefined,
+    guideMuralColor ? 'music-pavilion/v010/mural-color-poster.webp' : undefined,
+    guideMuralColor ? 'music-pavilion/v010/mural-color-loop.mp4' : undefined,
   ) : (v4?createMusicPavilionV4:v3?createMusicPavilionV3:v2?createMusicPavilionV2:createMusicPavilion)(environment.scene, !!options.flyingAwakened) : null;
   let music = (firstGallery && !firstGalleryInitialGroups.includes('music')) || (scoped && initialGroup !== 'music') ? null : createMusic();
   const regionLayout=v4?MUSIC_LAYOUT_V4:v3?MUSIC_LAYOUT_V3:v2?MUSIC_LAYOUT_V2:MUSIC_LAYOUT;
