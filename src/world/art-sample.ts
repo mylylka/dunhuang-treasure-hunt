@@ -116,6 +116,7 @@ export interface ArtSampleSceneOptions {
   /** Isolated second-hall prototype; normal world entries keep a single player. */
   companion?: boolean;
   musicGuide?: boolean;
+  musicGuideScale?: number;
 }
 export interface ArtSampleScene extends GrayboxScene {
   music: ArtSampleMusic | null;
@@ -856,7 +857,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     }
   }
   function attachMusicGuide(model: GLTF) {
-    musicGuide = createMusicGuideAvatar(model, releaseGuideModel);
+    musicGuide = createMusicGuideAvatar(model, releaseGuideModel, options.musicGuideScale);
     adoptModel(model.scene);
     environment.scene.add(musicGuide.root);
   }

@@ -359,6 +359,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     musicMuralTextureLimit: musicInterior ? Math.min(renderer.capabilities.maxTextureSize, coarsePointer ? 2048 : 4096) : undefined,
     musicBalconyV2: options.musicBalconyV2,
     musicGuide: !!guideVisit,
+    musicGuideScale: travelerId === 'tripo' ? .72 : 1,
     musicInstrumentDisplay: musicInstrumentDisplay ? { mobile: coarsePointer, onChange: () => schedule() } : undefined,
     firstGalleryStart: options.firstGallery ? checkpoint.position : undefined, companion: !!companion, presentationClips: true, sampleNature: true, terrainVersion:options.terrainVersion, environmentVersion:options.environmentVersion, terrainCaissonVersion:options.terrainCaissonVersion, mogao, mogaoVersion:options.mogaoVersion, mogaoUpperVersion:options.mogaoUpperVersion, mogaoSurfaceVersion:options.mogaoSurfaceVersion, mogaoFacadeVersion:options.mogaoFacadeVersion, musicPavilion: musicPreview, musicVersion: options.musicVersion, musicInteriorVersion:musicInterior?'v001':undefined, flyingAwakened: checkpoint.visitedEvents.includes('flying') } : previewLoading);
   let mogaoGamePortal = options.mogaoExhibit?.gamePortalUnlocked ? createMogaoGamePortal(world.scene) : null;
@@ -795,11 +796,15 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     galleryGaze?.update(dt, checkpoint.heading, reduced);
     canvas.dataset.animation = world.animationName();
   }
+  const guideGazeTarget = new THREE.Vector3();
   function presentCompanion(dt:number){
     if(!companion)return;
     const state=companion.state;
+    const lookAtTraveler = travelerId === 'tripo' && guideSurfaceRevealElapsed === null
+      ? guideGazeTarget.copy(world.traveler.position).addScaledVector(THREE.Object3D.DEFAULT_UP, 1.58)
+      : undefined;
     world.updateCompanion?.(new THREE.Vector3(state.position.x,companionV2?.state.height??terrainSurfaceHeight(state.position),state.position.z),state.heading,state.speed,dt,reduced,
-      guideVisit ? { line: guideVisit.speechLine } : undefined);
+      guideVisit ? { line: guideVisit.speechLine, lookAtTraveler } : undefined);
   }
   const onMusicUpperFloor = (surface?: string | null) => surface === 'music-floor-2' || surface === 'music-gallery';
   function updateCompanion(dt:number,playerRunning=false,assistArrived=false,captionSeconds=dt){

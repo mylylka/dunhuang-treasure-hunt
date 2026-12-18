@@ -102,7 +102,7 @@ float musicLanternWeight(vec3 viewPosition, vec3 surfacePosition, float decay) {
  * recolor albedo, lift emissive, change exposure, or overwrite sunlight shadows.
  * Uses deformed vertices, including both skinned travelers and instanced meshes.
  */
-export function musicInteriorLightingShaderSource(vertex: string, fragment: string) {
+export function musicInteriorLightingShaderSource(vertex: string, fragment: string, guideFill = false) {
   const vertexAnchor = '#include <project_vertex>', diffuseAnchor = '#include <lights_fragment_maps>';
   if (!vertex.includes(vertexAnchor) || !fragment.includes(diffuseAnchor)) throw new Error('music-interior-lighting-shader-anchor-missing');
   const pointAnchor = 'light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );';
@@ -141,8 +141,16 @@ export function musicInteriorLightingShaderSource(vertex: string, fragment: stri
       #if defined(RE_IndirectDiffuse)
         vec3 musicWorldNormal = transformNormalByInverseViewMatrix(geometryNormal, viewMatrix);
         float musicFacing = 1.0 - uMusicInteriorNormalVariation + uMusicInteriorNormalVariation * musicWorldNormal.y;
-        float musicFill = uMusicDaylightEnabled ? mix(1.0, 0.74, musicDaylightWeight()) : 1.0;
+        float musicDaylight = uMusicDaylightEnabled ? musicDaylightWeight() : 0.0;
+        float musicFill = mix(1.0, 0.74, musicDaylight);
         irradiance += uMusicInteriorAmbient * musicInteriorWeight() * uMusicInteriorGain * musicFacing * musicFill;
+        ${guideFill ? `
+          // Warm light bounced from pale ground and walls. Let upright surfaces
+          // such as the face pick up more fill while retaining shadow and AO.
+          float guideBounce = (1.0 - 0.27 * abs(musicWorldNormal.y))
+            * mix(1.0, 0.58, musicDaylight);
+          irradiance += vec3(0.86, 0.79, 0.69) * guideBounce;
+        ` : ''}
       #endif`),
   };
 }
@@ -186,17 +194,18 @@ export function createMusicInteriorLighting(scene: THREE.Object3D, musicRoot: TH
   }>();
   function includeMaterial(material: THREE.MeshStandardMaterial) {
     if (hooks.has(material)) return;
+    const guideFill = material.userData.musicGuideFill === true;
     const before = material.onBeforeCompile, key = material.customProgramCacheKey, previousKey = key.call(material);
     const installed: THREE.Material['onBeforeCompile'] = function(this: THREE.Material, shader, renderer) {
       before.call(this, shader, renderer);
       Object.assign(shader.uniforms, uniforms);
-      const source = musicInteriorLightingShaderSource(shader.vertexShader, shader.fragmentShader);
+      const source = musicInteriorLightingShaderSource(shader.vertexShader, shader.fragmentShader, guideFill);
       shader.vertexShader = source.vertex; shader.fragmentShader = source.fragment;
     };
     material.onBeforeCompile = installed;
     // Ground detail can finish after the lamps. Do not reuse its untextured
     // program once the streamed maps have arrived.
-    material.customProgramCacheKey = () => `${material.userData.environmentGround ? key.call(material) : previousKey}|${KEY}`;
+    material.customProgramCacheKey = () => `${material.userData.environmentGround ? key.call(material) : previousKey}|${KEY}${guideFill ? '|guide-fill' : ''}`;
     material.needsUpdate = true;
     hooks.set(material, { before, key, installed });
   }

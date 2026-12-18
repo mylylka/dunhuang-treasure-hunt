@@ -89,6 +89,26 @@ describe('scoped continuous music interior illumination', () => {
     expect(() => musicInteriorLightingShaderSource('invalid', 'invalid')).toThrow('shader-anchor-missing');
   });
 
+  it('adds diffuse fill only to guide materials, including a temporary outfit material', async () => {
+    const f = await fixture(), lighting = createMusicInteriorLighting(f.scene, f.root);
+    const guide = new THREE.MeshStandardMaterial();
+    guide.userData.musicGuideFill = true;
+    const temporary = guide.clone();
+    const coat = new THREE.Mesh(new THREE.PlaneGeometry(), [guide, temporary]);
+    lighting.include(coat);
+    for (const material of [guide, temporary]) {
+      const source = shader();
+      material.onBeforeCompile(source as never, {} as THREE.WebGLRenderer);
+      expect(source.fragmentShader).toContain('irradiance += vec3(0.86, 0.79, 0.69) * guideBounce');
+      expect(material.customProgramCacheKey()).not.toBe(f.person.customProgramCacheKey());
+    }
+    const ordinary = shader();
+    f.person.onBeforeCompile(ordinary as never, {} as THREE.WebGLRenderer);
+    expect(ordinary.fragmentShader).not.toContain('guideBounce');
+    lighting.dispose();
+    f.decoration.dispose();
+  });
+
   it('keeps a subsequently installed outer hook intact and restores correctly in documented reverse order', async () => {
     const installOuter = (material: THREE.MeshStandardMaterial) => {
       const before = material.onBeforeCompile, key = material.customProgramCacheKey;
