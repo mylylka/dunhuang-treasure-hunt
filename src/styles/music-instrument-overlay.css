@@ -83,7 +83,8 @@
 }
 
 .music-instrument-copy { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.music-instrument-tone { color: #fae6c9; font: 500 clamp(15px, 2.15vw, 22px)/1.6 var(--serif, serif); }
+.music-instrument-introduction { color: #fae6c9; font: 500 clamp(15px, 2.15vw, 22px)/1.6 var(--serif, serif); }
+.music-instrument-copy .music-instrument-tone { margin-top: 8px; color: #e7c28e; font-size: 14px; line-height: 1.6; }
 .music-instrument-copy .music-instrument-note { margin-top: 8px; color: #e7c28e; font-size: 13px; line-height: 1.6; }
 .music-instrument-copy .music-instrument-source { margin-top: 7px; color: var(--instrument-faint); font-size: 11px; line-height: 1.5; }
 
@@ -137,7 +138,8 @@
   .music-instrument-caption { align-self: stretch; justify-content: center; gap: 8px; padding: 7px 8px 7px 10px; }
   .music-instrument-caption h2 { font-size: clamp(21px, 4vw, 28px); }
   .music-instrument-group { font-size: 10px; }
-  .music-instrument-tone { font-size: 14px; }
+  .music-instrument-introduction { font-size: 14px; }
+  .music-instrument-copy .music-instrument-tone { margin-top: 4px; font-size: 12px; }
   .music-instrument-copy .music-instrument-note { margin-top: 4px; font-size: 11px; }
   .music-instrument-copy .music-instrument-source { margin-top: 4px; font-size: 10px; }
   .music-instrument-listening { padding-top: 6px; }
