@@ -41,13 +41,14 @@ function key(code: string, target?: EventTarget) {
   Object.assign(event, { code, repeat: false });
   if (target) Object.defineProperty(event, 'target', { value: target });
   window.dispatchEvent(event);
+  return event;
 }
 
 function mouseLookFixture() {
   const canvas = new Canvas();
   const surface = new EventTarget();
   const requested = vi.fn();
-  const interact = vi.fn(), yaw = vi.fn(), tilt = vi.fn();
+  const interact = vi.fn(), yaw = vi.fn(), tilt = vi.fn(), intent = vi.fn();
   const canCapture = vi.fn(() => true);
   const target = Object.assign(canvas, { requestPointerLock: requested });
   function changeLock(element: Canvas | null) {
@@ -57,7 +58,7 @@ function mouseLookFixture() {
   const exit = vi.fn(() => changeLock(null));
   Object.assign(document, { pointerLockElement: null, exitPointerLock: exit });
   Object.assign(window, { matchMedia: () => ({ matches: true }) });
-  const input = createWorldInput(target as unknown as HTMLCanvasElement, interact, yaw, undefined, {
+  const input = createWorldInput(target as unknown as HTMLCanvasElement, interact, yaw, intent, {
     onTilt: tilt, mouseLook: { surface: surface as HTMLElement, canCapture },
   });
   function mouse(target: EventTarget, type: string, properties: Partial<MouseEvent>) {
@@ -65,9 +66,12 @@ function mouseLookFixture() {
     target.dispatchEvent(event);
     return event;
   }
-  return { canvas, interact, yaw, tilt, input, requested, canCapture, changeLock, exit,
-    rightClick: () => mouse(surface, 'mousedown', { button: 2 }),
+  const rightDown = () => mouse(surface, 'mousedown', { button: 2 });
+  const rightUp = () => mouse(surface, 'mouseup', { button: 2 });
+  return { canvas, interact, yaw, tilt, intent, input, requested, canCapture, changeLock, exit, rightDown, rightUp,
+    rightClick: () => { const down = rightDown(); rightUp(); return down; },
     contextMenu: () => mouse(surface, 'contextmenu', {}),
+    auxClick: (button: number) => mouse(surface, 'auxclick', { button }),
     move: () => mouse(canvas, 'mousemove', { movementX: 100, movementY: -25, buttons: 0 }),
   };
 }
@@ -96,7 +100,33 @@ describe('desktop world mouse look', () => {
     key('KeyW'); expect(requested).toHaveBeenCalledTimes(1);
     rightClick(); expect(requested).toHaveBeenCalledTimes(2);
     changeLock(canvas); expect(input.mouseLookActive).toBe(true);
-    key('Tab'); expect(input.mouseLookActive).toBe(false);
+    expect(key('Tab').defaultPrevented).toBe(true);
+    expect(input.mouseLookActive).toBe(false);
+    expect(key('Tab').defaultPrevented).toBe(false);
+    input.dispose();
+  });
+
+  it('keeps the right-button gesture on the canvas and lets the next left click interact', () => {
+    const { canvas, input, rightClick, changeLock, rightDown, rightUp, contextMenu, auxClick, intent, interact, yaw, move } = mouseLookFixture();
+    rightClick();
+    changeLock(canvas);
+    expect(rightDown().defaultPrevented).toBe(true);
+    expect(input.mouseLookActive).toBe(true);
+    expect(contextMenu().defaultPrevented).toBe(true);
+    move();
+    expect(yaw).not.toHaveBeenCalled();
+    expect(rightUp().defaultPrevented).toBe(true);
+    expect(input.mouseLookActive).toBe(false);
+    expect(auxClick(2).defaultPrevented).toBe(true);
+    expect(auxClick(1).defaultPrevented).toBe(false);
+
+    canvas.pointer('pointerdown', 400, 200, 'mouse', 1, 2);
+    canvas.pointer('pointerup', 400, 200, 'mouse', 1, 2);
+    expect(intent).not.toHaveBeenCalled();
+    expect(interact).not.toHaveBeenCalled();
+    canvas.pointer('pointerdown', 400, 200);
+    canvas.pointer('pointerup', 400, 200);
+    expect(interact).toHaveBeenCalledExactlyOnceWith({ clientX: 400, clientY: 200 });
     input.dispose();
   });
 
@@ -187,6 +217,14 @@ describe('world mouse and touch input', () => {
     canvas.pointer('pointermove', 460, 200, 'mouse', 1, 0, 1);
     canvas.pointer('pointerup', 460, 200);
     expect(yaw).not.toHaveBeenCalled(); expect(interact).not.toHaveBeenCalled();
+    input.dispose();
+  });
+
+  it('does not finish a left-button press with a right-button release', () => {
+    const { canvas, interact, input } = fixture();
+    canvas.pointer('pointerdown', 400, 200);
+    canvas.pointer('pointerup', 400, 200, 'mouse', 1, 2);
+    expect(interact).not.toHaveBeenCalled();
     input.dispose();
   });
 

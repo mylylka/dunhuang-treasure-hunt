@@ -51,7 +51,11 @@ export function createWorldInput(canvas: HTMLCanvasElement, onInteract: (point?:
   function suspend() { clear(); mouseLook?.suspend(); }
   function visibility() { if (document.hidden) suspend(); }
   function down(event: KeyboardEvent) {
-    if (event.code === 'Tab' && mouseLook?.active) mouseLook.release();
+    if ((event.code === 'Tab' || event.key === 'Tab') && mouseLook?.ownsLock()) {
+      event.preventDefault();
+      mouseLook.release();
+      return;
+    }
     if (isTyping(event.target)) return;
     if (relevant.has(event.code)) onIntent?.();
     if (!enabled) return;
@@ -67,9 +71,9 @@ export function createWorldInput(canvas: HTMLCanvasElement, onInteract: (point?:
   function pointerDown(event: PointerEvent) {
     const mouse = event.pointerType === 'mouse' || !event.pointerType;
     if (event.button !== 0 && !(mouse && event.button === 2)) return;
-    if (mouse && mouseLook?.ownsLock()) return;
+    if (mouse && mouseLook && (mouseLook.ownsLock() || event.button === 2)) return;
     onIntent?.();
-    if (!enabled || (mouse && mouseLook && event.button === 2)) return;
+    if (!enabled) return;
     const start = point(event);
     const bounds = canvas.getBoundingClientRect();
     const gesture: PointerGesture = {
@@ -114,7 +118,7 @@ export function createWorldInput(canvas: HTMLCanvasElement, onInteract: (point?:
     const gesture = pointers.get(event.pointerId);
     pointers.delete(event.pointerId);
     release(event.pointerId);
-    if (!enabled || !gesture || (gesture.mouse && gesture.button === 2) || gesture.moved || gesture.multiple
+    if (!enabled || !gesture || (gesture.mouse && (gesture.button !== 0 || event.button !== 0)) || gesture.moved || gesture.multiple
       || Math.hypot(event.clientX - gesture.start.clientX, event.clientY - gesture.start.clientY) > 8
       || event.timeStamp - gesture.startedAt > 500) return;
     const bounds = canvas.getBoundingClientRect();
