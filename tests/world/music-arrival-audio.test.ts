@@ -54,7 +54,9 @@ describe('real music playback evidence',()=>{
     await settle();
     const context = Context.current;
     expect(context.decodeAudioData).toHaveBeenCalledOnce();
-    expect(context.source?.start.mock.calls.length ?? 0).toBe(0);
+    const prepared = context.source;
+    expect(prepared?.connect).toHaveBeenCalledOnce();
+    expect(prepared?.start).not.toHaveBeenCalled();
     expect(player.inspect()).toMatchObject({ gain: 0, playing: false, audibleTime: 0 });
 
     player.prepare();
@@ -62,8 +64,36 @@ describe('real music playback evidence',()=>{
     await settle();
     expect(fetcher).toHaveBeenCalledOnce();
     expect(context.decodeAudioData).toHaveBeenCalledOnce();
-    expect(context.source?.start).toHaveBeenCalledOnce();
+    expect(context.source).toBe(prepared);
+    expect(prepared?.start).toHaveBeenCalledOnce();
     expect(player.inspect()).toMatchObject({ gain: .4, playing: true, audible: true, audibleTime: 0 });
+    player.dispose();
+  });
+
+  it('can cross the listening range while the background request is pending, with playback following the latest position', async () => {
+    let complete: (() => void) | undefined;
+    const fetcher = vi.fn(() => new Promise<{ ok: boolean; arrayBuffer(): Promise<ArrayBuffer> }>(resolve => {
+      complete = () => resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    }));
+    const { window } = environment(fetcher);
+    const player = createMusicArrivalAudio(defaultSoundPreferences(), spatial, true);
+    window.dispatchEvent(new Pointer('pointerdown'));
+    const context = Context.current;
+    player.update({ x: 30, z: 0 }, 0, false);
+    player.prepare();
+    expect(fetcher.mock.calls).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ priority: 'low' }));
+    player.update({ x: 10, z: 0 }, 0, false);
+    expect(player.inspect()).toMatchObject({ playing: false, audible: false, audibleTime: 0 });
+    player.update({ x: -30, z: 0 }, 0, false);
+    complete?.();
+    await settle();
+    expect(context.source?.start).not.toHaveBeenCalled();
+    expect(player.inspect()).toMatchObject({ gain: 0, playing: false, audibleTime: 0 });
+    player.update({ x: 0, z: 0 }, 0, false);
+    expect(context.source?.start).toHaveBeenCalledOnce();
+    expect(player.inspect()).toMatchObject({ playing: true, audible: true });
+    expect(fetcher).toHaveBeenCalledOnce();
     player.dispose();
   });
 
