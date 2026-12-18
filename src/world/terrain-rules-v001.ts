@@ -136,6 +136,32 @@ export const CONNECTED_TERRAIN_PLAYER_COLLIDERS = TERRAIN_FIRST_GALLERY_PLAYER_C
 export const COMPOSED_CONNECTED_TERRAIN_PLAYER_COLLIDERS = CONNECTED_TERRAIN_PLAYER_COLLIDERS
   .filter(solid => !isReplacedCourtyardRock(solid.id));
 
+// Static obstacle footprints include the traveler's full radius and polygon
+// padding. Only the candidate list changes. Narrow-phase tests stay identical.
+const cellSize = 8;
+const nearbySolids = new Map<number, WorldCollider[]>();
+const cellKey = (x: number, z: number) => x * 1024 + z;
+for (const box of [...OASIS_OBSTACLES, ...COMPOSED_CONNECTED_TERRAIN_PLAYER_COLLIDERS]) {
+  const r = PLAYER_RADIUS + (box.padding ?? 0);
+  const circle = box.polygon ? undefined : box.circle;
+  const left = circle ? circle.x - circle.radius : box.minX;
+  const right = circle ? circle.x + circle.radius : box.maxX;
+  const back = circle ? circle.z - circle.radius : box.minZ;
+  const front = circle ? circle.z + circle.radius : box.maxZ;
+  for (let x = Math.floor((left-r)/cellSize); x <= Math.floor((right+r)/cellSize); x++) {
+    for (let z = Math.floor((back-r)/cellSize); z <= Math.floor((front+r)/cellSize); z++) {
+      const key = cellKey(x,z);
+      let list = nearbySolids.get(key);
+      if (!list) nearbySolids.set(key, list = []);
+      list.push(box);
+    }
+  }
+}
+const emptyCell: readonly WorldCollider[] = [];
+export function terrainCollisionCandidates(p: WorldPoint) {
+  return nearbySolids.get(cellKey(Math.floor(p.x/cellSize), Math.floor(p.z/cellSize))) ?? emptyCell;
+}
+
 /** Sand is continuous; building floors and accepted stair ramps retain scale. */
 export function terrainSurfaceHeight(p: WorldPoint): number {
   const courtyard = fromTerrainPoint('courtyard', p);
@@ -171,11 +197,10 @@ function surfaceSlope(p: WorldPoint) {
 export function isTerrainWalkable(p: WorldPoint, firstGallery = false,
   additionalCircles?: readonly (WorldPoint & { radius: number })[], connected = false, composedCourtyard = false, caissonOnly = false): boolean {
   const bankClearance = PLAYER_RADIUS + .35;
-  const connectedColliders = composedCourtyard ? COMPOSED_CONNECTED_TERRAIN_PLAYER_COLLIDERS : CONNECTED_TERRAIN_PLAYER_COLLIDERS;
+  const connectedColliders = connected && composedCourtyard ? terrainCollisionCandidates(p) : CONNECTED_TERRAIN_PLAYER_COLLIDERS;
   const firstGalleryColliders = firstGallery ? TERRAIN_FIRST_GALLERY_PLAYER_COLLIDERS : TERRAIN_PLAYER_COLLIDERS;
   const colliders = caissonOnly ? TERRAIN_CAISSON_ONLY_PLAYER_COLLIDERS : connected ? connectedColliders : firstGalleryColliders;
   return (caissonOnly || !additionalCircles?.some(c => Math.hypot(p.x - c.x, p.z - c.z) < PLAYER_RADIUS + c.radius))
-    && (caissonOnly || !connected || !composedCourtyard || isWalkable(p, OASIS_OBSTACLES, TERRAIN_BOUNDS))
     && isWalkable(p, colliders, TERRAIN_BOUNDS)
     && (!lakeMayBeWithin(p.x, p.z, bankClearance) || lakeSignedDistance(p.x, p.z) >= bankClearance - .00001)
     && surfaceSlope(p) <= TERRAIN_MAX_WALK_SLOPE;

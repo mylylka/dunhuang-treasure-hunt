@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import { worldAssetUrl, type TravelerId } from '../content/world/assets';
 import { isMobilePhone } from '../services/mobile-landscape';
+import { selectionBackground } from '../services/world-entry-preload';
 import { travelerProfiles } from '../services/traveler-selection';
 import '../styles/traveler-selection.css';
 
@@ -18,7 +19,7 @@ export function TravelerSelection({ current, onConfirm, onDirectGameWorld }: Pro
 
   return <section className="traveler-selection" data-phone={phone || undefined}
     aria-labelledby="traveler-selection-title">
-    <img className="traveler-landscape" src={worldAssetUrl('traveler-selection/v004/background.webp')}
+    <img className="traveler-landscape" src={worldAssetUrl(selectionBackground)}
       alt="敦煌寻宝记。选择旅人。选一位旅人，踏上敦煌的漫游之路。" draggable={false} fetchPriority="high" />
     <h1 className="visually-hidden" id="traveler-selection-title">选择旅人</h1>
     <form className="traveler-selection-layout" onSubmit={event => {

@@ -240,19 +240,33 @@ test('开发者功能里取消清档保留记录，确认后仅重置选中的�
   await expect(unavailable(page)).toBeVisible();
 });
 
-test('Co-Work 的开发者功能仅提供本版第一馆清档', async ({ page }) => {
+test('Co-Work 的场馆试玩仅在开发者功能显示，小游戏和清档沿用本版范围', async ({ page }) => {
   await page.goto('/#/settings');
   await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '开发者功能' })).toHaveCount(0);
   await expect(developerTools(page)).toBeInViewport({ ratio: 1 });
   await expect(galleryToReset(page)).toHaveCount(0);
-  await openDeveloperTools(page);
-  await expect(page.getByRole('heading', { name: '场馆试玩' })).toHaveCount(0);
-  await expect(previewGames(page)).toHaveCount(0);
   await expect(unlockRoutes(page)).toHaveCount(0);
+  await openDeveloperTools(page);
+  await expect(page.getByRole('heading', { name: '场馆试玩' })).toBeVisible();
+  await expect(previewGames(page)).toHaveCount(0);
+  await expect(unlockRoutes(page)).toBeVisible();
   await expect(galleryToReset(page)).toBeVisible();
   await expect(galleryToReset(page).locator('option')).toHaveText(['请选择展馆', '第一馆 · 纹彩院']);
+  await unlockRoutes(page).click();
+  await expect(page.getByRole('button', { name: '恢复正常门禁' })).toBeVisible();
+  await expect(previewGames(page)).toHaveCount(0);
   await page.getByRole('link', { name: '返回设置' }).click();
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(galleryToReset(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '恢复正常门禁' })).toHaveCount(0);
+  for (const path of ['/themes', '/play/music-apsara-shadow', '/play/puzzle-nine-colored-deer']) {
+    await page.evaluate(hash => { location.hash = hash; }, path);
+    await expect(unavailable(page)).toBeVisible();
+    await expect(page.getByTestId('phaser-player')).toHaveCount(0);
+  }
+  await page.evaluate(() => { location.hash = '/settings/developer'; });
+  await expect(page.getByRole('button', { name: '恢复正常门禁' })).toBeVisible();
+  await page.reload();
+  await expect(unlockRoutes(page)).toBeVisible();
 });

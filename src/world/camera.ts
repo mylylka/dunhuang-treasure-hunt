@@ -79,15 +79,29 @@ export function clearCameraPosition(target: THREE.Vector3, desired: THREE.Vector
     const hit = ray.intersectBox(box, intersection);
     if (hit) distance = Math.min(distance, Math.max(0, target.distanceTo(hit) - .04));
   }
+  // All walls of a venue share one rigid transform. Reuse its ray without
+  // mutating the world ray or changing the order of intersection tests.
+  let lastInverse: THREE.Matrix4 | undefined;
+  let localRay: THREE.Ray | undefined;
   for (const item of space.orientedBoxes ?? []) {
-    const localRay=ray.clone().applyMatrix4(item.inverse);
+    if (!localRay || item.inverse !== lastInverse) {
+      localRay ??= new THREE.Ray();
+      localRay.copy(ray).applyMatrix4(item.inverse);
+      lastInverse = item.inverse;
+    }
     if(item.bounds.containsPoint(localRay.origin)){distance=0;break;}
     const hit=localRay.intersectBox(item.bounds,intersection);
     // Region matrices contain rotation and translation only, so ray distances
     // are identical in local metres and world metres.
     if(hit)distance=Math.min(distance,Math.max(0,localRay.origin.distanceTo(hit)-.04));
   }
+  // A hit can shorten the arm by a further .04 m even past its endpoint.
+  const reach = CAMERA_CLEARANCE + .041;
+  const minX = Math.min(target.x, desired.x) - reach, maxX = Math.max(target.x, desired.x) + reach;
+  const minZ = Math.min(target.z, desired.z) - reach, maxZ = Math.max(target.z, desired.z) + reach;
   for (const cylinder of space.cylinders) {
+    if (cylinder.x + cylinder.radius < minX || cylinder.x - cylinder.radius > maxX ||
+        cylinder.z + cylinder.radius < minZ || cylinder.z - cylinder.radius > maxZ) continue;
     const hit = intersectCameraCylinder(ray, cylinder, CAMERA_CLEARANCE);
     if (hit !== null) distance = Math.min(distance, Math.max(0, hit - .04));
   }

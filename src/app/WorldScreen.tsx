@@ -98,7 +98,7 @@ export default function WorldScreen(props: Props) {
   // 点听仍按 v001 资料开放；三馆连通入口照旧读取自己的资料标记。
   const musicInstrumentPreview = connectedGalleries
     || (musicInteriorPreview && (musicSceneryOnly || rootData?.musicInstruments === 'v001'));
-  const musicGuidePreview = connectedGalleries || (!musicSceneryOnly && musicInteriorPreview && rootData?.musicGuide === 'v001');
+  const musicGuidePreview = connectedGalleries || (musicInteriorPreview && rootData?.musicGuide === 'v001');
   const musicBalconyV2 = musicSceneryOnly || rootData?.musicBalcony === 'v002';
   const terrainCaisson=terrain&&document.getElementById('root')?.dataset.terrainCaisson==='v001';
   const initialLook=useRef<number|undefined>(terrainCaisson?Number(document.getElementById('root')?.dataset.terrainInitialLook??'NaN'):undefined);
@@ -301,7 +301,7 @@ export default function WorldScreen(props: Props) {
         firstGallery: callbacks.current.firstGallery, onGalleryInteract: requestGallery,
         connectedGalleries,
         musicSceneryOnly,
-        previewAllGalleries: connectedGalleries && previewAllGalleries,
+        previewAllGalleries,
         travelerId,
         musicBalconyV2, flyingHistory: flyingHistoryPreview,
         ...(!musicSceneryOnly ? {
@@ -655,7 +655,10 @@ export default function WorldScreen(props: Props) {
           <button className="hall-right" aria-label={exhibitPreview?'观看右侧壁画':undefined} onClick={()=>runtime.current?.chooseHallDirection?.('right')}><span aria-hidden="true">→</span>观看壁画</button>
         </nav>}
 
-        {snapshot.encounter && snapshot.encounterVoice?.active && !snapshot.encounterVoice.ended && snapshot.encounter.time>=(snapshot.encounter.id==='music'?.35:.1) && <WorldSubtitle text={snapshot.encounter.text} onSkip={()=>runtime.current?.skipEncounter?.()} testId="world-encounter"/>}
+        {snapshot.encounter && (snapshot.encounter.caption !== undefined
+          ? snapshot.encounter.caption !== 'waiting'
+          : snapshot.encounterVoice?.active && !snapshot.encounterVoice.ended && snapshot.encounter.time >= (snapshot.encounter.id === 'music' ? .35 : .1))
+          && <WorldSubtitle text={snapshot.encounter.text} onSkip={()=>runtime.current?.skipEncounter?.()} testId="world-encounter"/>}
         {snapshot.buddhaVoice?.active&&!snapshot.buddhaVoice.ended&&<WorldSubtitle text={buddhaSubtitleAt(exhibitPreview, snapshot.buddhaVoice.currentTime)} onSkip={()=>runtime.current?.skipBuddhaVoice?.()} testId="buddha-subtitle"/>}
         {snapshot.cinematic && <button type="button" className="world-cinematic-skip" data-testid="world-cinematic-skip" onClick={() => runtime.current?.skipCinematic()}>跳过 <kbd>Esc</kbd></button>}
         {showDirection && musicSceneryOnly && ready && <div className="world-direction" data-testid="world-location">

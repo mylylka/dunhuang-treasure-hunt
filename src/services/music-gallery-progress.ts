@@ -19,6 +19,7 @@ export type MusicGalleryDiscovery = { type: 'chapter'; index: number } | { type:
 const empty = (): MusicGalleryProgress => ({ chapters: [], instruments: [], dressed: false, awardReceived: false });
 const key = (part: string) => `${MUSIC_GALLERY_PROGRESS_KEY}:${part}`;
 const guideApproachKey = key('guide-approach');
+export const CO_WORK_MUSIC_GUIDE_APPROACH_KEY = 'dunhuang:co-work:music-guide:approach:v1';
 const taskKeys = {
   chapters: chapters.map(index => key(`chapter:${index + 1}`)),
   instruments: MUSIC_INSTRUMENTS.map(instrument => key(`instrument:${instrument.id}`)),
@@ -58,17 +59,18 @@ export function loadMusicGalleryProgress(storage?: StorageLike): MusicGalleryPro
   } catch { return empty(); }
 }
 
-export function hasApproachedMusicGalleryGuide(storage?: StorageLike): boolean {
+export function hasApproachedMusicGalleryGuide(storage?: StorageLike, coWork = false): boolean {
   try {
     const store = storage ?? window.localStorage;
+    if (coWork) return store.getItem(CO_WORK_MUSIC_GUIDE_APPROACH_KEY) === 'yes';
     if (store.getItem(guideApproachKey) === 'yes') return true;
     const progress = loadMusicGalleryProgress(store);
     return progress.dressed || progress.chapters.length > 0 || progress.instruments.length > 0;
   } catch { return false; }
 }
 
-export function rememberMusicGalleryGuideApproach(storage?: StorageLike) {
-  try { (storage ?? window.localStorage).setItem(guideApproachKey, 'yes'); }
+export function rememberMusicGalleryGuideApproach(storage?: StorageLike, coWork = false) {
+  try { (storage ?? window.localStorage).setItem(coWork ? CO_WORK_MUSIC_GUIDE_APPROACH_KEY : guideApproachKey, 'yes'); }
   catch { /* The current runtime still remembers the completed approach. */ }
 }
 

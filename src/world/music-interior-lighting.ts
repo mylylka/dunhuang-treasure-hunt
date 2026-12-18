@@ -194,7 +194,9 @@ export function createMusicInteriorLighting(scene: THREE.Object3D, musicRoot: TH
       shader.vertexShader = source.vertex; shader.fragmentShader = source.fragment;
     };
     material.onBeforeCompile = installed;
-    material.customProgramCacheKey = () => `${previousKey}|${KEY}`;
+    // Ground detail can finish after the lamps. Do not reuse its untextured
+    // program once the streamed maps have arrived.
+    material.customProgramCacheKey = () => `${material.userData.environmentGround ? key.call(material) : previousKey}|${KEY}`;
     material.needsUpdate = true;
     hooks.set(material, { before, key, installed });
   }
@@ -253,4 +255,97 @@ export function createMusicInteriorLighting(scene: THREE.Object3D, musicRoot: TH
       }
     },
   };
+}
+
+/** Compile the upcoming lantern/daylight variants without changing the light
+ * count or material programs being used for the current outdoor frame. The
+ * staging group is never rendered. Its materials own only program references. */
+export async function warmMusicLighting(renderer: THREE.WebGLRenderer, camera: THREE.Camera,
+  scene: THREE.Scene, daylight: boolean, signal: AbortSignal) {
+  if (signal.aborted || !renderer.extensions.has('KHR_parallel_shader_compile')) return;
+  const stage = new THREE.Group();
+  const materials = new Map<THREE.Material, THREE.Material>();
+  const seen = new Set<string>();
+  const samples: THREE.Mesh[] = [];
+  const sun = new THREE.DirectionalLight();
+  sun.castShadow = true;
+  if (daylight) stage.add(sun);
+  for (const lamp of config.lights) {
+    if (!daylight || lamp.id !== 'upper-rear') stage.add(new THREE.PointLight());
+  }
+  try {
+    scene.traverseVisible(mesh => {
+      if (!(mesh instanceof THREE.Mesh) || !mesh.layers.test(camera.layers)) return;
+      for (const source of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (!source.visible || !(source instanceof THREE.MeshStandardMaterial || source instanceof THREE.MeshLambertMaterial)) continue;
+        const key = [source.id, mesh.type, !!mesh.geometry.attributes.color, !!mesh.geometry.attributes.tangent,
+          mesh instanceof THREE.InstancedMesh && !!mesh.instanceColor, !!mesh.morphTargetInfluences].join('/');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        let copy = materials.get(source);
+        if (!copy) {
+          copy = source.clone();
+          const previous = source.customProgramCacheKey();
+          const scoped = source instanceof THREE.MeshStandardMaterial;
+          copy.customProgramCacheKey = () => scoped ? previous + '|' + KEY : previous;
+          copy.onBeforeCompile = (shader, gl) => {
+            source.onBeforeCompile(shader, gl);
+            if (scoped) {
+              const transformed = musicInteriorLightingShaderSource(shader.vertexShader, shader.fragmentShader);
+              shader.vertexShader = transformed.vertex;
+              shader.fragmentShader = transformed.fragment;
+            }
+          };
+          materials.set(source, copy);
+        }
+        // compileAsync only reads geometry, instancing and skinning flags.
+        // Do not duplicate skeletons, instance buffers or the live hierarchy.
+        const sample: THREE.Mesh = Object.create(mesh);
+        sample.parent = null;
+        sample.children = [];
+        sample.material = copy;
+        samples.push(sample);
+      }
+    });
+    // A single long compilation queue can also block unrelated WebGL
+    // uploads. Let the driver finish each small batch before submitting more.
+    for (let i = 0; i < samples.length && !signal.aborted; i += 24) {
+      const batch = samples.slice(i, i + 24);
+      stage.add(...batch);
+      const programs = renderer.info.programs;
+      const previous = new Set(programs);
+      const compiled = renderer.compileAsync(stage, camera, scene);
+      // Capture only this synchronous submission, not programs added by
+      // unrelated frames while the driver is compiling.
+      const created = programs?.filter(program => !previous.has(program)) ?? [];
+      await compiled;
+      stage.remove(...batch);
+      // Three defers link checks and uniform discovery until the first draw.
+      // Spread those checks out too, before the lanterns become visible.
+      let started = performance.now();
+      for (const program of created) {
+        if (signal.aborted || renderer.getContext().isContextLost()) return;
+        if (!programs?.includes(program)) continue;
+        program.getUniforms();
+        if (performance.now() - started > 3) {
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          started = performance.now();
+        }
+      }
+    }
+    // Resolve before releasing the references, so the caller can activate
+    // the real lights in the same microtask turn, before the next draw.
+  } finally {
+    const release = () => {
+      signal.removeEventListener('abort', release);
+      for (const copy of materials.values()) copy.dispose();
+      materials.clear();
+    };
+    if (signal.aborted) release();
+    else {
+      signal.addEventListener('abort', release, {once:true});
+      requestAnimationFrame(() => requestAnimationFrame(release));
+    }
+    sun.shadow.dispose();
+  }
 }

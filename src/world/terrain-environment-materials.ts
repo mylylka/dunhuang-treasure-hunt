@@ -1,8 +1,32 @@
 import * as THREE from 'three';
 import {worldAssetUrl} from '../content/world/assets';
 import {
-  ENVIRONMENT_GROUND_BOUNDS, ENVIRONMENT_GROUND_CONTROL_SIZE, sampleGroundControls, sampleGroundRegion,
+  ENVIRONMENT_GROUND_BOUNDS, ENVIRONMENT_GROUND_CONTROL_SIZE, sampleGroundRegion,
 } from '../content/world/environment-ground-v001';
+import GroundControlWorker from './terrain-ground-control.worker?worker&inline';
+import { writeGroundControlRows } from './terrain-ground-control';
+
+// Start the embedded worker alongside scene loading. No extra request on a cold
+// connection. CSP restrictions or worker failures use the same sampler locally.
+function prepareGroundControl(signal: AbortSignal): Promise<Uint8Array | null> {
+  if (typeof Worker === 'undefined' || signal.aborted) return Promise.resolve(null);
+  return new Promise<Uint8Array | null>(resolve => {
+    const worker = new GroundControlWorker();
+    const stop = () => finish(null);
+    function finish(pixels: Uint8Array | null) {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', stop);
+      worker.terminate();
+      resolve(pixels);
+    }
+    const timeout = setTimeout(stop, 5000);
+    signal.addEventListener('abort', stop, { once: true });
+    worker.onmessage = ({ data }) => finish(data instanceof Uint8Array &&
+      data.length === ENVIRONMENT_GROUND_CONTROL_SIZE ** 2 * 4 ? data : null);
+    worker.onmessageerror = stop;
+    worker.onerror = event => { event.preventDefault(); stop(); };
+  }).catch(() => null);
+}
 
 const FRAGMENT_HEADER = /* glsl */`
 varying vec3 vEnvGroundWorld;
@@ -90,8 +114,7 @@ export function createEnvironmentGroundMaterial(deferDetail = false) {
   let detail: Promise<void> | undefined;
   const abort=new AbortController(), textures:THREE.Texture[]=[], bitmaps:ImageBitmap[]=[];
   const b=ENVIRONMENT_GROUND_BOUNDS,size=ENVIRONMENT_GROUND_CONTROL_SIZE;
-  const controlPixels=new Uint8Array(size*size*4);
-  const control=new THREE.DataTexture(controlPixels,size,size,THREE.RGBAFormat);
+  const control=new THREE.DataTexture(null,size,size,THREE.RGBAFormat);
   control.name='environment-world-nonrepeating-control';control.colorSpace=THREE.NoColorSpace;
   control.minFilter=THREE.LinearFilter;control.magFilter=THREE.LinearFilter;control.generateMipmaps=false;
   control.wrapS=control.wrapT=THREE.ClampToEdgeWrapping;control.needsUpdate=true;textures.push(control);
@@ -137,20 +160,35 @@ export function createEnvironmentGroundMaterial(deferDetail = false) {
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
     texture.needsUpdate=true;textures.push(texture);loadedFiles++;return texture;
   }
+  let controlSource: 'pending' | 'worker' | 'local' = 'pending';
+  const controlStarted = performance.now();
+  const preparedControl = prepareGroundControl(abort.signal).then(pixels => {
+    if (pixels) controlTimeMs = performance.now() - controlStarted;
+    return pixels;
+  });
   async function buildControl() {
-    const started=performance.now();
-    for(let row=0;row<size;row++) {
-      if(abort.signal.aborted)throw new Error('environment-ground-load-aborted');
-      for(let col=0;col<size;col++) {
-        // Texel centres agree with WebGL sampling at the edge of this rectangle.
-        const x=b.minX+(col+.5)/size*(b.maxX-b.minX),z=b.minZ+(row+.5)/size*(b.maxZ-b.minZ);
-        const value=sampleGroundControls(x,z),offset=(row*size+col)*4;
-        for(let channel=0;channel<4;channel++)controlPixels[offset+channel]=Math.round(value[channel]*255);
+    const pixels = await preparedControl;
+    abort.signal.throwIfAborted();
+    if (pixels) {
+      controlSource = 'worker';
+      control.image.data = pixels;
+    } else {
+      const started = performance.now();
+      const controlPixels = new Uint8Array(size * size * 4);
+      let slice = started;
+      for (let row = 0; row < size; row++) {
+        writeGroundControlRows(controlPixels, row, row + 1);
+        if (performance.now() - slice >= 4) {
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          abort.signal.throwIfAborted();
+          slice = performance.now();
+        }
       }
-      // Yield during initial loading; no fields are evaluated on player movement.
-      if(row%32===31)await new Promise<void>(resolve=>setTimeout(resolve,0));
+      controlSource = 'local';
+      control.image.data = controlPixels;
+      controlTimeMs = performance.now() - started;
     }
-    control.needsUpdate=true;controlTimeMs=performance.now()-started;
+    control.needsUpdate = true;
   }
   function loadDetail(): Promise<void> {
     if(disposed)return Promise.resolve();
@@ -179,7 +217,7 @@ export function createEnvironmentGroundMaterial(deferDetail = false) {
   }
   return {material,ready:deferDetail?Promise.resolve():loadDetail(),loadDetail,detailPending:()=>status==='waiting'||status==='loading',dispose,inspect:()=>({
     version:'v001',status,loaded:status==='ready',disposed,loadedFileTextures:loadedFiles,totalTextures:textures.length,
-    microTileMetres:2,controlSize:size,controlWorldBounds:{...b},controlBuildMs:Math.round(controlTimeMs),
+    microTileMetres:2,controlSize:size,controlSource,controlWorldBounds:{...b},controlBuildMs:Math.round(controlTimeMs),
     approximateGpuMiB:22.33,geometryDisplacement:false,staticLightInBasecolor:false,
     regionSamples:[{x:110,z:12},{x:185,z:50},{x:310,z:170},{x:420,z:180}].map(p=>({...p,...sampleGroundRegion(p.x,p.z)})),
   })};

@@ -45,49 +45,73 @@ export function createMusicArrivalAudio(initial: SoundPreferences, spatial:Music
   let preferences=initial,point:WorldPoint|null=null,yaw=0,gainValue=0,duckingGain=1,enabled=true;
   let context:AudioContext|null=null,buffer:AudioBuffer|null=null,source:AudioBufferSourceNode|null=null;
   let gain:GainNode|null=null,pan:StereoPannerNode|null=null,recording:MediaStreamAudioDestinationNode|null=null;
-  let bytes:ArrayBuffer|null=null,pending:Promise<void>|null=null;
+  let bytes:ArrayBuffer|null=null,decoding=false;
+  let appliedGain:number|undefined,appliedPan:number|undefined;
   const abort=new AbortController();
   let requested = false;
   const audibleClock=createAudibleMusicClock();
   const playing=()=>!disposed&&!!source&&status==='ready'&&context?.state==='running'&&enabled&&!blocked&&!document.hidden&&preferences.enabled&&preferences.volume>0&&gainValue>0;
   const audible=()=>!!playing()&&Math.min(gainValue,gain?.gain.value??0)>=MIN_AUDIBLE_MUSIC_GAIN;
   function sampleAudibleClock(){if(context)audibleClock.sample(context.currentTime,audible());}
-  async function load(){
+  async function load(priority: RequestPriority = 'auto'){
     requested = true;
     status='loading';
     try{
-      const response=await fetch(worldAssetUrl(assetPath),{signal:abort.signal});
+      const response=await fetch(worldAssetUrl(assetPath),{signal:abort.signal,priority});
       if(!response.ok)throw new Error('music-unavailable');
       const data=await response.arrayBuffer();if(disposed)return;bytes=data;status='ready';
-      if(unlocked)await start();
+      if(unlocked)await decode();
     }catch{if(!disposed)status='error';}
   }
-  async function start(){
-    if(disposed||!unlocked||!context||!bytes||pending)return;
+  async function decode(){
+    if(disposed||!unlocked||!context||!bytes||decoding)return;
     const current=context;
-    pending=(async()=>{
-      try{
-        if(!buffer)buffer=await current.decodeAudioData(bytes!.slice(0));
-        if(disposed||current!==context)return;
-        if(!source){
-          gain=current.createGain();gain.gain.value=0;pan=current.createStereoPanner();
-          recording=current.createMediaStreamDestination();
-          source=current.createBufferSource();source.buffer=buffer;source.loop=true;
-          source.connect(gain);gain.connect(pan);pan.connect(current.destination);pan.connect(recording);source.start();
-        }
-        apply();
-      }catch{if(!disposed)status='error';}
-    })().finally(()=>{pending=null;});
-    await pending;
+    const compressed=bytes;
+    bytes=null;
+    decoding=true;
+    try {
+      const decoded=await current.decodeAudioData(compressed);
+      if(disposed||current!==context)return;
+      buffer=decoded;
+      apply();
+    } catch { if(!disposed)status='error'; }
+    finally { decoding=false; }
+  }
+  function prepareOutput(current:AudioContext) {
+    if(gain&&pan)return {gain,pan};
+    gain=current.createGain();gain.gain.value=0;pan=current.createStereoPanner();
+    gain.connect(pan);pan.connect(current.destination);
+    return {gain,pan};
+  }
+  function startSource(current:AudioContext, decoded:AudioBuffer) {
+    const output=prepareOutput(current);
+    const next=current.createBufferSource();
+    next.buffer=decoded;next.loop=true;
+    next.connect(output.gain);next.start();
+    source=next;
+  }
+  const soundEnabled = () => preferences.enabled && preferences.volume > 0;
+  function prepare(priority: RequestPriority = 'low') {
+    if (!disposed && !requested && soundEnabled()) void load(priority);
   }
   function apply(){
     sampleAudibleClock();
-    const silent=!point||!enabled||blocked||document.hidden||!preferences.enabled;
+    const silent=!point||!enabled||blocked||document.hidden||!soundEnabled();
     gainValue=point&&!silent?musicSpatialGain(point,spatial)*preferences.volume*duckingGain:0;
     if(!context)return;
-    if(gain){gain.gain.cancelScheduledValues(context.currentTime);gain.gain.setTargetAtTime(gainValue,context.currentTime,silent ? .008 : .12);}
+    if(!source && buffer && gainValue>0 && status!=='error'){
+      try { startSource(context,buffer); }
+      catch { status='error'; }
+    }
+    if(gain && gainValue!==appliedGain){
+      gain.gain.cancelScheduledValues(context.currentTime);
+      gain.gain.setTargetAtTime(gainValue,context.currentTime,silent ? .008 : .12);
+      appliedGain=gainValue;
+    }
     if(pan&&point){const dx=spatial.source[0]-point.x,dz=spatial.source[2]-point.z;
-      pan.pan.setTargetAtTime(Math.max(-.65,Math.min(.65,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,Math.hypot(dx,dz)))),context.currentTime,.2);}
+      const balance=Math.max(-.65,Math.min(.65,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,Math.hypot(dx,dz))));
+      if(balance!==appliedPan){pan.pan.setTargetAtTime(balance,context.currentTime,.2);appliedPan=balance;}
+    }
     if(silent&&context.state==='running')void context.suspend().catch(()=>{});
     else if(!silent&&unlocked&&context.state==='suspended')void context.resume().catch(()=>{});
     sampleAudibleClock();
@@ -95,15 +119,16 @@ export function createMusicArrivalAudio(initial: SoundPreferences, spatial:Music
   function unlock(event:Event){
     if(disposed||unlocked||!(event instanceof PointerEvent||event instanceof KeyboardEvent))return;
     if(event instanceof KeyboardEvent&&(event.metaKey||event.ctrlKey||event.altKey))return;
-    try{context??=new AudioContext();unlocked=true;void context.resume().then(()=>start()).catch(()=>{unlocked=false;});}
+    try{context??=new AudioContext();unlocked=true;void context.resume().then(()=>decode()).catch(()=>{unlocked=false;});}
     catch{status='error';}
   }
   window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
   if (!deferUntilNear) void load();
   return {
+    prepare,
     update(next:WorldPoint,cameraYaw:number,allowLoad=true){
       point=next;yaw=cameraYaw;
-      if (!requested && allowLoad && musicSpatialGain(next, spatial) > 0) void load();
+      if (!requested && allowLoad && musicSpatialGain(next, spatial) > 0) prepare('auto');
       apply();
     },
     setEnabled(value:boolean){if(value!==enabled){enabled=value;apply();}},
@@ -114,10 +139,18 @@ export function createMusicArrivalAudio(initial: SoundPreferences, spatial:Music
     },
     setPreferences(value:SoundPreferences){preferences=value;apply();},
     retry(){if(status==='error'){bytes=null;buffer=null;void load();}},
-    loading:()=>requested&&(status==='loading'||pending!==null),
+    loading:()=>gainValue>0&&requested&&(status==='loading'||decoding),
     inspect:()=>{sampleAudibleClock();return {status,unlocked,gain:gainValue,playing:!!playing(),audible:audible(),audibleTime:audibleClock.seconds,currentTime:context?.currentTime??0};},
     // Preview capture reads the real mix after attenuation; it cannot mutate audio.
-    recordingStream:()=>recording?.stream??null,
+    recordingStream(){
+      if(disposed||!context||!unlocked)return null;
+      if(!recording){
+        const output=prepareOutput(context);
+        recording=context.createMediaStreamDestination();
+        output.pan.connect(recording);
+      }
+      return recording.stream;
+    },
     dispose(){if(disposed)return;disposed=true;abort.abort();window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);
       source?.stop();source?.disconnect();gain?.disconnect();pan?.disconnect();recording?.disconnect();void context?.close().catch(()=>{});
       source=null;buffer=null;bytes=null;context=null;},

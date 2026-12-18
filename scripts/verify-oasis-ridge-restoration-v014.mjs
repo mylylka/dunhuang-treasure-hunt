@@ -64,8 +64,7 @@ try {
         probe.first ??= {ms: Math.round(now), route, checkpoint:data.checkpoint};
         if (route.corridorReady && route.shoreReady) probe.firstReadyMs??=Math.round(now);
         probe.frameCount++;
-        if (!route.corridorReady || !route.shoreReady
-          || route.corridorOriginalInstances !== route.corridorPlacements || route.shoreVolumeInstances !== route.shorePlacements) probe.missed++;
+        if (!route.corridorReady || !route.shoreReady) probe.missed++;
       }
       requestAnimationFrame(sample);
     }

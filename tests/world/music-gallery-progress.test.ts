@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
 import {
-  claimMusicGalleryUnlockNotice, finishedMusicGallery, loadMusicGalleryProgress, mergeMusicGalleryProgress, MUSIC_GALLERY_CHAPTERS,
-  saveMusicGalleryProgress, withMusicGalleryDiscovery,
+  claimMusicGalleryUnlockNotice, finishedMusicGallery, hasApproachedMusicGalleryGuide, loadMusicGalleryProgress,
+  mergeMusicGalleryProgress, MUSIC_GALLERY_CHAPTERS, rememberMusicGalleryGuideApproach, saveMusicGalleryProgress, withMusicGalleryDiscovery,
 } from '../../src/services/music-gallery-progress';
 
 const memory = () => {
@@ -11,6 +11,19 @@ const memory = () => {
 };
 
 describe('music gallery exploration progress', () => {
+  it('keeps the first guide approach isolated between Co-Work and the three-gallery version', () => {
+    const threeGallery = memory();
+    saveMusicGalleryProgress(withMusicGalleryDiscovery(loadMusicGalleryProgress(threeGallery), { type: 'outfit' }), threeGallery);
+    expect(hasApproachedMusicGalleryGuide(threeGallery)).toBe(true);
+    expect(hasApproachedMusicGalleryGuide(threeGallery, true)).toBe(false);
+
+    const coWork = memory();
+    rememberMusicGalleryGuideApproach(coWork, true);
+    expect(hasApproachedMusicGalleryGuide(coWork, true)).toBe(true);
+    expect(hasApproachedMusicGalleryGuide(coWork)).toBe(false);
+    expect(loadMusicGalleryProgress(coWork)).toEqual(loadMusicGalleryProgress(memory()));
+  });
+
   it('requires every distinct chapter, every instrument and a historical outfit', () => {
     const store = memory();
     let progress = loadMusicGalleryProgress(store);
