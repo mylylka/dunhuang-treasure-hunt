@@ -545,10 +545,11 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   input.setEnabled(false);
   container.appendChild(canvas);
   const musicAudioInScope = previewResources?.mode !== 'cliff' && previewResources?.mode !== 'courtyard';
+  const backgroundMusicPreparation = connected && terrain;
   const audio = musicV2 && musicAudioInScope ? createMusicArrivalAudio(
     options.sound ?? defaultSoundPreferences(),
     terrain ? (connected ? connectedTerrainMusicSpatial : terrainMusicSpatial) : musicV4 ? MUSIC_LAYOUT_V4.audio : undefined,
-    !!previewResources,
+    backgroundMusicPreparation || !!previewResources,
     connected ? 'music-pavilion-arrival/v002/dunhuang-sizhu.mp3' : undefined,
   ) : null;
   const encounters = musicV5 && musicAudioInScope && (!companion || connected) ? createMusicEncounters(
@@ -561,7 +562,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }:null;
   let terrainMusicArmed = false;
   audio?.setEnabled(!terrain && (!encounters || encounters.musicHeard));
-  audio?.update(localPoint('music',checkpoint.position),checkpoint.cameraYaw-(terrain?TERRAIN_REGIONS.music.yaw:0),!previewResources);
+  audio?.update(localPoint('music',checkpoint.position),checkpoint.cameraYaw-(terrain?TERRAIN_REGIONS.music.yaw:0),!backgroundMusicPreparation && !previewResources);
   const historyWall = () => {
     const music = world.music;
     return music && 'setHistoryArtwork' in music ? music : null;
@@ -1202,13 +1203,16 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       }
     } else moving = false;
     const musicPoint = localPoint('music', checkpoint.position);
-    const musicMayLoad = (!galleryState || canVisitMusic()) && (!previewResources || (terrain ? terrainMusicArmed || moving : earlyIntent));
-    if(connected && terrain && musicMayLoad && view==='follow' && !overview && !galleryWindowBlurred){
+    const musicRouteOpen = !galleryState || canVisitMusic();
+    const musicMayLoad = musicRouteOpen && (!previewResources || (terrain ? terrainMusicArmed || moving : earlyIntent));
+    if(backgroundMusicPreparation && musicRouteOpen && view==='follow' && !overview && !galleryWindowBlurred){
+      // The route's unlock starts a low-priority request. Distance controls
+      // sound only, so reaching the dune cannot start a competing download.
       audio?.prepare();
-      if(!encounters?.musicHeard)encounterVoices?.music.prepare();
+      if(musicMayLoad && !encounters?.musicHeard)encounterVoices?.music.prepare();
     }
     audio?.update(musicPoint, checkpoint.cameraYaw - (terrain ? TERRAIN_REGIONS.music.yaw : 0),
-      musicMayLoad);
+      !backgroundMusicPreparation && musicMayLoad);
     if (terrain && moving && !terrainMusicArmed) {
       terrainMusicArmed = true;
       if (!musicSceneryOnly) audio?.setEnabled(true);
@@ -1522,7 +1526,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     const decoration = world.desertDecoration;
     const activity = decoration.streamActivity();
     const busy = !canStream || activity === 'venue'
-      || audio?.loading() === true
+      || (!backgroundMusicPreparation && audio?.loading() === true)
       || galleryNarration?.inspect()?.status === 'loading'
       || buddhaVoice?.inspect()?.status === 'loading'
       || (encounters?.blocksMovement && currentEncounterVoice()?.inspect().status === 'loading')

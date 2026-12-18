@@ -739,7 +739,7 @@ export default function WorldScreen(props: Props) {
         checkpoint.current = at; leavingToTheme.current = true;
         enter(at);
       }} />}
-    {musicV2 && snapshot.musicAudio?.status==='error' && <aside className="world-audio-warning" role="status">乐声暂未加载。<button type="button" onClick={()=>runtime.current?.retrySound?.()}>重试乐声</button></aside>}
+    {musicV2 && !connectedGalleries && !musicSceneryOnly && snapshot.musicAudio?.status==='error' && <aside className="world-audio-warning" role="status">乐声暂未加载。<button type="button" onClick={()=>runtime.current?.retrySound?.()}>重试乐声</button></aside>}
     {(props.saveWarning || musicGallery?.saveFailed) && <div className="world-save-warning" role="status">
       <p>{props.saveWarning || '乐舞馆的探索记录暂未保存。'}</p>
       <button type="button" onClick={() => { if (props.saveWarning) persist(); if (musicGallery?.saveFailed) musicGallery.retry(); }}>重试保存</button>
