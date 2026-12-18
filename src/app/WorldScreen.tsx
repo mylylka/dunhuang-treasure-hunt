@@ -94,7 +94,10 @@ export default function WorldScreen(props: Props) {
   const companionVersion=connectedGalleries || musicSceneryOnly ? 'v002' : rootData?.musicCompanion;
   const companionPreview=companionVersion==='v001'||companionVersion==='v002';
   const musicInteriorPreview=companionVersion==='v002';
-  const musicInstrumentPreview = connectedGalleries || (!musicSceneryOnly && musicInteriorPreview && rootData?.musicInstruments === 'v001');
+  // Co-Work 精简入口不带 data-music-instruments，但乐舞坊二楼已摆好乐器装置，
+  // 点听仍按 v001 资料开放；三馆连通入口照旧读取自己的资料标记。
+  const musicInstrumentPreview = connectedGalleries
+    || (musicInteriorPreview && (musicSceneryOnly || rootData?.musicInstruments === 'v001'));
   const musicGuidePreview = connectedGalleries || (musicInteriorPreview && rootData?.musicGuide === 'v001');
   const musicBalconyV2 = musicSceneryOnly || rootData?.musicBalcony === 'v002';
   const terrainCaisson=terrain&&document.getElementById('root')?.dataset.terrainCaisson==='v001';
@@ -174,7 +177,7 @@ export default function WorldScreen(props: Props) {
   const guideButton = useRef<HTMLButtonElement>(null);
   const suspended = !!props.suspended;
   const locked = suspended || paused || portraitBlocked || !!error;
-  const instrument = useMusicInstrument(props.sound, locked || view !== 'follow');
+  const instrument = useMusicInstrument(props.sound, locked || view !== 'follow', musicSceneryOnly);
   const instrumentRef = useRef(instrument);
   instrumentRef.current = instrument;
   const musicGuide = musicGuidePreview && inMusicGallery ? snapshot.musicGuide : undefined;

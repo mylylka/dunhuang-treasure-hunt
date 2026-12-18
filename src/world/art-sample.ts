@@ -171,6 +171,7 @@ export interface ArtSampleScene extends GrayboxScene {
   musicCourtyardReady?(): boolean;
   musicFlyingReady?(): boolean;
   musicDetailsFailed?(): boolean;
+  musicInstrumentLoadFailed(): boolean;
   inspectTerrain?(): unknown;
 }
 
@@ -1563,7 +1564,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         musicGroundWalls.inspect().status !== 'loading' && musicGroundCeiling.inspect().status !== 'loading';
       updateMusicUpperRelief(surfaceId, hallFinishApproach && (groundSettled || musicGroundFinishFailed));
     }
-    if (!musicSceneryOnly && options.musicInstrumentDisplay) updateMusicInstruments(position, surfaceId);
+    if (options.musicInstrumentDisplay) updateMusicInstruments(position, surfaceId);
   }
   function updatePreviewApproach(groups: readonly StreamGroup[]) {
     const approach = groups.filter(previewGroupEnabled);
@@ -1637,6 +1638,9 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     }).catch(error => {
       if (!disposed) { musicUpperReliefFailed = true; console.warn('music-upper-relief-load-failed', error); }
     }).finally(() => { musicUpperReliefImporting = false; });
+  }
+  function musicInstrumentLoadFailed() {
+    return musicInstrumentsImportFailed || musicInstruments?.hasFailure() === true;
   }
   function updateMusicInstruments(position: WorldPoint, surfaceId?: string | null) {
     const approaching = isMusicInstrumentDisplayApproach(surfaceId);
@@ -1716,6 +1720,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   return {
     scene: environment.scene, traveler, ready, get music() { return music; },
     get musicInstruments() { return musicInstruments; },
+    musicInstrumentLoadFailed,
     get mogaoExhibit() { return mogaoExhibit; },
     get mogaoHallA() { return mogaoHallA; },
     ...(firstGallery ? { updateFirstGalleryStreaming, firstGalleryEntryStatus,
@@ -1763,7 +1768,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     ...(deferMusicDetails ? {
       musicFlyingReady: () => hasMusicDetails(music) && music.detailStatus('flying') === 'ready',
       musicDetailsFailed: () => {
-        if (musicInstrumentPosition && (musicUpperReliefFailed || musicInstrumentsImportFailed || musicInstruments?.hasFailure())) return true;
+        if (musicInstrumentPosition && (musicUpperReliefFailed || musicInstrumentLoadFailed())) return true;
         if (previousMusicHallFinishApproach && (musicGroundFinishFailed || musicUpperReliefFailed ||
           musicGroundWalls?.inspect().status === 'failed' || musicGroundCeiling?.inspect().status === 'failed')) return true;
         const approaches = previousMusicApproaches;

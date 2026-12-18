@@ -188,7 +188,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }) : () => {};
   const upper = options.mogaoUpperVersion === 'v002';
   const musicInterior = options.companionVersion === 'v002';
-  const musicInstrumentDisplay = musicInterior && !musicSceneryOnly && !!options.onMusicInstrument;
+  const musicInstrumentDisplay = musicInterior && !!options.onMusicInstrument;
   const interiorNavigation = musicInterior && (options.musicBalconyV2 || musicInstrumentDisplay) ? createMusicInteriorNavigation({
     compactBalcony: options.musicBalconyV2,
     additionalSolids: musicInstrumentDisplay ? MUSIC_INSTRUMENT_DISPLAY_SOLIDS : undefined,
@@ -858,7 +858,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const stationDistance = Math.hypot(player.x - MUSIC_GUIDE_STATION.x, player.z - MUSIC_GUIDE_STATION.z);
       const upperFloor = onMusicUpperFloor(checkpoint.walkSurface);
       const sameHeight = Math.abs(guide.height - heightAt(checkpoint.position)) < .22;
-      const upstairsReady = !musicInstrumentDisplay || world.musicInstruments?.isReady() === true;
+      const upstairsReady = !musicInstrumentDisplay || world.musicInstruments?.isReady() === true
+        || (musicSceneryOnly && world.musicInstrumentLoadFailed());
       guideVisit.update(captionSeconds, {
         entered: !!checkpoint.walkSurface && player.z < 2.96 && !!world.musicGuideRoot?.visible,
         canApproach: checkpoint.walkSurface === 'music-courtyard',

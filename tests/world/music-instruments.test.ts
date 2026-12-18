@@ -37,6 +37,7 @@ describe('second-floor instrument content', () => {
       'pipa', 'ruan', 'zheng', 'konghou', 'xun', 'sheng', 'dizi', 'bili', 'conch', 'paiban', 'jiegu', 'cymbals',
     ]);
     expect(MUSIC_INSTRUMENTS.filter(item => item.audioPath.endsWith('.mp3')).map(item => item.id)).toEqual(['conch', 'paiban', 'jiegu', 'cymbals']);
+    expect(MUSIC_INSTRUMENTS.every(item => item.introduction.trim())).toBe(true);
     expect(getMusicInstrument('conch')?.sourceImage).toBe('海螺壁画.jpeg');
     expect(getMusicInstrument('bili')?.note).toContain('高音管代听');
     expect(getMusicInstrument('konghou')?.note).toContain('现代复原');
@@ -54,6 +55,7 @@ describe('instrument audio lifecycle', () => {
     expect(status).toHaveBeenLastCalledWith('playing');
     media[0].dispatchEvent(new Event('ended'));
     expect(ended).toHaveBeenCalledOnce();
+    expect(status).toHaveBeenLastCalledWith('ended');
     expect(media[0].paused).toBe(true);
     expect(media[0].src).toBe('');
     media[0].dispatchEvent(new Event('ended'));

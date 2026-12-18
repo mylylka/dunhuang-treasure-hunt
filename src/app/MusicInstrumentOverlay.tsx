@@ -18,6 +18,7 @@ const audioStatusText: Record<MusicInstrumentAudioStatus, string> = {
   playing: '正在试听',
   paused: '试听已暂停',
   muted: '音效已关闭',
+  ended: '试听结束',
   error: '音频暂未播放',
 };
 
@@ -97,6 +98,7 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
           <h2 id={titleId}>{instrument.name}</h2>
         </header>
         <div className="music-instrument-copy">
+          <p className="music-instrument-introduction">{instrument.introduction}</p>
           <p className="music-instrument-tone">{instrument.tone}</p>
           {instrument.note && <p className="music-instrument-note">{instrument.note}</p>}
           <p className="music-instrument-source">音频来源 · {instrument.audioSource}</p>
