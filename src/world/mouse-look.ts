@@ -14,8 +14,10 @@ export function createMouseLook(
   let pending = false;
   let requested = false;
   let active = false;
+  let releaseOnRightUp = false;
   let disposed = false;
   const ownsLock = () => document.pointerLockElement === canvas;
+  const capture = { capture: true };
 
   function setActive(value: boolean) {
     if (active === value) return;
@@ -24,10 +26,11 @@ export function createMouseLook(
   }
 
   function release() {
+    const shouldExit = (active || requested) && ownsLock();
+    releaseOnRightUp = false;
     requested = false;
-    if (!active) return;
     setActive(false);
-    if (ownsLock()) document.exitPointerLock();
+    if (shouldExit) document.exitPointerLock();
   }
 
   function removeLockListeners() {
@@ -70,26 +73,44 @@ export function createMouseLook(
     return event.target instanceof Element && !!event.target.closest('dialog, [role="dialog"], [role="alertdialog"]');
   }
 
+  function handlesRightButton(event: Event) {
+    return releaseOnRightUp || ownsLock() || (canCapture() && !overDialog(event));
+  }
+
   function mouseDown(event: MouseEvent) {
-    if (event.button !== 2 || (!ownsLock() && (!canCapture() || overDialog(event)))) return;
+    if (event.button !== 2 || !handlesRightButton(event)) return;
     event.preventDefault();
-    if (active || pending) release();
+    event.stopPropagation();
+    // Keep the release gesture on the locked canvas until the button comes up.
+    // The newly exposed cursor should be available to the next, separate click.
+    if (ownsLock() || pending) releaseOnRightUp = true;
     else request();
   }
 
+  function mouseUp(event: MouseEvent) {
+    if (event.button !== 2 || !handlesRightButton(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (releaseOnRightUp) release();
+  }
+
   function mouseMove(event: MouseEvent) {
-    if (!active || !ownsLock() || !canCapture() || (!event.movementX && !event.movementY)) return;
+    if (releaseOnRightUp || !active || !ownsLock() || !canCapture() || (!event.movementX && !event.movementY)) return;
     onMove(-event.movementX * MOUSE_LOOK_YAW_PER_PIXEL, -event.movementY * MOUSE_LOOK_PITCH_PER_PIXEL);
   }
 
-  function contextMenu(event: MouseEvent) {
-    if (ownsLock() || (canCapture() && !overDialog(event))) event.preventDefault();
+  function suppressRightAction(event: MouseEvent) {
+    if ((event.type === 'auxclick' && event.button !== 2) || !handlesRightButton(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   document.addEventListener('pointerlockchange', lockChanged);
   document.addEventListener('pointerlockerror', lockFailed);
-  surface.addEventListener('mousedown', mouseDown);
-  surface.addEventListener('contextmenu', contextMenu);
+  surface.addEventListener('mousedown', mouseDown, capture);
+  surface.addEventListener('mouseup', mouseUp, capture);
+  surface.addEventListener('contextmenu', suppressRightAction, capture);
+  surface.addEventListener('auxclick', suppressRightAction, capture);
   canvas.addEventListener('mousemove', mouseMove);
 
   return {
@@ -108,8 +129,10 @@ export function createMouseLook(
       release();
       // A request that completes after disposal must still release its lock.
       if (!pending) removeLockListeners();
-      surface.removeEventListener('mousedown', mouseDown);
-      surface.removeEventListener('contextmenu', contextMenu);
+      surface.removeEventListener('mousedown', mouseDown, capture);
+      surface.removeEventListener('mouseup', mouseUp, capture);
+      surface.removeEventListener('contextmenu', suppressRightAction, capture);
+      surface.removeEventListener('auxclick', suppressRightAction, capture);
       canvas.removeEventListener('mousemove', mouseMove);
     },
   };
