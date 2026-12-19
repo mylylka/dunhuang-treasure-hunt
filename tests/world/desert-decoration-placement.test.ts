@@ -7,6 +7,7 @@ import shrubBounds from '../../src/content/world/desert-decoration-bounds-v006.j
 import { DESERT_DECORATION_LAYOUT, DESERT_DECORATION_PREVIOUS_LAYOUT } from '../../src/content/world/desert-decoration-layout-v001';
 import { fromTerrainPoint, LAKE_SHORELINE, LAKE_WATER_LEVEL, lakeSignedDistance, TERRAIN_ANCHORS, TERRAIN_ROUTES } from '../../src/content/world/terrain-layout-v001';
 import { environmentSurfaceHeight } from '../../src/content/world/environment-layout-v001';
+import { isDesertVegetationAsset } from '../../src/content/world/desert-vegetation';
 import { desertDecorationRootFootprint, resolveDesertDecorations } from '../../src/world/desert-decoration-placement';
 import { createMusicInteriorNavigation } from '../../src/world/music-interior-navigation';
 import { terrainPlantFits, terrainRoadClearance } from '../../src/world/terrain-planting-v003';
@@ -14,6 +15,12 @@ import { terrainPlantFits, terrainRoadClearance } from '../../src/world/terrain-
 describe('desert decoration placement', () => {
   const locations = resolveDesertDecorations();
   const previous = resolveDesertDecorations({ version: 'v004' });
+  it('keeps rock identities, transforms and bounds when skipping disabled plants before fitting', () => {
+    for (const [version, all] of [[undefined, locations], ['v004', previous]] as const) {
+      expect(resolveDesertDecorations({ version, vegetation: false }))
+        .toEqual(all.filter(item => !isDesertVegetationAsset(item.assetId)));
+    }
+  });
   const bounds = { ...baseBounds, ...additionalBounds, ...courtyardBounds, ...shrubBounds };
   const radius = (location: typeof locations[number]) => {
     const asset = bounds[location.assetId];

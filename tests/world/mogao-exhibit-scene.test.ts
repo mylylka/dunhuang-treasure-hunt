@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';
 import layout from '../../src/content/world/mogao-exhibit-layout-v004.json';
@@ -199,7 +199,7 @@ describe('Mogao B chamber exhibit placement', () => {
   });
 
   it('mounts flat doorway ink on surfaces visible from each landing and shares one repeatable scrollwork map', async () => {
-    const file = readFileSync(new URL('../../public/assets/world/mogao-upper/v003/upper.glb', import.meta.url));
+    const file = readAssetFile(new URL('../../public/assets/world/mogao-upper/v003/upper.glb', import.meta.url));
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '');
     fitMogaoExhibitEntranceMeshes(scene);
     const exhibition = createMogaoExhibitScene(scene);
@@ -250,7 +250,7 @@ describe('Mogao B chamber exhibit placement', () => {
   });
 
   it('clears the actual entrance meshes of coincident wall faces without moving the walking openings', async () => {
-    const file = readFileSync(new URL('../../public/assets/world/mogao-upper/v003/upper.glb', import.meta.url));
+    const file = readAssetFile(new URL('../../public/assets/world/mogao-upper/v003/upper.glb', import.meta.url));
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '');
     const canopy = scene.getObjectByName('stair-top-ceiling') as THREE.Mesh;
     const jamb = scene.getObjectByName('b-south-west-pier') as THREE.Mesh;

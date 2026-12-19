@@ -7,11 +7,12 @@ import { createPreviewServer } from './serve-preview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const branchPublic = resolve(root, 'public');
-const worktreeSharedPublic = resolve(root, '../../public');
+const siblingPublic = resolve(root, '../../public');
 const hasAssets = async directory => (await stat(resolve(directory, 'assets')).catch(() => null))?.isDirectory();
+const linkedCheckout = (await stat(resolve(root, '.git')).catch(() => null))?.isFile();
 const sharedPublic = process.env.DUNHUANG_SHARED_PUBLIC
   ? resolve(process.env.DUNHUANG_SHARED_PUBLIC)
-  : await hasAssets(worktreeSharedPublic) ? worktreeSharedPublic : branchPublic;
+  : linkedCheckout && await hasAssets(siblingPublic) ? siblingPublic : branchPublic;
 const port = Number(process.env.DUNHUANG_DESERT_PORT ?? 5174);
 const host = process.env.DUNHUANG_DESERT_HOST ?? '0.0.0.0';
 const buildDirectory = process.env.DUNHUANG_DESERT_BUILD;
@@ -48,6 +49,7 @@ if (buildDirectory) {
     await mkdir(outDir);
     await build({
       root,
+      configLoader: 'runner',
       build: {
         outDir,
         copyPublicDir: false,
@@ -70,6 +72,7 @@ if (buildDirectory) {
 } else {
   const server = await createServer({
     root,
+    configLoader: 'runner',
     server: { host, port, strictPort: true, hmr: false, ws: false },
     plugins: [{
       name: 'dunhuang-desert-shared-playtest-assets',

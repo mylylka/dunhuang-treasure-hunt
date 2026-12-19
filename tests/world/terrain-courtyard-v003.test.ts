@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { applyFirstGalleryCourtyardPaving, applyTerrainCourtyardExpansion } from '../../src/world/terrain-courtyard-v003';
@@ -10,7 +10,7 @@ import { TERRAIN_PLAYER_COLLIDERS, isTerrainWalkable, moveTerrainPlayer, terrain
  * a browser/image decoder. Only material colour and name are needed here.
  */
 function courtyardGeometry(version = 'v002') {
-  const bytes = readFileSync(new URL(`../../public/assets/world/courtyard/${version}/courtyard.glb`, import.meta.url));
+  const bytes = readAssetFile(new URL(`../../public/assets/world/courtyard/${version}/courtyard.glb`, import.meta.url));
   const jsonLength = bytes.readUInt32LE(12), json = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
   const binary = bytes.subarray(28 + jsonLength);
   const root = new THREE.Group(), materials = json.materials.map((material: any) => new THREE.MeshStandardMaterial({

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {
   LAKE_SHORELINE,
   LAKE_WATER_LEVEL,
-  terrainHeight,
-} from './terrain-rules-v001';
+  lakeBedDepth,
+  lakeSignedDistance,
+} from '../content/world/terrain-layout-v001';
 
 export interface TerrainWaterOptions {
   /** World-space direction from the scene toward the sun. */
@@ -29,7 +30,7 @@ function createLakeDepths() {
     for (let x = 0; x < DEPTH_SIZE; x++) {
       const worldX = bounds.min.x + x / (DEPTH_SIZE - 1) * size.x;
       const worldZ = bounds.min.y + y / (DEPTH_SIZE - 1) * size.y;
-      const depth = Math.max(0, LAKE_WATER_LEVEL - terrainHeight(worldX, worldZ));
+      const depth = lakeBedDepth(lakeSignedDistance(worldX, worldZ));
       samples[y * DEPTH_SIZE + x] = depth;
       maxDepth = Math.max(maxDepth, depth);
     }

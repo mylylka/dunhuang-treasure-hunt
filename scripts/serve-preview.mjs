@@ -71,30 +71,39 @@ export function createPreviewServer(directory = webRoot, { assetsDirectory, defa
       else await pipeline(createReadStream(file), createGzip({ level: 3 }), response).catch(() => response.destroy());
       return;
     }
-    let data = await readFile(file);
+    // A browser may request a few bytes to probe a media file. Stream exactly
+    // that interval. HEAD, 304 and invalid ranges never need the file body.
     if (request.headers.range) {
       const match = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
-      const start = match?.[1] ? Number(match[1]) : Math.max(0, data.length - Number(match?.[2]));
-      const end = match?.[1] && match?.[2] ? Math.min(data.length - 1, Number(match[2])) : data.length - 1;
+      const size = info.size;
+      const start = match?.[1] ? Number(match[1]) : Math.max(0, size - Number(match?.[2]));
+      const end = match?.[1] && match?.[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
       if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)
-        || start > end || start >= data.length) {
-        response.writeHead(416, { ...headers, 'Content-Range': `bytes */${data.length}`, 'Content-Length': 0 }); response.end(); return;
+        || start > end || start >= size) {
+        response.writeHead(416, { ...headers, 'Content-Range': `bytes */${size}`, 'Content-Length': 0 }); response.end(); return;
       }
-      response.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Content-Length': end - start + 1 });
-      response.end(request.method === 'HEAD' ? undefined : data.subarray(start, end + 1)); return;
+      response.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+      if (request.method === 'HEAD') response.end();
+      else await pipeline(createReadStream(file, { start, end }), response).catch(() => response.destroy());
+      return;
     }
-    if (encoding) {
-      const key = `${file}:${etag}`;
-      let pending = compressed.get(key);
-      if (!pending) {
-        pending = encoding === 'br' ? compressBrotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }) : compressGzip(data);
-        // Cache only text encodings, not hundreds of megabytes of media.
-        if (compressed.size >= 64) compressed.delete(compressed.keys().next().value);
-        compressed.set(key, pending);
-        pending.catch(() => compressed.delete(key));
-      }
-      data = await pending;
+    if (!encoding) {
+      response.writeHead(200, { ...headers, 'Content-Length': info.size });
+      if (request.method === 'HEAD') response.end();
+      else await pipeline(createReadStream(file), response).catch(() => response.destroy());
+      return;
     }
+    const key = `${file}:${etag}`;
+    let pending = compressed.get(key);
+    if (!pending) {
+      pending = readFile(file).then(data => encoding === 'br'
+        ? compressBrotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }) : compressGzip(data));
+      // Cache only text encodings, not hundreds of megabytes of media.
+      if (compressed.size >= 64) compressed.delete(compressed.keys().next().value);
+      compressed.set(key, pending);
+      pending.catch(() => compressed.delete(key));
+    }
+    const data = await pending;
     response.writeHead(200, { ...headers, 'Content-Length': data.length });
     response.end(request.method === 'HEAD' ? undefined : data);
   } catch { response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end('找不到这个文件。'); }

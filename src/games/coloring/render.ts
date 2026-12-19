@@ -13,6 +13,8 @@ export interface ColoringArtworkRenderer {
   canvas: HTMLCanvasElement;
   width: number;
   height: number;
+  /** Changes only when the native artwork is recomposited. */
+  readonly revision: number;
   regionAt(x: number, y: number): number;
   render(colors: RegionColors, materials?: RegionMaterials): void;
   /** Static endpoints are cached only for changed regions; progress does not regenerate noise. */
@@ -21,6 +23,12 @@ export interface ColoringArtworkRenderer {
 }
 
 interface Paint { rgb: readonly number[]; tile?: ColoringMaterialTile }
+interface Region {
+  pixels: Uint32Array;
+  written: number;
+  left: number;
+  right: number;
+}
 function paintFor(key: string, colors: RegionColors, materials: RegionMaterials): Paint {
   const value = isColor(colors[key]) ? colors[key] : '#ffffff';
   const material = materials[key];
@@ -66,7 +74,8 @@ export function createColoringArtworkRenderer(lineImage: HTMLImageElement, regio
   mapContext.imageSmoothingEnabled = false;
   mapContext.drawImage(regionMapImage, 0, 0);
   const mapPixels = mapContext.getImageData(0, 0, width, height).data;
-  const ids = new Uint32Array(width * height);
+  // Each RGBA tuple is consumed once, then its four bytes store the decoded id.
+  const ids = new Uint32Array(mapPixels.buffer, mapPixels.byteOffset, width * height);
   const counts = new Map<number, number>();
   for (let pixel = 0; pixel < ids.length; pixel++) {
     const offset = pixel * 4;
@@ -74,26 +83,25 @@ export function createColoringArtworkRenderer(lineImage: HTMLImageElement, regio
     ids[pixel] = id;
     if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
-  const indices = new Map([...counts].map(([id, count]) => [id, new Uint32Array(count)]));
-  const offsets = new Map<number, number>();
+  const indices = new Map<number, Region>();
+  for (const [id, count] of counts) indices.set(id, { pixels: new Uint32Array(count), written: 0, left: width, right: 0 });
   for (let pixel = 0; pixel < ids.length; pixel++) {
     const id = ids[pixel];
     if (!id) continue;
-    const offset = offsets.get(id) ?? 0;
-    indices.get(id)![offset] = pixel;
-    offsets.set(id, offset + 1);
+    const region = indices.get(id)!, x = pixel % width;
+    region.pixels[region.written++] = pixel;
+    region.left = Math.min(region.left, x);
+    region.right = Math.max(region.right, x + 1);
   }
-  const fillCanvas = makeCanvas(width, height);
-  const fillContext = fillCanvas.getContext('2d')!;
-  const fillPixels = fillContext.createImageData(width, height);
-  fillPixels.data.fill(255);
-  fillContext.putImageData(fillPixels, 0, 0);
   const canvas = makeCanvas(width, height);
   const context = canvas.getContext('2d')!;
+  const fillPixels = context.createImageData(width, height);
+  fillPixels.data.fill(255);
+  let revision = 0, left = 0, top = 0, right = width, bottom = height;
   let previous: RegionColors = {}, previousMaterials: RegionMaterials = {};
   let transientRegions = new Set<string>();
   let transition: { fromColors: RegionColors; fromMaterials: RegionMaterials; toColors: RegionColors; toMaterials: RegionMaterials;
-    regions: { key: string; pixels: Uint32Array; from: Uint8ClampedArray; to: Uint8ClampedArray }[] } | null = null;
+    regions: { key: string; region: Region; from: Uint8ClampedArray; to: Uint8ClampedArray }[] } | null = null;
 
   function regionRGB(pixels: Uint32Array, paint: Paint): Uint8ClampedArray {
     const result = new Uint8ClampedArray(pixels.length * 3);
@@ -111,31 +119,40 @@ export function createColoringArtworkRenderer(lineImage: HTMLImageElement, regio
       fillPixels.data[offset] = rgb[source]; fillPixels.data[offset + 1] = rgb[source + 1]; fillPixels.data[offset + 2] = rgb[source + 2];
     }
   }
-  function composite(dirty: boolean): void {
-    if (dirty) fillContext.putImageData(fillPixels, 0, 0);
-    context.globalCompositeOperation = 'source-over';
-    context.clearRect(0, 0, width, height);
-    context.drawImage(fillCanvas, 0, 0);
-    // Opaque white source art and its antialiased ink retain the existing multiply treatment.
+  function markChanged({ pixels, left: minX, right: maxX }: Region) {
+    // Pixels are in scan order, so their endpoints delimit the affected rows.
+    left = Math.min(left, minX);
+    right = Math.max(right, maxX);
+    top = Math.min(top, Math.floor(pixels[0] / width));
+    bottom = Math.max(bottom, Math.floor(pixels[pixels.length - 1] / width) + 1);
+  }
+  function composite(): void {
+    if (right <= left) return;
+    const w = right - left, h = bottom - top;
+    // Restore the opaque fill before multiplying the original ink exactly once.
+    // Keep both rectangles at native resolution, even during transitions.
+    context.putImageData(fillPixels, 0, 0, left, top, w, h);
     context.globalCompositeOperation = 'multiply';
-    context.drawImage(lineImage, 0, 0);
+    context.drawImage(lineImage, left, top, w, h, left, top, w, h);
     context.globalCompositeOperation = 'source-over';
+    revision++;
+    left = width; top = height; right = bottom = 0;
   }
   const renderer: ColoringArtworkRenderer = {
     canvas, width, height,
+    get revision() { return revision; },
     regionAt: (x, y) => x >= 0 && y >= 0 && x < width && y < height ? ids[Math.floor(y) * width + Math.floor(x)] : 0,
     render(colors, materials = {}) {
       const changed = new Set([...Object.keys(previous), ...Object.keys(colors), ...Object.keys(previousMaterials),
         ...Object.keys(materials), ...transientRegions]);
-      let dirty = false;
       for (const key of changed) {
         if (previous[key] === colors[key] && previousMaterials[key] === materials[key] && !transientRegions.has(key)) continue;
-        const regionPixels = indices.get(Number(key));
-        if (!regionPixels) continue;
-        writeRegion(regionPixels, regionRGB(regionPixels, paintFor(key, colors, materials)));
-        dirty = true;
+        const region = indices.get(Number(key));
+        if (!region) continue;
+        writeRegion(region.pixels, regionRGB(region.pixels, paintFor(key, colors, materials)));
+        markChanged(region);
       }
-      composite(dirty);
+      composite();
       previous = { ...colors };
       previousMaterials = { ...materials };
       transientRegions.clear();
@@ -152,24 +169,25 @@ export function createColoringArtworkRenderer(lineImage: HTMLImageElement, regio
         const regions = [];
         for (const key of changed) {
           if (fromColors[key] === toColors[key] && fromMaterials[key] === toMaterials[key]) continue;
-          const pixels = indices.get(Number(key));
-          if (!pixels) continue;
-          regions.push({ key, pixels, from: regionRGB(pixels, paintFor(key, fromColors, fromMaterials)),
-            to: regionRGB(pixels, paintFor(key, toColors, toMaterials)) });
+          const region = indices.get(Number(key));
+          if (!region) continue;
+          regions.push({ key, region, from: regionRGB(region.pixels, paintFor(key, fromColors, fromMaterials)),
+            to: regionRGB(region.pixels, paintFor(key, toColors, toMaterials)) });
         }
         transition = { fromColors: { ...fromColors }, fromMaterials: { ...fromMaterials },
           toColors: { ...toColors }, toMaterials: { ...toMaterials }, regions };
       }
-      for (const region of transition.regions) {
+      for (const { region, from, to } of transition.regions) {
+        markChanged(region);
         for (let index = 0; index < region.pixels.length; index++) {
           const offset = region.pixels[index] * 4, source = index * 3;
           for (let channel = 0; channel < 3; channel++) {
-            fillPixels.data[offset + channel] = Math.round(region.from[source + channel] * (1 - t) + region.to[source + channel] * t);
+            fillPixels.data[offset + channel] = Math.round(from[source + channel] * (1 - t) + to[source + channel] * t);
           }
         }
       }
       transientRegions = new Set(transition.regions.map(region => region.key));
-      composite(transition.regions.length > 0);
+      composite();
     },
   };
   renderer.render({});

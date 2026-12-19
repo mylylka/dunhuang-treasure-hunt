@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import { afterAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { musicInteriorFollowPose, settleMusicInteriorCamera } from '../../src/world/music-interior-camera';
@@ -23,10 +23,7 @@ const stairHeight = (x: number) => flight.y + (flight.endY! - flight.y) * (x - f
 // Texture loading and WebGL are unnecessary for checking real wall apertures.
 function deliveredBuilding() {
   const path = `public/assets/world/${MUSIC_INTERIOR_LAYOUT.assets.building}`;
-  const localAsset = new URL(`../../${path}`, import.meta.url);
-  // The linked development checkout also uses the main project's shared public assets.
-  const sharedAsset = new URL(`../../../../${path}`, import.meta.url);
-  const bytes = readFileSync(existsSync(localAsset) ? localAsset : sharedAsset);
+  const bytes = readAssetFile(path);
   const jsonLength = bytes.readUInt32LE(12);
   const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
   const binary = bytes.subarray(28 + jsonLength);

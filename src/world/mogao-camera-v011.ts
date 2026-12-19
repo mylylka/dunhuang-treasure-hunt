@@ -31,15 +31,19 @@ export function settleStairCamera(target:THREE.Vector3,interpolated:THREE.Vector
   const resolve=(eye:THREE.Vector3)=> {
     let safe=eye.clone();
     for(let i=0;i<3;i++) {
+      const previous=safe;
       safe=clearCameraPosition(target,safe,space);
       safe=clearCameraPosition(subject,safe,space);
+      if(safe.equals(previous))break;
     }
     return safe;
   };
-  const safe=resolve(interpolated),preferred=resolve(desired);
+  const safe=resolve(interpolated),distance=safe.distanceTo(subject);
   // A newly intersected stair/platform must not leave the camera at avatar
   // distance while it slowly catches up. Retreat to the already-safe pose.
-  return safe.distanceTo(subject)<3.4&&preferred.distanceTo(subject)>safe.distanceTo(subject)+.6?preferred:safe;
+  if(distance>=3.4||desired.equals(interpolated))return safe;
+  const preferred=resolve(desired);
+  return preferred.distanceTo(subject)>distance+.6?preferred:safe;
 }
 export function mogaoFollowPose(x:number,y:number,z:number,yaw:number,space:CameraSpace) {
   const previous=previousPose(x,y,z,yaw,space);

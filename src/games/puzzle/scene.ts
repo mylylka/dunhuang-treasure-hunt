@@ -11,7 +11,7 @@ export interface PuzzleSceneOptions {
   level: PuzzleLevel; imageUrl: string; viewport: Viewport; imageAspectRatio: number; reducedMotion: boolean;
   emit(event: GameEvent): void; publishLayout(layout: PuzzleLayout): void;
 }
-interface PieceTexture { key: string; width: number; height: number; pad: number; alpha: Uint8Array }
+interface PieceTexture { key: string; width: number; height: number; pad: number; alpha: Uint8Array | null }
 interface Gesture { id: number; pieceId: number; start: Point; dragged: boolean; fromTray: boolean }
 interface TrayScrollGesture { id: number; start: Point; startScroll: number }
 
@@ -70,32 +70,36 @@ export function createPuzzleScene(Phaser: typeof import('phaser'), options: Puzz
       const source = this.textures.get('puzzle-source').getSourceImage() as HTMLImageElement;
       const { rows, columns, mode, seed } = options.level;
       const width = this.sourceWidth / columns, height = this.sourceHeight / rows;
-      const allEdges = createPieceEdges(rows, columns, seed);
-      const guide = document.createElement('canvas'); guide.width = this.sourceWidth; guide.height = this.sourceHeight;
-      const guideContext = guide.getContext('2d')!;
-      // The backing image has no cut lines; empty slots should not reveal piece shapes.
-      guideContext.globalAlpha = .055; guideContext.drawImage(source, 0, 0); guideContext.globalAlpha = 1;
+      // Rotation uses cell coordinates. Only the tray uses cutouts, a backing
+      // image and pixel-accurate drag masks.
+      const allEdges = mode === 'jigsaw' ? createPieceEdges(rows, columns, seed) : null;
+      if (allEdges) {
+        const guide = document.createElement('canvas'); guide.width = this.sourceWidth; guide.height = this.sourceHeight;
+        const guideContext = guide.getContext('2d')!;
+        guideContext.globalAlpha = .055; guideContext.drawImage(source, 0, 0); guideContext.globalAlpha = 1;
+        this.textures.addCanvas('puzzle-guide', guide);
+      }
       for (let id = 0; id < rows * columns; id++) {
         const row = Math.floor(id / columns), column = id % columns;
         const pad = mode === 'jigsaw' ? Math.ceil(Math.min(width, height) * .25) + 2 : 0;
         const canvas = document.createElement('canvas'); canvas.width = Math.ceil(width + pad * 2); canvas.height = Math.ceil(height + pad * 2);
         const context = canvas.getContext('2d', { willReadFrequently: true })!;
         context.save(); context.translate(pad, pad);
-        if (mode === 'jigsaw') { tracePiece(context, width, height, allEdges[id]); context.clip(); }
+        if (allEdges) { tracePiece(context, width, height, allEdges[id]); context.clip(); }
         else { context.beginPath(); context.rect(0, 0, width, height); context.clip(); }
         context.drawImage(source, -column * width, -row * height);
         context.restore();
-        if (mode === 'jigsaw') {
+        let alpha: Uint8Array | null = null;
+        if (allEdges) {
           context.save(); context.translate(pad, pad); tracePiece(context, width, height, allEdges[id]);
           context.strokeStyle = 'rgba(79,55,29,.65)'; context.lineWidth = Math.max(1, width / 180); context.stroke(); context.restore();
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          alpha = new Uint8Array(canvas.width * canvas.height);
+          for (let index = 0; index < alpha.length; index++) alpha[index] = pixels[index * 4 + 3];
         }
-        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-        const alpha = new Uint8Array(canvas.width * canvas.height);
-        for (let index = 0; index < alpha.length; index++) alpha[index] = pixels[index * 4 + 3];
         const key = `puzzle-piece-${id}`; this.textures.addCanvas(key, canvas);
         this.texturesByPiece.set(id, { key, width: canvas.width, height: canvas.height, pad, alpha });
       }
-      this.textures.addCanvas('puzzle-guide', guide);
     }
     private renderBoard() {
       if (!this.ready || this.disposed) return;
@@ -203,7 +207,7 @@ export function createPuzzleScene(Phaser: typeof import('phaser'), options: Puzz
         const texture = this.texturesByPiece.get(piece.id)!;
         const x = Math.min(texture.width - 1, Math.max(0, Math.floor((point.x - piece.displayRect.x) / piece.displayRect.width * texture.width)));
         const y = Math.min(texture.height - 1, Math.max(0, Math.floor((point.y - piece.displayRect.y) / piece.displayRect.height * texture.height)));
-        if (texture.alpha[y * texture.width + x] > 100) return piece.id;
+        if (texture.alpha && texture.alpha[y * texture.width + x] > 100) return piece.id;
       }
       return null;
     }

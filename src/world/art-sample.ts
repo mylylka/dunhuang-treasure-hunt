@@ -15,6 +15,7 @@ import type { createMusicTransitionTrim } from './music-transition-trim-v001';
 import type { createMusicTransitionCeiling } from './music-transition-ceiling-v001';
 import type { createMusicGroundFloorWalls } from './music-ground-floor-walls-v001';
 import type { createMusicGroundFloorCeiling } from './music-ground-floor-ceiling-v001';
+import type { MusicGroundFloorTextures } from './music-ground-floor-textures-v001';
 import type { createMusicGroundFloorStone } from './music-ground-floor-stone-v001';
 import type { createMusicGroundFloorStairFinish } from './music-ground-floor-stair-finish-v001';
 import { isMusicInstrumentDisplayApproach } from '../content/world/music-instrument-display-layout-v001';
@@ -294,6 +295,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   let preparingMusicLights = false;
   let musicHallWarmup: AbortController | undefined;
   const musicHallAssets = new Map<string, Promise<Blob>>();
+  const musicHallTextures: MusicGroundFloorTextures = new Map();
   function warmMusicHall() {
     if (!deferMusicDetails || !options.musicMuralTextureLimit || musicHallWarmup) return;
     const warmup = musicHallWarmup = new AbortController();
@@ -1529,12 +1531,12 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         musicInteriorLighting?.include(musicGroundStair.group);
       }
       if (!musicGroundWalls) {
-        const mounted = walls.createMusicGroundFloorWalls(parent, limit, loadMusicHallAsset);
+        const mounted = walls.createMusicGroundFloorWalls(parent, limit, loadMusicHallAsset, musicHallTextures);
         musicGroundWalls = mounted;
         void mounted.ready.then(() => { if (!disposed && musicGroundWalls === mounted && mounted.inspect().status === 'ready') musicInteriorLighting?.include(mounted.group); });
       }
       if (!musicGroundCeiling) {
-        const mounted = ceiling.createMusicGroundFloorCeiling(parent, limit, loadMusicHallAsset);
+        const mounted = ceiling.createMusicGroundFloorCeiling(parent, limit, loadMusicHallAsset, musicHallTextures);
         musicGroundCeiling = mounted;
         void mounted.ready.then(() => { if (!disposed && musicGroundCeiling === mounted && mounted.inspect().status === 'ready') musicInteriorLighting?.include(mounted.group); });
       }

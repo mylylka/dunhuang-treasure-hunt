@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { worldAssetUrl } from '../content/world/assets';
+import { loadMusicGroundFloorTexture, type MusicGroundFloorTextures } from './music-ground-floor-textures-v001';
 
 /** Pavilion-local metres: only the hall-facing surfaces below the upper floor. */
 export const MUSIC_GROUND_FLOOR_WALLS = {
@@ -16,27 +16,21 @@ export const MUSIC_GROUND_FLOOR_WALLS = {
 
 /** Decoration only: existing collision and interactive flying wall remain intact. */
 export function createMusicGroundFloorWalls(root: THREE.Object3D, textureLimit: number,
-  loadAsset?: (name: string, signal: AbortSignal) => Promise<Blob>) {
+  loadAsset?: (name: string, signal: AbortSignal) => Promise<Blob>, textures: MusicGroundFloorTextures = new Map()) {
   const c = MUSIC_GROUND_FLOOR_WALLS;
   const group = new THREE.Group();
   group.name = 'music-ground-floor-walls-v001';
   const controller = new AbortController();
-  const assets: { bitmap: ImageBitmap; mesh?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[] = [];
-  const trimResources: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
-  const extraTextures: THREE.Texture[] = [];
+  const resources: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
+  let edgeTexture: THREE.Texture | undefined;
   let contactShadowTexture: THREE.DataTexture | undefined;
   let status: 'loading' | 'ready' | 'failed' | 'disposed' = 'loading';
   const timeout = setTimeout(() => controller.abort(), 20_000);
 
   function release() {
-    for (const { bitmap, mesh } of assets) {
-      mesh?.geometry.dispose(); mesh?.material.map?.dispose(); mesh?.material.dispose(); bitmap.close();
-    }
-    assets.length = 0;
-    for (const resource of trimResources) { resource.geometry.dispose(); resource.material.dispose(); }
-    trimResources.length = 0;
-    for (const texture of extraTextures) texture.dispose();
-    extraTextures.length = 0;
+    for (const resource of resources) { resource.geometry.dispose(); resource.material.dispose(); }
+    resources.length = 0;
+    edgeTexture?.dispose(); edgeTexture = undefined;
     contactShadowTexture?.dispose(); contactShadowTexture = undefined;
     group.removeFromParent(); group.clear();
   }
@@ -45,9 +39,9 @@ export function createMusicGroundFloorWalls(root: THREE.Object3D, textureLimit: 
     const material = new THREE.MeshStandardMaterial({ color, roughness: .9 });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name; mesh.position.set(...center); mesh.receiveShadow = true; mesh.raycast = () => {};
-    group.add(mesh); trimResources.push({ geometry, material });
+    group.add(mesh); resources.push({ geometry, material });
   }
-  function addUnderStair(front: typeof assets[number], atmosphere: typeof assets[number]) {
+  function addUnderStair(front: THREE.Texture<ImageBitmap>, cloud: THREE.Texture) {
     const slope = (c.stairTopY - c.floorY) / (c.stairBottomX - c.stairTopX);
     const stairY = c.stairTopY - c.stairSoffitDepth;
     const startX = c.stairSeamX - .003;
@@ -70,16 +64,13 @@ export function createMusicGroundFloorWalls(root: THREE.Object3D, textureLimit: 
     // Continue the rightmost edge of the actual flying mural into the join,
     // then gently blend in a different crop of the supplied ceiling's clouds.
     // No figure or lotus is repeated and no image is stretched across a seam.
-    const map = new THREE.Texture(front.bitmap); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace;
+    // Keep the edge's mirrored crop independent while sharing the front texture source.
+    const map = edgeTexture = front.clone();
     const wallHeight = c.ceilingY - c.floorY, aspect = (c.stairSeamX - c.westX) / wallHeight;
-    const yScale = Math.min(1, (front.bitmap.width / front.bitmap.height) / aspect);
+    const yScale = Math.min(1, (front.image.width / front.image.height) / aspect);
     // Mirror a narrow real strip of the flying mural instead of stretching a
     // single edge column: this keeps the paper grain and clouds continuous.
     map.repeat.set(-.20, yScale); map.offset.set(1, (1 - yScale) / 2);
-    map.anisotropy = 8; map.needsUpdate = true;
-    const cloud = new THREE.Texture(atmosphere.bitmap); cloud.flipY = false; cloud.colorSpace = THREE.SRGBColorSpace;
-    cloud.anisotropy = 8; cloud.needsUpdate = true;
-    extraTextures.push(map, cloud);
     const material = new THREE.MeshStandardMaterial({ map, roughness: 1 });
     material.onBeforeCompile = shader => {
       shader.uniforms.underStairCloud = { value: cloud };
@@ -97,7 +88,7 @@ export function createMusicGroundFloorWalls(root: THREE.Object3D, textureLimit: 
     material.customProgramCacheKey = () => 'music-under-stair-mural-v001';
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'music-ground-floor-under-stair-mural'; mesh.receiveShadow = true; mesh.raycast = () => {};
-    group.add(mesh); trimResources.push({ geometry, material });
+    group.add(mesh); resources.push({ geometry, material });
     return endX;
   }
 
@@ -141,7 +132,7 @@ export function createMusicGroundFloorWalls(root: THREE.Object3D, textureLimit: 
       const material = new THREE.MeshBasicMaterial({ color: '#66513f', map: texture, transparent: true,
         opacity: .18, depthWrite: false, side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.raycast = () => {};
-      mesh.renderOrder = 2; group.add(mesh); trimResources.push({ geometry, material });
+      mesh.renderOrder = 2; group.add(mesh); resources.push({ geometry, material });
     }
     const z0 = wallZ + c.baseboardDepth, z1 = z0 + c.contactShadowWidth;
     shadow('music-ground-contact-shadow-front', [[c.westX, z0], [c.westX, z1], [endX, z1], [endX, z0]]);
@@ -149,48 +140,29 @@ export function createMusicGroundFloorWalls(root: THREE.Object3D, textureLimit: 
     shadow('music-ground-contact-shadow-left', [[x0, c.backZ], [x1, c.backZ], [x1, c.frontZ], [x0, c.frontZ]]);
   }
 
-  const ready = Promise.all(['wall-front.webp', 'wall-left.webp', 'ceiling.webp'].map(async name => {
-    const blob = loadAsset ? await loadAsset(name, controller.signal) : await (async () => {
-      const response = await fetch(worldAssetUrl(`music-ground-floor-mural/v001/${name}`), { signal: controller.signal });
-      if (!response.ok) throw new Error(`music-ground-floor-wall-request-failed: ${name}`);
-      return response.blob();
-    })();
-    if (controller.signal.aborted) throw new Error('music-ground-floor-wall-load-cancelled');
-    let bitmap = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
-    if (controller.signal.aborted) { bitmap.close(); throw new Error('music-ground-floor-wall-load-cancelled'); }
-    if (Math.max(bitmap.width, bitmap.height) > textureLimit) {
-      const original = bitmap, scale = textureLimit / Math.max(bitmap.width, bitmap.height);
-      try {
-        bitmap = await createImageBitmap(original, { imageOrientation: 'none', resizeWidth: Math.max(1, Math.floor(original.width * scale)),
-          resizeHeight: Math.max(1, Math.floor(original.height * scale)), resizeQuality: 'high' });
-      } finally { original.close(); }
-      if (controller.signal.aborted) { bitmap.close(); throw new Error('music-ground-floor-wall-load-cancelled'); }
-    }
-    const asset: typeof assets[number] = { bitmap }; assets.push(asset);
-    return asset;
-  })).then(([front, left, atmosphere]) => {
+  const ready = Promise.all(['wall-front.webp', 'wall-left.webp', 'ceiling.webp'].map(name =>
+    loadMusicGroundFloorTexture(name, textureLimit, controller.signal, textures, loadAsset)
+  )).then(([front, left, atmosphere]) => {
     if (controller.signal.aborted) throw new Error('music-ground-floor-wall-load-cancelled');
     const height = c.ceilingY - c.floorY;
-    for (const [name, asset, width, x, z, rotation] of [
+    for (const [name, map, width, x, z, rotation] of [
       ['front', front, c.stairSeamX - c.westX, (c.westX + c.stairSeamX) / 2, c.backZ + c.paintOffset, 0],
       ['left', left, c.frontZ - c.backZ, c.westX + c.paintOffset, (c.backZ + c.frontZ) / 2, Math.PI / 2],
     ] as const) {
-      const map = new THREE.Texture(asset.bitmap); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace;
       // Cover the whole physical wall without stretching the artwork. Crop
       // equally around the center; the original files remain unchanged.
-      const imageAspect = asset.bitmap.width / asset.bitmap.height, wallAspect = width / height;
+      const imageAspect = map.image.width / map.image.height, wallAspect = width / height;
       if (imageAspect > wallAspect) {
         map.repeat.x = wallAspect / imageAspect; map.offset.x = (1 - map.repeat.x) / 2;
       } else {
         map.repeat.y = imageAspect / wallAspect; map.offset.y = (1 - map.repeat.y) / 2;
       }
-      map.anisotropy = 8; map.needsUpdate = true;
       const geometry = new THREE.PlaneGeometry(width, height);
       const material = new THREE.MeshStandardMaterial({ map, roughness: 1 });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.name = `music-ground-floor-wall-${name}`; mesh.position.set(x, (c.floorY + c.ceilingY) / 2, z);
       mesh.rotation.y = rotation; mesh.receiveShadow = true; mesh.raycast = () => {};
-      group.add(mesh); asset.mesh = mesh;
+      group.add(mesh); resources.push({ geometry, material });
     }
     const endX = addUnderStair(front, atmosphere); addHallEdges(endX); root.add(group); status = 'ready';
   }).catch(() => {

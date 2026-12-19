@@ -126,7 +126,18 @@ async function fits(page: Page) {
   await inside(page, timer(page));
   await inside(page, host(page).locator('canvas'));
   await inside(page, scrollbar(page));
-  for (const task of await page.getByTestId('hidden-object-task').all()) await inside(page, task);
+  // A short mouse viewport scrolls the task list independently. Scrolling
+  // the list must leave both the page and the long artwork in place.
+  const boardOffset = (await layout(page)).scrollTop;
+  const list = page.locator('.hidden-object-task-list');
+  const scrollable = await list.evaluate(element => getComputedStyle(element).overflowY === 'auto'
+    && element.scrollHeight > element.clientHeight);
+  for (const task of await page.getByTestId('hidden-object-task').all()) {
+    if (scrollable) await task.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+    await inside(page, task);
+    expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+    expect((await layout(page)).scrollTop).toBe(boardOffset);
+  }
   for (const button of await page.locator('.hidden-object-actions :is(button,a):visible, .hidden-object-tools button:visible').all()) {
     await inside(page, button);
     const bounds = (await button.boundingBox())!;
@@ -524,7 +535,9 @@ test('长卷只显示局部，滚轮、触屏拖动及独立滚动条均能到�
   await page.setViewportSize(compactPlayableViewport(testInfo));
   await freezeReadyClock(page);
   const prepared = await layout(page);
-  expect(prepared.scrollMax).toBeGreaterThan(0);
+  // At 360 × 640 the entire board fits behind the ready overlay. The task
+  // panel takes its space only when the round starts.
+  expect(prepared.scrollMax).toBeCloseTo(Math.max(0, level.board.height * (prepared.width / level.board.width) - prepared.height), 6);
   await expect(scrollbar(page)).not.toBeVisible();
   // A DOM scrollbar event while the start overlay is present must not browse the canvas.
   await scrollbar(page).evaluate(element => { element.scrollTop = element.scrollHeight; });
@@ -533,6 +546,8 @@ test('长卷只显示局部，滚轮、触屏拖动及独立滚动条均能到�
   await start(page);
   await settled(page);
   const initial = await layout(page);
+  expect(initial.scrollMax).toBeGreaterThan(0);
+  expect(placement(initial)).toEqual(placement(prepared));
   const visible = initial.items.filter(item => item.displayRect.y + item.displayRect.height > 0 && item.displayRect.y < initial.height);
   expect(visible.length).toBeGreaterThan(0);
   expect(visible.length).toBeLessThan(totalItems);

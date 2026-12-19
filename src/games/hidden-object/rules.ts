@@ -188,28 +188,42 @@ function repairLocalBalance(items: HiddenObjectItem[], board: HiddenObjectBoard,
     return Math.max(...valuesForHeight) - Math.min(...valuesForHeight) < (h === 300 ? .25 : .15);
   });
   const holeLimit = 65, holeWeight = .05;
-  const distanceSquared = (box: ScatterBounds, point: { x: number; y: number }) => Math.max(box.x - point.x, 0, point.x - box.x - box.width) ** 2
-    + Math.max(box.y - point.y, 0, point.y - box.y - box.height) ** 2;
+  const axisDistance2 = (start: number, length: number, value: number) => Math.max(start - value, 0, value - start - length) ** 2;
+  const distanceSquared = (box: ScatterBounds, point: { x: number; y: number }) =>
+    axisDistance2(box.x, box.width, point.x) + axisDistance2(box.y, box.height, point.y);
   const penalty = (squared: number) => Math.max(0, Math.sqrt(squared) / holeLimit - 1) ** 2;
+  // Every sample in a column has the same horizontal distance to a given
+  // box. Share those terms, retaining doubles and the original tie order.
+  const columns = starts(board.width - board.inset * 2, 20).map(x => ({
+    x: x + board.inset, dx2: new Float64Array(boxes.length),
+  }));
+  const rows = starts(board.height - board.inset * 2, 20).map(y => y + board.inset);
+  const dy2 = new Float64Array(boxes.length);
   const measureHoles = () => {
     const points: { x: number; y: number; nearest: number; second: number; owner: number; penalty: number }[] = [];
     const bad: number[] = [], owners: number[][] = boxes.map(() => []);
     let maximum = { distance: 0, x: 0, y: 0 }, total = 0;
     // Sample the 2D free space, including the edges. These are measurement
     // points only; object positions remain continuous, with no snapping.
-    for (const y of starts(board.height - board.inset * 2, 20)) for (const x of starts(board.width - board.inset * 2, 20)) {
-      const point = { x: x + board.inset, y: y + board.inset, nearest: Infinity, second: Infinity, owner: -1, penalty: 0 };
-      for (let index = 0; index < boxes.length; index++) {
-        const squared = distanceSquared(boxes[index], point);
-        if (squared < point.nearest) { point.second = point.nearest; point.nearest = squared; point.owner = index; }
-        else if (squared < point.second) point.second = squared;
+    for (const { x, dx2 } of columns) {
+      for (let i = 0; i < boxes.length; i++) dx2[i] = axisDistance2(boxes[i].x, boxes[i].width, x);
+    }
+    for (const y of rows) {
+      for (let i = 0; i < boxes.length; i++) dy2[i] = axisDistance2(boxes[i].y, boxes[i].height, y);
+      for (const { x, dx2 } of columns) {
+        const point = { x, y, nearest: Infinity, second: Infinity, owner: -1, penalty: 0 };
+        for (let index = 0; index < boxes.length; index++) {
+          const squared = dx2[index] + dy2[index];
+          if (squared < point.nearest) { point.second = point.nearest; point.nearest = squared; point.owner = index; }
+          else if (squared < point.second) point.second = squared;
+        }
+        point.penalty = penalty(point.nearest); total += point.penalty;
+        owners[point.owner].push(points.length);
+        if (point.penalty > 0) bad.push(points.length);
+        const distance = Math.sqrt(point.nearest);
+        if (distance > maximum.distance) maximum = { distance, x, y };
+        points.push(point);
       }
-      point.penalty = penalty(point.nearest); total += point.penalty;
-      owners[point.owner].push(points.length);
-      if (point.penalty > 0) bad.push(points.length);
-      const distance = Math.sqrt(point.nearest);
-      if (distance > maximum.distance) maximum = { distance, x: point.x, y: point.y };
-      points.push(point);
     }
     return { points, bad, owners, maximum, total };
   };
@@ -299,20 +313,21 @@ function scatterItems(selected: { sprite: HiddenObjectSprite; groupId?: string }
   function remainingSpaces(spaces: ScatterBounds[], occupied: ScatterBounds, nextIndex: number): ScatterBounds[] {
     if (nextIndex >= ordered.length) return [];
     const cut = { x: occupied.x - gap, y: occupied.y - gap, width: occupied.width + gap * 2, height: occupied.height + gap * 2 };
-    const split = spaces.flatMap(space => {
+    const cutRight = cut.x + cut.width, cutBottom = cut.y + cut.height;
+    const useful: ScatterBounds[] = [];
+    // Keep the original split order for seeded choices. Discard only pieces
+    // that cannot fit any remaining item, before checking containment.
+    function keep(space: ScatterBounds) {
+      if (space.width >= minimumWidth[nextIndex] && space.height >= minimumHeight[nextIndex]) useful.push(space);
+    }
+    for (const space of spaces) {
       const right = space.x + space.width, bottom = space.y + space.height;
-      const cutRight = cut.x + cut.width, cutBottom = cut.y + cut.height;
-      if (cut.x >= right || cutRight <= space.x || cut.y >= bottom || cutBottom <= space.y) return [space];
-      const pieces: ReturnType<typeof rotatedItemBounds>[] = [];
-      if (cut.x > space.x) pieces.push({ ...space, width: cut.x - space.x });
-      if (cutRight < right) pieces.push({ ...space, x: cutRight, width: right - cutRight });
-      if (cut.y > space.y) pieces.push({ ...space, height: cut.y - space.y });
-      if (cutBottom < bottom) pieces.push({ ...space, y: cutBottom, height: bottom - cutBottom });
-      return pieces;
-    });
-    // This necessary fit condition cannot remove a space usable by any remaining
-    // object. Prune before the quadratic containment check, without capping spaces.
-    const useful = split.filter(space => space.width >= minimumWidth[nextIndex] && space.height >= minimumHeight[nextIndex]);
+      if (cut.x >= right || cutRight <= space.x || cut.y >= bottom || cutBottom <= space.y) { keep(space); continue; }
+      if (cut.x > space.x) keep({ ...space, width: cut.x - space.x });
+      if (cutRight < right) keep({ ...space, x: cutRight, width: right - cutRight });
+      if (cut.y > space.y) keep({ ...space, height: cut.y - space.y });
+      if (cutBottom < bottom) keep({ ...space, y: cutBottom, height: bottom - cutBottom });
+    }
     return useful.filter((space, index) => !useful.some((other, otherIndex) => otherIndex !== index
       && other.x <= space.x && other.y <= space.y && other.x + other.width >= space.x + space.width
       && other.y + other.height >= space.y + space.height
@@ -328,14 +343,23 @@ function scatterItems(selected: { sprite: HiddenObjectSprite; groupId?: string }
     const densityColumns = 6, densityRows = 12;
     const densityWidth = board.width / densityColumns, densityHeight = board.height / densityRows;
     const coverage = Array<number>(densityColumns * densityRows).fill(0);
-    const coverageParts = (box: ReturnType<typeof rotatedItemBounds>) => coverage.map((_, index) => {
-      const x = (index % densityColumns) * densityWidth, y = Math.floor(index / densityColumns) * densityHeight;
-      return Math.max(0, Math.min(box.x + box.width, x + densityWidth) - Math.max(box.x, x))
-        * Math.max(0, Math.min(box.y + box.height, y + densityHeight) - Math.max(box.y, y));
-    });
-    const densityScore = (box: ReturnType<typeof rotatedItemBounds>) => coverageParts(box)
-      .reduce((sum, area, index) => sum + area * coverage[index], 0)
-      / (box.width * box.height * densityWidth * densityHeight);
+    // Only intersecting rows contribute. Sum in the same row-major order for
+    // candidate scores, and update the grid only for the accepted position.
+    function density(box: ScatterBounds, commit = false) {
+      let sum = 0;
+      for (let row = 0; row < densityRows; row++) {
+        const y = row * densityHeight;
+        const height = Math.min(box.y + box.height, y + densityHeight) - Math.max(box.y, y);
+        if (height <= 0) continue;
+        for (let column = 0; column < densityColumns; column++) {
+          const x = column * densityWidth, index = row * densityColumns + column;
+          const area = Math.max(0, Math.min(box.x + box.width, x + densityWidth) - Math.max(box.x, x)) * height;
+          if (commit) coverage[index] += area;
+          else sum += area * coverage[index];
+        }
+      }
+      return sum / (box.width * box.height * densityWidth * densityHeight);
+    }
     let freeSpaces = [{ x: board.inset, y: board.inset, width: usableWidth, height: usableHeight }];
     for (const [prototypeIndex, prototype] of ordered.entries()) {
       let accepted: Occupied | undefined;
@@ -366,14 +390,13 @@ function scatterItems(selected: { sprite: HiddenObjectSprite; groupId?: string }
           y: space.y + offset(space.height - prototype.bounds.height),
           width: prototype.bounds.width, height: prototype.bounds.height,
         };
-        const nearby = new Set(cellKeys({ x: bounds.x - gap, y: bounds.y - gap, width: bounds.width + gap * 2, height: bounds.height + gap * 2 })
-          .flatMap(key => buckets.get(key) ?? []));
-        const collision = [...nearby].some(other => bounds.x < other.bounds.x + other.bounds.width + gap
-          && bounds.x + bounds.width + gap > other.bounds.x && bounds.y < other.bounds.y + other.bounds.height + gap
-          && bounds.y + bounds.height + gap > other.bounds.y);
+        const keys = cellKeys({ x: bounds.x - gap, y: bounds.y - gap, width: bounds.width + gap * 2, height: bounds.height + gap * 2 });
+        const collision = keys.some(key => buckets.get(key)?.some(({ bounds: other }) => bounds.x < other.x + other.width + gap
+          && bounds.x + bounds.width + gap > other.x && bounds.y < other.y + other.height + gap
+          && bounds.y + bounds.height + gap > other.y));
         if (!collision) {
           validCandidates++;
-          const score = densityScore(bounds);
+          const score = density(bounds);
           if (score < bestScore) {
             bestScore = score;
             accepted = {
@@ -385,7 +408,7 @@ function scatterItems(selected: { sprite: HiddenObjectSprite; groupId?: string }
       }
       if (!accepted) break;
       placed.set(accepted.item.id, accepted.item);
-      coverageParts(accepted.bounds).forEach((area, index) => { coverage[index] += area; });
+      density(accepted.bounds, true);
       if (attempt >= 2) freeSpaces = remainingSpaces(freeSpaces, accepted.bounds, prototypeIndex + 1);
       for (const key of cellKeys(accepted.bounds)) {
         const bucket = buckets.get(key) ?? []; bucket.push(accepted); buckets.set(key, bucket);

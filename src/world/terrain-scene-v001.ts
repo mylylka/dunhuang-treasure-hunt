@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import courtyardProps from '../content/world/courtyard-props.json';
 import {
   TERRAIN_BOUNDS, TERRAIN_REGIONS, TERRAIN_ROUTES, lakeMayBeWithin, lakeSignedDistance,
   terrainHeight, toTerrainPoint, fromTerrainPoint, TERRAIN_SCENERY_SOURCE_OVERRIDES, type TerrainRegion,
 } from '../content/world/terrain-layout-v001';
-import {environmentSampleAxes, environmentSurfaceHeight, environmentVisualHeight} from '../content/world/environment-layout-v001';
+import {environmentOutsideDistance, environmentSampleAxes, environmentSurfaceHeight, environmentVisualHeight} from '../content/world/environment-layout-v001';
 import {createEnvironmentGroundMaterial} from './terrain-environment-materials';
 import {ENVIRONMENT_SUN_DIRECTION} from './terrain-environment-lighting-v001';
 import {createTerrainWater} from './terrain-water-v001';
@@ -38,9 +37,10 @@ function setGroundGridIndex(geometry: THREE.BufferGeometry, columns: number, row
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
 }
 
-function tileGroundGrid(source: THREE.BufferGeometry, columns: number, rows: number) {
+function tileGroundGrid(source: THREE.BufferGeometry, columns: number, rows: number, tileSize: number) {
   const geometries: THREE.BufferGeometry[] = [];
-  const tileSize = 48;
+  // Topology depends only on tile dimensions. All tiles share the same lifetime.
+  const indices = new Map<string, THREE.BufferAttribute>();
   const attributes = ['position', 'color', 'normal'].map(name =>
     [name, source.getAttribute(name).array as Float32Array] as const);
   // Copy the normals from the complete grid so adjacent tiles share exact
@@ -58,7 +58,13 @@ function tileGroundGrid(source: THREE.BufferGeometry, columns: number, rows: num
       }
       tile.setAttribute(name, new THREE.BufferAttribute(values, 3));
     }
-    setGroundGridIndex(tile, width, height);
+    const key = `${width}x${height}`;
+    const shared = indices.get(key);
+    if (shared) tile.setIndex(shared);
+    else {
+      setGroundGridIndex(tile, width, height);
+      indices.set(key, tile.getIndex()!);
+    }
     geometries.push(tile);
   }
   return geometries;
@@ -104,10 +110,9 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
   }
   const {xs,zs} = enhancedEnvironment ? environmentSampleAxes() : {xs:sampleAxis(minX,maxX),zs:sampleAxis(minZ,maxZ)};
   const columns = xs.length - 1, rows = zs.length - 1;
-  function visualHeight(x: number, z: number) {
-    if (enhancedEnvironment) return environmentVisualHeight(x,z);
-    const outside = Math.hypot(Math.max(minX - x, x - maxX, 0), Math.max(minZ - z, z - maxZ, 0));
-    if (outside <= 30) return terrainHeight(x, z);
+  function visualHeight(x: number, z: number, base: number, outside: number) {
+    if (enhancedEnvironment) return environmentVisualHeight(x, z, base, outside);
+    if (outside <= 30) return base;
     const undulation = Math.sin(x * .012 + .7) * 32 + Math.sin(z * .009 - x * .004) * 24;
     let dunes = 0;
     // Three broad shoulders grow from continuous ground. Their 100–210m
@@ -117,7 +122,7 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
       const crest = .76 + .15 * Math.sin(x * .014 + z * .004 + phase) + .09 * Math.sin(z * .011 - x * .005 + phase);
       dunes = Math.max(dunes, height * crest * Math.exp(-band * band));
     }
-    return terrainHeight(x, z) + dunes * THREE.MathUtils.smoothstep(outside, 30, 100);
+    return base + dunes * THREE.MathUtils.smoothstep(outside, 30, 100);
   }
   const groundVertices = (columns + 1) * (rows + 1);
   const groundTriangles = columns * rows * 2;
@@ -127,16 +132,16 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
   const color = new THREE.Color();
   for (let row = 0; row <= rows; row++) for (let column = 0; column <= columns; column++) {
     const x = xs[column], z = zs[row];
-    const y = visualHeight(x, z), shore = lakeMayBeWithin(x, z, 6) ? lakeSignedDistance(x, z) : 6;
+    const base = terrainHeight(x, z), outside = environmentOutsideDistance(x, z);
+    const y = visualHeight(x, z, base, outside), shore = lakeMayBeWithin(x, z, 6) ? lakeSignedDistance(x, z) : 6;
     const offset = (row * (columns + 1) + column) * 3;
     positions[offset] = x;
     positions[offset + 1] = y - .025;
     positions[offset + 2] = z;
     color.copy(dry).lerp(high, THREE.MathUtils.clamp((y - 10) / 70, 0, .3));
     if (shore < 6) color.lerp(wet, .38 * (1 - THREE.MathUtils.smoothstep(shore, 0, 6)));
-    const outside = Math.hypot(Math.max(minX - x, x - maxX, 0), Math.max(minZ - z, z - maxZ, 0));
     if (outside > 60) {
-      const relief = THREE.MathUtils.clamp((y - terrainHeight(x, z)) / 45, 0, 1);
+      const relief = THREE.MathUtils.clamp((y - base) / 45, 0, 1);
       color.lerp(distantOchre, .15 * relief * THREE.MathUtils.smoothstep(outside, 60, 140));
     }
     color.multiplyScalar(.985 + .015 * Math.sin(x * .083 + Math.sin(z * .036)));
@@ -149,8 +154,11 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
   groundGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   setGroundGridIndex(groundGeometry, columns, rows);
   groundGeometry.computeVertexNormals();
-  const groundGeometries = compactGround ? tileGroundGrid(groundGeometry, columns, rows) : [groundGeometry];
-  if (compactGround) groundGeometry.dispose();
+  // Keep the full surface and its lighting. The camera and each shadow pass
+  // cull their own off-screen tiles independently, including on desktop.
+  const tileSize = compactGround ? 48 : enhancedEnvironment ? 96 : 0;
+  const groundGeometries = tileSize ? tileGroundGrid(groundGeometry, columns, rows, tileSize) : [groundGeometry];
+  if (tileSize) groundGeometry.dispose();
   const groundSurface = enhancedEnvironment ? createEnvironmentGroundMaterial(deferGroundDetail) : null;
   const groundMaterial = groundSurface?.material ?? new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1});
   for (const geometry of groundGeometries) {
@@ -166,60 +174,60 @@ export function createTerrainScene(scene: THREE.Scene, enhancedEnvironment = fal
   // ground so the narrow joints stay visible without exposing floating edges.
   const stoneMaterials = ['#c7b69b', '#d0bea0', '#bbaa90', '#d6c6a9', '#bfae92', '#dac7a7', '#c8b999', '#cab49a']
     .map(value => new THREE.MeshStandardMaterial({color: value, vertexColors: true, roughness: 1}));
-  const batches: THREE.BufferGeometry[][] = stoneMaterials.map(() => []);
   const routes = musicSceneryOnly ? TERRAIN_ROUTES.filter(route => route.id === 'courtyard-to-valley') : TERRAIN_ROUTES;
   const stones = terrainRoadStones(routes);
+  const batches = stoneMaterials.map((): typeof stones => []);
+  for (const stone of stones) batches[Math.floor(stone.shade * batches.length)].push(stone);
   const surfaceHeight = enhancedEnvironment ? environmentSurfaceHeight : terrainHeight;
-  for (const { center, corners, shade } of stones) {
+  // Append directly in material order. Each slab still owns its vertices, so
+  // computing normals once per batch retains the individual bevels and cuts.
+  for (const [index, batch] of batches.entries()) {
+    if (!batch.length) { stoneMaterials[index].dispose(); continue; }
     const vertices: number[] = [], tints: number[] = [], faces: number[] = [];
-    const topOffset = .078 + .026 * shade;
     function vertex(x: number, y: number, z: number, tint: number) {
       const index = vertices.length / 3;
       vertices.push(x, y, z);
       tints.push(tint, tint, tint);
       return index;
     }
-    const top = corners.map(corner => {
-      const dx = center.x - corner.x, dz = center.z - corner.z;
-      const inset = Math.min(.08, .019 / Math.hypot(dx, dz));
-      const x = corner.x + dx * inset, z = corner.z + dz * inset;
-      return { x, z, y: surfaceHeight(x, z) + topOffset };
-    });
-    const topCenter = vertex(center.x, surfaceHeight(center.x, center.z) + topOffset, center.z, 1);
-    for (const { x, y, z } of top) vertex(x, y, z, 1);
-    const shoulder = corners.map(({ x, z }, index) => ({
-      x, z, y: top[index].y - .012, base: surfaceHeight(x, z) - .048,
-    }));
-    for (let index = 0; index < corners.length; index++) {
-      const next = (index + 1) % corners.length;
-      const topA = top[index], topB = top[next], outerA = shoulder[index], outerB = shoulder[next];
-      faces.push(topCenter, next + 1, index + 1);
+    for (const { center, corners, shade } of batch) {
+      const topOffset = .078 + .026 * shade;
+      const top = corners.map(corner => {
+        const dx = center.x - corner.x, dz = center.z - corner.z;
+        const inset = Math.min(.08, .019 / Math.hypot(dx, dz));
+        const x = corner.x + dx * inset, z = corner.z + dz * inset;
+        return { x, z, y: surfaceHeight(x, z) + topOffset };
+      });
+      const topCenter = vertex(center.x, surfaceHeight(center.x, center.z) + topOffset, center.z, 1);
+      for (const { x, y, z } of top) vertex(x, y, z, 1);
+      const shoulder = corners.map(({ x, z }, index) => ({
+        x, z, y: top[index].y - .012, base: surfaceHeight(x, z) - .048,
+      }));
+      for (let index = 0; index < corners.length; index++) {
+        const next = (index + 1) % corners.length;
+        const topA = top[index], topB = top[next], outerA = shoulder[index], outerB = shoulder[next];
+        faces.push(topCenter, topCenter + next + 1, topCenter + index + 1);
 
-      // Separate the top, bevel and individual cut faces so the normals
-      // stay sharp at the corners. The bottom tint softens contact with sand.
-      const bevel = vertex(topA.x, topA.y, topA.z, 1);
-      vertex(topB.x, topB.y, topB.z, 1);
-      vertex(outerA.x, outerA.y, outerA.z, .89);
-      vertex(outerB.x, outerB.y, outerB.z, .89);
-      faces.push(bevel, bevel + 1, bevel + 2, bevel + 1, bevel + 3, bevel + 2);
+        // Separate the top, bevel and individual cut faces so the normals
+        // stay sharp at the corners. The bottom tint softens contact with sand.
+        const bevel = vertex(topA.x, topA.y, topA.z, 1);
+        vertex(topB.x, topB.y, topB.z, 1);
+        vertex(outerA.x, outerA.y, outerA.z, .89);
+        vertex(outerB.x, outerB.y, outerB.z, .89);
+        faces.push(bevel, bevel + 1, bevel + 2, bevel + 1, bevel + 3, bevel + 2);
 
-      const cut = vertex(outerA.x, outerA.y, outerA.z, .81);
-      vertex(outerB.x, outerB.y, outerB.z, .81);
-      vertex(outerA.x, outerA.base, outerA.z, .53);
-      vertex(outerB.x, outerB.base, outerB.z, .53);
-      faces.push(cut, cut + 1, cut + 2, cut + 1, cut + 3, cut + 2);
+        const cut = vertex(outerA.x, outerA.y, outerA.z, .81);
+        vertex(outerB.x, outerB.y, outerB.z, .81);
+        vertex(outerA.x, outerA.base, outerA.z, .53);
+        vertex(outerB.x, outerB.base, outerB.z, .53);
+        faces.push(cut, cut + 1, cut + 2, cut + 1, cut + 3, cut + 2);
+      }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3));
     geometry.setIndex(faces);
     geometry.computeVertexNormals();
-    batches[Math.floor(shade * batches.length)].push(geometry);
-  }
-  for (const [index, batch] of batches.entries()) {
-    const geometry = batch.length ? mergeGeometries(batch) : null;
-    batch.forEach(item => item.dispose());
-    if (!geometry) {stoneMaterials[index].dispose(); continue;}
     const road = new THREE.Mesh(geometry, stoneMaterials[index]); road.name = `terrain-following-stone-road-${index}`;
     // The compact view cannot resolve the slabs' small cast shadows cleanly.
     // Keep the shaded cut faces and let buildings and the traveler shade the road.

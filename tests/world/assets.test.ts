@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readAssetFile } from '../../scripts/world-paths';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { worldAssetUrl } from '../../src/content/world/assets';
 import { worldStoryPreview } from '../../src/content/world/stories';
@@ -50,8 +49,8 @@ describe('3D故事资源与原稿登记', () => {
       const record = sourceManifest.files.find(file => image.url.endsWith(file.runtimeFile));
       expect(record, image.url).toBeDefined();
       if (!record) throw new Error(`Missing source record: ${image.url}`);
-      const runtime = readFileSync(fileURLToPath(new URL(`public/${record.runtimeFile}`, root)));
-      const archived = readFileSync(fileURLToPath(new URL(`art-source/world/nine-colored-deer/v001/${record.sourceFile}`, root)));
+      const runtime = readAssetFile(new URL(`public/${record.runtimeFile}`, root));
+      const archived = readAssetFile(new URL(`art-source/world/nine-colored-deer/v001/${record.sourceFile}`, root));
       expect(hash(runtime), record.runtimeFile).toBe(record.runtimeSha256);
       expect(hash(archived), record.sourceFile).toBe(record.sourceSha256);
       expect(runtime.byteLength).toBe(record.runtimeBytes);

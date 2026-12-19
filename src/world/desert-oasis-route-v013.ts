@@ -3,8 +3,6 @@ import { worldAssetUrl } from '../content/world/assets';
 import { DESERT_OASIS_PLACEMENTS as placements, type OasisPlacement } from '../content/world/desert-oasis-layout-v013';
 import { oasisModelV013 } from '../content/world/desert-oasis-assets-v013';
 import { createOasisGroundShadowsV013, routeAtlasPanel, routeAtlasColumns, routeAtlasRows, routeAtlasTile } from './desert-oasis-ground-shadows-v013';
-import { environmentSurfaceHeight } from '../content/world/environment-layout-v001';
-import { terrainSurfaceHeight } from './terrain-rules-v001';
 import { installOasisMaterial, oasisToneIndex } from './desert-oasis-material-v013';
 import type { WorldPoint } from './types';
 
@@ -35,7 +33,7 @@ const faceIndices = [0,1,2,0,2,3,4,5,6,4,6,7];
 
 // One static batch. Changing a stage or handing individual roots to detailed
 // models updates the index buffer, without rebuilding vertices or refetching art.
-function createRouteGeometry() {
+function createRouteGeometry(bases: readonly number[]) {
   const positions = new Float32Array(placements.length * 24);
   const normals = new Float32Array(positions.length);
   const uvs = new Float32Array(placements.length * 16);
@@ -45,7 +43,7 @@ function createRouteGeometry() {
   placements.forEach((p,i) => {
     if (stages[i] > 3) return;
     const model = oasisModelV013(p.id);
-    const base = p.baseY ?? ((p.x > 420 ? environmentSurfaceHeight(p.x,p.z) : terrainSurfaceHeight(p)) - p.burial);
+    const base = bases[i];
     const width = p.height / model.height * (p.id === 'w01b' ? 1.18 : 1);
     const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
     for (let axis=0; axis<2; axis++) {
@@ -79,7 +77,8 @@ function createRouteGeometry() {
   return geometry;
 }
 
-export function createOasisRouteView(scene: THREE.Scene, firstGalleryVista = false, musicSceneryOnly = false) {
+export function createOasisRouteView(scene: THREE.Scene, bases: readonly number[],
+  firstGalleryVista = false, musicSceneryOnly = false) {
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   let texture: THREE.Texture | undefined;
   let treeShadows: ReturnType<typeof createOasisGroundShadowsV013> | undefined;
@@ -129,7 +128,7 @@ export function createOasisRouteView(scene: THREE.Scene, firstGalleryVista = fal
           '#include <normal_fragment_begin>\nif (!gl_FrontFacing) normal = -normal;');
       };
       material.customProgramCacheKey = () => 'oasis-route-directional-v013';
-      mesh = new THREE.Mesh(createRouteGeometry(),material);
+      mesh = new THREE.Mesh(createRouteGeometry(bases),material);
       mesh.name = 'desert-oasis-route-v013';
       mesh.matrixAutoUpdate = false;
       mesh.raycast = () => {};

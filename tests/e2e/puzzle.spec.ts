@@ -46,7 +46,13 @@ async function puzzleAction(page: Page, name: '查看原图' | '重新拼图'): 
   await expect(action).toBeVisible();
   await expect(action).toBeInViewport({ ratio: .999 });
   const bounds = (await action.boundingBox())!;
-  expect(bounds.width).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.width).toBeGreaterThanOrEqual(44);
+  // The short mouse layout has its own 34px action row. At the same
+  // viewport a touchscreen uses the 44px control grid in puzzle.css.
+  const shortMouseRow = name === '重新拼图' && await page.evaluate(() =>
+    matchMedia('(pointer: fine) and (hover: hover) and (max-height: 560px)').matches);
+  if (shortMouseRow) expect(bounds.height).toBe(34);
+  else expect(bounds.height).toBeGreaterThanOrEqual(44);
   return action;
 }
 async function startPuzzle(page: Page, level: PuzzleLevel) {

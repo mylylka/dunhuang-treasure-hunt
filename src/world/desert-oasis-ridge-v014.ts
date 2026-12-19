@@ -48,7 +48,9 @@ interface Batch {
   mesh: THREE.InstancedMesh;
   transforms: Float32Array;
   tones: THREE.InstancedBufferAttribute;
-  selected: number[];
+  selected: Int32Array;
+  firstChanged: number;
+  lastChanged: number;
 }
 export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[], bounds: readonly THREE.Sphere[],
   original: (id: string) => Prototype | undefined, loadOriginal: (id: string) => Promise<void>) {
@@ -145,22 +147,25 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     mesh.matrixAutoUpdate=false; mesh.raycast=()=>{};
     const caster=tier==='shadow';
     mesh.castShadow=caster; mesh.receiveShadow=!caster;
-    for (let n=0;n<set.indices.length;n++) {
-      const i=set.indices[n], p=placements[i], w=p.height*(p.id==='w01b'?1.18:1);
-      transform.position.set(p.x,bases[i],p.z); transform.rotation.set(0,p.yaw,0);
-      transform.scale.set(w,p.height,w); transform.updateMatrix();
-      mesh.setMatrixAt(n,matrix.multiplyMatrices(transform.matrix,proto.normalize));
-    }
     group.add(mesh);
     if (caster) {
-      // Static self/ground shadows come from a fixed, three-dimensional canopy.
-      // Rotating the main camera never changes that caster or invalidates the bake.
+      // Only the visible mesh is compacted. Its full, fixed matrix table can
+      // also back the shadow caster without a second copy or a second bake.
+      mesh.instanceMatrix.array=set.volume!.transforms;
       mesh.layers.set(ENVIRONMENT_STATIC_SHADOW_LAYER);
       mesh.computeBoundingSphere(); set.caster=mesh;
       changed=true;
       return;
     }
-    const batch: Batch={mesh,transforms:Float32Array.from(mesh.instanceMatrix.array),tones,selected:[]};
+    const transforms = new Float32Array(set.indices.length*16);
+    for (let n=0;n<set.indices.length;n++) {
+      const i=set.indices[n], p=placements[i], w=p.height*(p.id==='w01b'?1.18:1);
+      transform.position.set(p.x,bases[i],p.z); transform.rotation.set(0,p.yaw,0);
+      transform.scale.set(w,p.height,w); transform.updateMatrix();
+      matrix.multiplyMatrices(transform.matrix,proto.normalize).toArray(transforms,n*16);
+    }
+    const batch: Batch={mesh,transforms,tones,selected:new Int32Array(set.indices.length).fill(-1),
+      firstChanged:Infinity,lastChanged:-1};
     mesh.frustumCulled=false; mesh.count=0; mesh.visible=false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); tones.setUsage(THREE.DynamicDrawUsage);
     world.receiveShadows(mesh);
@@ -174,9 +179,11 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     const firstGalleryVista = world.firstGalleryVista;
     for (const set of cohorts) {
       const native=firstGalleryVista ? undefined : original(set.id), volume=volumes.get(set.id);
-      if (volume && !set.volume) instantiate(set,volume,'volume');
+      if (volume && !set.volume) {
+        instantiate(set,volume,'volume');
+        instantiate(set,volume,'shadow');
+      }
       if (native && !set.original) instantiate(set,native,'original');
-      if (volume && !set.caster) instantiate(set,volume,'shadow');
       for (let n=0;n<set.indices.length;n++) {
         const i=set.indices[n], p=placements[i];
         const road=zone[i]==='road';
@@ -199,25 +206,28 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     cull(camera);
     return swap;
   }
-  function present(set:Cohort, batch:Batch | undefined, visible:number[]) {
+  // The compacted GPU slots retain their contents even when the draw count
+  // shrinks. A camera turn only needs to replace slots whose owner changed.
+  function writeSlot(batch:Batch, slot:number, n:number, index:number) {
+    if (batch.selected[slot] === n) return;
+    batch.selected[slot] = n;
+    const target = batch.mesh.instanceMatrix.array;
+    for (let j=0; j<16; j++) target[slot*16+j] = batch.transforms[n*16+j];
+    batch.tones.setX(slot,oasisToneIndex[placements[index].tone]);
+    if (batch.lastChanged < 0) batch.firstChanged = slot;
+    batch.lastChanged = slot;
+  }
+  function present(batch:Batch | undefined, count:number) {
     if (!batch) return;
-    const {mesh,tones,transforms,selected}=batch;
-    mesh.visible=visible.length>0; mesh.count=visible.length;
-    // Most GPU buffers stay identical as a traveler takes a step. Only
-    // rewrite the suffix whose membership actually changed at the frustum.
-    let first=0;
-    while (first<visible.length && selected[first]===visible[first]) first++;
-    if (first<visible.length) {
-      for (let k=first;k<visible.length;k++) {
-        const n=visible[k];
-        (mesh.instanceMatrix.array as Float32Array).set(transforms.subarray(n*16,n*16+16),k*16);
-        tones.setX(k,oasisToneIndex[placements[set.indices[n]].tone]);
-      }
-      mesh.instanceMatrix.addUpdateRange(first*16,(visible.length-first)*16);
-      tones.addUpdateRange(first,visible.length-first);
+    const {mesh,tones,firstChanged,lastChanged}=batch;
+    mesh.visible=count>0; mesh.count=count;
+    if (lastChanged >= 0) {
+      const length=lastChanged-firstChanged+1;
+      mesh.instanceMatrix.addUpdateRange(firstChanged*16,length*16);
+      tones.addUpdateRange(firstChanged,length);
       mesh.instanceMatrix.needsUpdate=true; tones.needsUpdate=true;
+      batch.lastChanged=-1;
     }
-    if (selected.length!==visible.length || first<visible.length) batch.selected=visible;
     if (mesh.visible) {
       draws++; triangles+=mesh.count*(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3;
     }
@@ -230,12 +240,14 @@ export function createOasisRidgeV014(world: RidgeWorld, bases: readonly number[]
     previousProjection.copy(projection); viewDirty=false; draws=0; triangles=0;
     frustum.setFromProjectionMatrix(projection,camera.coordinateSystem,camera.reversedDepth);
     for (const set of cohorts) {
-      const native:number[]=[], volume:number[]=[];
+      let native=0, volume=0;
       for (let n=0;n<set.indices.length;n++) {
-        if (set.high[n] && frustum.intersectsSphere(bounds[set.indices[n]]))
-          (set.high[n]===2 ? native : volume).push(n);
+        const index=set.indices[n], tier=set.high[n];
+        if (!tier || !frustum.intersectsSphere(bounds[index])) continue;
+        if (tier===2) writeSlot(set.original!,native++,n,index);
+        else writeSlot(set.volume!,volume++,n,index);
       }
-      present(set,set.original,native); present(set,set.volume,volume);
+      present(set.original,native); present(set.volume,volume);
     }
   }
   // Build fixed batches while the initial gallery is loading. All later

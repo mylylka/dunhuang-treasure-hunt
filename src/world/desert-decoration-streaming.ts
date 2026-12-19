@@ -3,7 +3,6 @@ import originalBounds from '../content/world/desert-decoration-bounds-v001.json'
 import oasisBounds from '../content/world/desert-decoration-bounds-v002.json';
 import compositionBounds from '../content/world/desert-decoration-bounds-v004.json';
 import shrubBounds from '../content/world/desert-decoration-bounds-v006.json';
-import { isDesertVegetationAsset } from '../content/world/desert-vegetation';
 import type { CameraCylinder } from './camera';
 import { createDesertGroundShadows } from './desert-decoration-ground-shadows';
 import { createDesertDecorationOverlook, desertOverlookTowerTreeIds, visibleAtVenue, type DesertVenueVisibility } from './desert-decoration-overlook';
@@ -138,8 +137,7 @@ export function createDesertDecorationStreaming(world: DecorationWorld) {
   world.scene.add(root);
   const chunksByKey = new Map<string, DecorationChunk>();
   const vegetation = world.vegetation !== false;
-  const placements = resolveDesertDecorations({ version: world.version })
-    .filter(placement => vegetation || !isDesertVegetationAsset(placement.assetId));
+  const placements = resolveDesertDecorations({ version: world.version, vegetation });
   const composition = world.version !== 'v004';
   const firstWave = composition ? FIRST_WAVE : FIRST_WAVE_PREVIOUS;
   for (const placement of placements) {

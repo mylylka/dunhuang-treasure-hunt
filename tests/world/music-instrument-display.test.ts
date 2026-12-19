@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
@@ -16,7 +16,7 @@ type GeometryDocument = { meshes: { primitives: Primitive[] }[]; accessors: Acce
 const directory = '../../public/assets/world/music-instrument-display/v001/';
 
 function glbGeometry(file: string) {
-  const data = readFileSync(new URL(directory + file, import.meta.url));
+  const data = readAssetFile(new URL(directory + file, import.meta.url));
   const jsonSize = data.readUInt32LE(12), binStart = 28 + jsonSize;
   const gltf: GeometryDocument = JSON.parse(data.toString('utf8', 20, 20 + jsonSize));
   const primitive = gltf.meshes[0].primitives[0];

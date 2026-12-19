@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { AssetDefinition, HiddenObjectLevel, Level } from '../../src/types';
@@ -72,7 +73,26 @@ describe('正式三章九关配置与目录', () => {
 });
 
 describe('三档真实素材生成，保持精确图片匹配与大图散放', () => {
-  it.each(profiles)('第$order章代表配置连续30种子生成完整120件，不越库、不重复干扰、不缩图', profile => {
+  // Reference rounds from the pre-optimization layouts, including all tasks,
+  // 120 item identities, ordering and transforms. Allow for platform trig noise.
+  it.each([
+    ['music-hidden-objects-intro', 0, 'a18ffcd0134a01f0cf3241209423bdf72eb1a3d1acb9ca506c857d59d62cb7a6'],
+    ['music-hidden-objects-ch1-02', 1, '258b82b5d8f09154c1e9adddaab7eb99c5a6d0ddc6aee215ad172b276116b31d'],
+    ['music-hidden-objects-ch1-03', 2, '512bac84dbb93b9455ff93dd00edd4fd15dc407014858a0efb25a824c6fc841a'],
+    ['music-hidden-objects-ch2-01', 3, '8da67a78b780eb2ea29ae0288323e06a9cb8fd230d08097d5332c887e83bc74e'],
+    ['music-hidden-objects-ch2-02', 4, 'a1b1f427408a6d950bad72bb75e42e24d4cba4d27f6a6c1b7ed504fb1cd87a29'],
+    ['music-hidden-objects-ch2-03', 5, '01bd4bca9386195eb9a65f6a4fc54d073791bb8dd7eec83da33e2cdde7b28fd1'],
+    ['music-hidden-objects-ch3-01', 6, 'a1fe541bd50e8fffeb6d839524f99fda86fa7eef0f5a8a1e4d9a800746ed0b71'],
+    ['music-hidden-objects-ch3-02', 7, '68972bf768239180996cda4bcd6eb92872cd71305f3b72f4324663f9709d675e'],
+    ['music-hidden-objects-ch3-03', 8, 'a7ffad62799176464499a54b13d964ed47245875dbdc4288e0b599f2e2d18016'],
+  ] as const)('相同种子保留任务、选图及每件物品的原始摆位 %s', (id, seed, expected) => {
+    const level = levels.find(entry => entry.id === id)!;
+    const round = createHiddenObjectRound(level, pool, seed);
+    const snapshot = JSON.stringify(round, (_key, value) => typeof value === 'number' ? +value.toFixed(7) : value);
+    expect(createHash('sha256').update(snapshot).digest('hex')).toBe(expected);
+  });
+
+  it.each(profiles)('第 $order 章代表配置连续30种子生成完整120件，不越库、不重复干扰、不缩图', profile => {
     const level = chapter(profile.order)[0];
     expect(level).toBeDefined();
     const untouched = JSON.stringify({ level, pool });

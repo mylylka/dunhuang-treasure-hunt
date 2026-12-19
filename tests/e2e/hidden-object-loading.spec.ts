@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, HiddenObjectLevel, Level } from '../../src/types';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
+import { readAssetFile } from '../../scripts/world-paths';
 import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
@@ -41,7 +42,7 @@ function deferred() {
 /** Hold the actual local runtime bytes; no catalog, seed, scene or completion state is replaced. */
 async function holdBackground(page: Page, level: HiddenObjectLevel) {
   const path = backgroundPath(level), matcher = `**${path}*`;
-  const body = readFileSync(`public${path}`);
+  const body = readAssetFile(`public${path}`);
   const release = deferred(), finished = deferred();
   let requests = 0;
   await page.route(matcher, async route => {

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {readFileSync,existsSync} from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import {deerStory} from '../../src/content/world/deer-story';
 import {initialStoryFrame,tickStory,skipStory,finishNarration,storyImageTargets,mappedRegion,contain,storyExpansion,type StoryFrame} from '../../src/world/story-playback';
 import {discoveryReducer} from '../../src/world/events';
@@ -13,12 +13,12 @@ describe('five configured deer episodes',()=>{
  it('all runtime media exist; subtitle text and measured audio cues agree with the story config',()=>{
   for(const s of [...deerStory.segments,deerStory.ending]){
    expect(s.text).toBe(s.cues.join(''));
-   expect(existsSync(new URL('../../public'+s.narration.url.replace(/^\.\//,'/'),import.meta.url))).toBe(true);
+   expect(readAssetFile(new URL('../../public'+s.narration.url.replace(/^\.\//,'/'),import.meta.url)).byteLength).toBeGreaterThan(0);
    expect(s.narration.duration).toBeGreaterThan(0);
    expect(s.narration).not.toHaveProperty('cues');
   }
   for(const i of [deerStory.background,deerStory.fullImage,...deerStory.segments.flatMap(s=>s.images)]){
-   const bytes=readFileSync(new URL('../../public'+i.url.replace(/^\.\//,'/'),import.meta.url));expect(bytes.toString('ascii',8,12)).toBe('WEBP');
+   const bytes=readAssetFile(new URL('../../public'+i.url.replace(/^\.\//,'/'),import.meta.url));expect(bytes.toString('ascii',8,12)).toBe('WEBP');
   }
  });
  it('each episode returns to the full scroll; invitation is spoken before finishing',()=>{

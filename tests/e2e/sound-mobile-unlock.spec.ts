@@ -137,7 +137,9 @@ test.afterEach(async ({ page }, testInfo) => {
 });
 
 async function touch(page: Page, control: Locator) {
-  await control.scrollIntoViewIfNeeded();
+  // Align within the scroll panel before checking visibility. Nearest-edge
+  // scrolling can leave the last fractional pixel clipped on short screens.
+  await control.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
   await expect(control).toBeInViewport({ ratio: .999 });
   const rect = (await control.boundingBox())!;
   await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -216,7 +218,7 @@ for (const preferences of [{ version: 1, enabled: false, volume: .4 }, { version
     await expect(page.getByTestId('sound-test')).toBeDisabled();
     // A real, enabled navigation control still reaches the common gesture and
     // interface sound handlers; the saved preference must suppress both paths.
-    await touch(page, page.getByRole('link', { name: '主题', exact: true }));
+    await touch(page, page.getByRole('link', { name: '游戏世界', exact: true }));
     await expect(page).toHaveURL(/\/#\/themes$/);
     await page.waitForTimeout(250);
     const quiet = await readProbe(page);

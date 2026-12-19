@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import { describe, expect, it } from 'vitest';
 import { getMogaoHallAStory } from '../../src/content/world/mogao-hall-a-story';
 import { contain, initialStoryFrame, mappedRegion, skipStory, storyExpansion, storyTextCues, tickStory, tickStoryText } from '../../src/world/story-playback';
@@ -26,7 +26,7 @@ describe('Huishi Hall continuous mural stories', () => {
       }]);
       for (const art of [story.fullImage, ...story.segments.flatMap(segment => segment.images)]) {
         expect(art.url).toMatch(new RegExp(`-${tier}\\.webp$`));
-        expect(existsSync(new URL(`../../public${art.url.replace(/^\.\//, '/')}`, import.meta.url))).toBe(true);
+        expect(readAssetFile(new URL(`../../public${art.url.replace(/^\.\//, '/')}`, import.meta.url)).byteLength).toBeGreaterThan(0);
       }
     }
   });

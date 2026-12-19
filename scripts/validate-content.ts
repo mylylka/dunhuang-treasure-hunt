@@ -1,4 +1,4 @@
-import { readFile, readdir, access } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import { assertShellAssets, parseCatalog } from '../src/services/content-schema';
 import { lessonBooks } from '../src/content/lessons';
@@ -7,6 +7,7 @@ import { readPng } from './read-png';
 import hiddenObjectPool from '../src/content/hidden-object/pool.json';
 import { getHiddenObjectRuntimeImagePath } from '../src/content/hidden-object/runtime-images';
 import { readWebPSize } from './read-webp-size';
+import { assertPortableAssets, publicAssets, readAssetFile } from './world-paths';
 
 const projectRoot = process.cwd();
 const contentRoot = resolve(projectRoot, 'src/content');
@@ -22,34 +23,35 @@ async function main() {
   const catalog = parseCatalog({ schemaVersion: 1, themes, assets, levels }, hiddenObjectPool,
     { hiddenObjectValidation: 'deep' });
   assertShellAssets(catalog);
+  const images = [...catalog.assets, ...hiddenObjectPool.sprites].map(item => item.path);
+  assertPortableAssets(publicAssets(projectRoot), [...images, ...images.map(getHiddenObjectRuntimeImagePath)]);
   for (const book of lessonBooks) parseLessonBook(book, catalog);
   const errors: string[] = [];
-  async function checkDerivedImage(path: string, width: number, height: number, label: string) {
+  function checkDerivedImage(path: string, width: number, height: number, label: string) {
     const runtime = getHiddenObjectRuntimeImagePath(path);
     if (runtime === path) return;
     try {
-      const size = readWebPSize(await readFile(resolve(projectRoot, 'public', runtime.slice(1))));
+      const size = readWebPSize(readAssetFile('public' + runtime));
       if (size[0] !== width || size[1] !== height) errors.push(`${label}：技术派生尺寸不一致`);
     } catch { errors.push(`${label}：无法读取技术派生 ${runtime}`); }
   }
   const poolIds = new Set<string>();
   for (const sprite of hiddenObjectPool.sprites) {
-    await checkDerivedImage(sprite.path, sprite.width, sprite.height, `找物素材 ${sprite.id}`);
+    checkDerivedImage(sprite.path, sprite.width, sprite.height, `找物素材 ${sprite.id}`);
     if (poolIds.has(sprite.id)) errors.push(`找物素材 ${sprite.id}：编号重复`);
     poolIds.add(sprite.id);
     if (!/^\/assets\/shared\/hidden-object\/v\d{3}\/[a-z0-9-]+\.png$/.test(sprite.path)) errors.push(`找物素材 ${sprite.id}：运行路径无效`);
     try {
-      const data = await readFile(resolve(projectRoot, 'public', sprite.path.slice(1)));
+      const data = readAssetFile('public' + sprite.path);
       if (data.subarray(1, 4).toString() !== 'PNG' || data.readUInt32BE(16) !== sprite.width || data.readUInt32BE(20) !== sprite.height) errors.push(`找物素材 ${sprite.id}：尺寸与登记不一致`);
       if (sprite.hitPoint.x < 0 || sprite.hitPoint.x > 1 || sprite.hitPoint.y < 0 || sprite.hitPoint.y > 1) errors.push(`找物素材 ${sprite.id}：安全点击点越界`);
     } catch { errors.push(`找物素材 ${sprite.id}：无法读取 ${sprite.path}`); }
   }
   for (const asset of catalog.assets) {
-    await checkDerivedImage(asset.path, asset.width, asset.height, asset.id);
+    checkDerivedImage(asset.path, asset.width, asset.height, asset.id);
     const path = resolve(projectRoot, 'public', asset.path.slice(1));
     try {
-      await access(path);
-      const data = await readFile(path);
+      const data = readAssetFile(path);
       let dimensions: [number, number] | null = null;
       if (asset.path.endsWith('.svg')) {
         const svg = data.toString('utf8');
@@ -68,10 +70,10 @@ async function main() {
   }
   for (const level of catalog.levels) {
     if (level.gameType === 'shadow-match') {
-      const images = await Promise.all([level.referenceAssetId, ...level.options.map(option => option.assetId)].map(async id => {
+      const images = [level.referenceAssetId, ...level.options.map(option => option.assetId)].map(id => {
         const asset = catalog.assets.find(item => item.id === id)!;
-        return readPng(await readFile(resolve(projectRoot, 'public', asset.path.slice(1))));
-      }));
+        return readPng(readAssetFile('public' + asset.path));
+      });
       if (images.some(image => image.channels !== 4)) { errors.push(`${level.id}：影子与参照须为透明RGBA图片，不得使用带白底标注图`); continue; }
       const masks = images.map(image => {
         const mask = new Uint8Array(image.width * image.height);
@@ -92,7 +94,7 @@ async function main() {
     }
     if (level.gameType !== 'coloring') continue;
     const asset = catalog.assets.find(item => item.id === level.regionMapAssetId)!;
-    const map = readPng(await readFile(resolve(projectRoot, 'public', asset.path.slice(1))));
+    const map = readPng(readAssetFile('public' + asset.path));
     const regions = new Map(level.regions.map(region => [region.id, region]));
     const counts = new Map<number, number>();
     const at = (x: number, y: number) => {

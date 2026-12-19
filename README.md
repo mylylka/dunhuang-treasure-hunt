@@ -40,6 +40,8 @@ Co-Work 首页与开发用的完整三馆入口各自记录漫游和场馆任务
 
 先读 AGENTS.md。依赖缺失时运行 `npm ci`，随后 `npm run dev`。增加已支持玩法的关卡，在 `src/content/levels/` 加 JSON 和素材登记即可。玩法规则与主题、关卡内容分别维护。
 
+Windows、macOS 和 Linux 分别使用各自的项目依赖。完整源码构建、本地试玩、静态托管以及用完整游戏网址验收的方法见[三馆版制作与检查](docs/world-production-checks.md)。线上检查只需要游戏首页网址。静态托管无需服务器安装 Blender。
+
 ## 验证
 
 ```sh
