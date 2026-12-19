@@ -64,12 +64,11 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
     (controls[next] ?? panel.current)?.focus({ preventScroll: true });
   }
 
-  return <section ref={panel} className="music-instrument-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-    data-testid="music-instrument-overlay" data-instrument-id={instrument.id} data-audio-status={status}
-    data-reduced-motion={reducedMotion || undefined} data-sound="none" onKeyDown={handleTab}
+  return <div className="music-instrument-overlay" data-sound="none"
     onPointerDown={event => {
       event.stopPropagation();
-      pointer.current = event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+      pointer.current = event.target === event.currentTarget && event.isPrimary && event.button === 0
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     }}
     onPointerMove={event => {
       event.stopPropagation();
@@ -83,39 +82,41 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
       event.stopPropagation();
       const start = pointer.current;
       pointer.current = null;
-      const keyboardClose = event.detail === 0 && event.target instanceof Node && dismiss.current?.contains(event.target);
-      if (keyboardClose || (start && Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 10)) onClose();
+      if (event.target === event.currentTarget && start && Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 10) onClose();
     }}>
-    <div className="music-instrument-stage">
-      <figure className="music-instrument-art">
-        {imageError ? <p role="status">壁画图片暂未加载</p> : <img src={worldAssetUrl(instrument.imagePath)}
-          alt={`壁画中的${instrument.name}`} decoding="async" fetchPriority="high" draggable={false} onError={() => setImageError(true)} />}
-      </figure>
-      <article className="music-instrument-caption">
-        <header>
-          <p className="music-instrument-group">{MUSIC_INSTRUMENT_GROUPS[instrument.group]}</p>
+    <section ref={panel} className="music-instrument-stage" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+      data-testid="music-instrument-overlay" data-instrument-id={instrument.id} data-audio-status={status}
+      data-reduced-motion={reducedMotion || undefined} onKeyDown={handleTab}>
+      <header className="music-instrument-heading">
+        <div>
           <h2 id={titleId}>{instrument.name}</h2>
-        </header>
-        <div className="music-instrument-copy">
-          <p className="music-instrument-introduction">{instrument.introduction}</p>
-          <p className="music-instrument-tone">{instrument.tone}</p>
-          {instrument.note && <p className="music-instrument-note">{instrument.note}</p>}
+          <p className="music-instrument-group">{MUSIC_INSTRUMENT_GROUPS[instrument.group]}</p>
+        </div>
+        <DialogCloseButton ref={dismiss} className="music-instrument-close" label="关闭乐器试听" onClick={onClose} />
+      </header>
+      <div className="music-instrument-body">
+        <figure className="music-instrument-art">
+          {imageError ? <p role="status">壁画图片暂未加载</p> : <img src={worldAssetUrl(instrument.imagePath)}
+            alt={`壁画中的${instrument.name}`} decoding="async" fetchPriority="high" draggable={false} onError={() => setImageError(true)} />}
+        </figure>
+        <div className="music-instrument-caption">
+          <div className="music-instrument-copy">
+            <p className="music-instrument-introduction">{instrument.introduction}</p>
+            <p className="music-instrument-tone">{instrument.tone}</p>
+            {instrument.note && <p className="music-instrument-note">{instrument.note}</p>}
+          </div>
+          <div className="music-instrument-listening">
+            <span role="status">
+              <span className="music-instrument-wave" aria-hidden="true"><i /><i /><i /></span>{audioStatusText[status]}
+            </span>
+            {status === 'error' && <button ref={retry} type="button" onClick={() => {
+              panel.current?.focus({ preventScroll: true });
+              onRetry();
+            }}>重试音频</button>}
+          </div>
           <p className="music-instrument-source">音频来源 · {instrument.audioSource}</p>
         </div>
-        <footer className="music-instrument-listening">
-          <span role="status">
-            <span className="music-instrument-wave" aria-hidden="true"><i /><i /><i /></span>{audioStatusText[status]}
-          </span>
-          {status === 'error' && <button ref={retry} type="button" onClick={event => {
-            event.stopPropagation();
-            pointer.current = null;
-            panel.current?.focus({ preventScroll: true });
-            onRetry();
-          }}>重试音频</button>}
-          <p>点任意处返回</p>
-        </footer>
-        <DialogCloseButton ref={dismiss} className="music-instrument-close" label="关闭乐器试听" />
-      </article>
-    </div>
-  </section>;
+      </div>
+    </section>
+  </div>;
 }

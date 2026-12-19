@@ -1,35 +1,37 @@
-.world-screen:has(> .music-instrument-overlay) > .world-host {
-  filter: blur(8px) brightness(.53);
-  transform: scale(1.02);
-}
-
-.world-screen:has(> .music-instrument-overlay) > .world-hud { visibility: hidden; }
+.world-screen:has(> .music-instrument-overlay) .world-camera-reset-controls { visibility: hidden; }
 
 .music-instrument-overlay {
-  --instrument-gold: #dfb77a;
-  --instrument-faint: #c6ae91;
+  --instrument-gold: #e3b981;
+  --instrument-faint: #ccb297;
+  --instrument-edge: clamp(10px, 2vw, 40px);
   position: absolute;
   z-index: 5;
   inset: 0;
   display: grid;
-  place-items: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse at 33% 45%, #3d28184d, #1d120ee6);
-  color: #fff0d9;
-  outline: none;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: end;
+  padding: max(var(--instrument-edge), env(safe-area-inset-top)) max(var(--instrument-edge), env(safe-area-inset-right))
+    max(var(--instrument-edge), env(safe-area-inset-bottom)) max(var(--instrument-edge), env(safe-area-inset-left));
   overscroll-behavior: contain;
   -webkit-tap-highlight-color: transparent;
 }
 
 .music-instrument-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  align-items: stretch;
-  gap: clamp(16px, 3vw, 46px);
-  width: min(1120px, 94%);
-  height: min(680px, 100%);
+  --instrument-space: clamp(12px, 1.25vw, 24px);
+  box-sizing: border-box;
+  width: min(100%, clamp(340px, 33.333vw, 760px));
+  max-height: 100%;
   min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--instrument-space);
+  border: 1px solid #a4764c;
+  border-radius: clamp(13px, 1.1vw, 21px);
+  background: linear-gradient(160deg, #3d271b, #29190f);
+  color: #fff0d8;
+  box-shadow: 0 12px 32px #1e0d06a8, inset 0 0 0 4px #65473055;
+  outline: none;
+  overscroll-behavior: contain;
   animation: music-instrument-enter 180ms ease-out both;
 }
 
@@ -38,13 +40,56 @@
   to { opacity: 1; transform: none; }
 }
 
+.music-instrument-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: calc(var(--instrument-space) * .75);
+  border-bottom: 1px solid #a4764c88;
+}
+
+.music-instrument-heading > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  min-width: 0;
+}
+
+.music-instrument-heading h2 {
+  margin: 0;
+  font: 600 clamp(24px, 2.8vw, 54px)/1.12 var(--serif, serif);
+  overflow-wrap: anywhere;
+}
+
+.music-instrument-group {
+  margin: 0;
+  color: var(--instrument-gold);
+  font-size: clamp(12px, 1.2vw, 23px);
+}
+
+.music-instrument-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--instrument-space);
+  padding-top: var(--instrument-space);
+}
+
 .music-instrument-art {
   display: grid;
   place-items: center;
+  height: clamp(145px, 30vh, 330px);
   min-width: 0;
-  min-height: 0;
   margin: 0;
+  padding: 4px;
+  border: 1px solid #876142;
+  border-radius: 9px;
+  background: #291b13;
   color: var(--instrument-faint);
+  font-size: 13px;
+  text-align: center;
 }
 
 .music-instrument-art img {
@@ -53,105 +98,69 @@
   height: 100%;
   min-height: 0;
   object-fit: contain;
-  filter: drop-shadow(0 9px 24px #130b08b0);
   user-select: none;
 }
 
 .music-instrument-caption {
-  position: relative;
   display: flex;
   flex-direction: column;
-  align-self: center;
-  gap: clamp(12px, 2.5vh, 28px);
-  min-height: 0;
+  gap: clamp(8px, 1.2vw, 22px);
   min-width: 0;
-  max-height: 100%;
-  padding: 21px clamp(17px, 3vw, 42px);
-  border-inline-start: 1px solid #d6ae746b;
-  background: linear-gradient(90deg, #332017e6, #2a1a13a8 66%, #23150e00);
 }
 
-.music-instrument-caption header { padding-inline-end: 45px; }
 .music-instrument-caption p { margin: 0; }
-.music-instrument-group { color: var(--instrument-gold); font: 600 12px/1.5 var(--serif, serif); letter-spacing: .24em; }
-.music-instrument-caption h2 {
-  margin: 4px 0 0;
-  color: #ffeccf;
-  font: 600 clamp(27px, 4.2vw, 57px)/1.15 var(--serif, serif);
-  letter-spacing: .035em;
-  overflow-wrap: anywhere;
-}
-
-.music-instrument-copy { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.music-instrument-introduction { color: #fae6c9; font: 500 clamp(15px, 2.15vw, 22px)/1.6 var(--serif, serif); }
-.music-instrument-copy .music-instrument-tone { margin-top: 8px; color: #e7c28e; font-size: 14px; line-height: 1.6; }
-.music-instrument-copy .music-instrument-note { margin-top: 8px; color: #e7c28e; font-size: 13px; line-height: 1.6; }
-.music-instrument-copy .music-instrument-source { margin-top: 7px; color: var(--instrument-faint); font-size: 11px; line-height: 1.5; }
+.music-instrument-introduction { font: 500 clamp(14px, 1.48vw, 29px)/1.55 var(--serif, serif); }
+.music-instrument-copy .music-instrument-tone { margin-top: .55em; color: var(--instrument-gold); font-size: clamp(12px, 1.16vw, 23px); line-height: 1.45; }
+.music-instrument-copy .music-instrument-note { margin-top: .42em; color: #f0d6b5; font-size: clamp(11px, .85vw, 16px); line-height: 1.5; }
+.music-instrument-source { color: var(--instrument-faint); font-size: clamp(10px, .88vw, 17px); line-height: 1.4; }
 
 .music-instrument-listening {
-  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding-top: 10px;
-  border-top: 1px solid #d6ae7457;
+  gap: 5px 10px;
+  padding-top: clamp(6px, .7vw, 13px);
+  border-top: 1px solid #a4764c99;
+  color: var(--instrument-gold);
 }
 
-.music-instrument-listening [role="status"] { display: inline-flex; align-items: center; gap: 7px; color: var(--instrument-gold); font-size: 13px; }
-.music-instrument-listening p { flex-basis: 100%; color: var(--instrument-faint); font-size: 11px; line-height: 1.4; }
+.music-instrument-listening [role="status"] { display: inline-flex; align-items: center; gap: 7px; font-size: clamp(13px, 1.15vw, 22px); font-weight: 600; }
 .music-instrument-wave { display: inline-flex; align-items: center; gap: 2px; height: 13px; }
 .music-instrument-wave i { width: 2px; height: 5px; border-radius: 1px; background: currentColor; }
 .music-instrument-wave i:nth-child(2) { height: 11px; }
 .music-instrument-wave i:nth-child(3) { height: 7px; }
-.music-instrument-overlay[data-audio-status="playing"] .music-instrument-wave i { animation: music-instrument-wave .78s ease-in-out infinite alternate; }
-.music-instrument-overlay[data-audio-status="playing"] .music-instrument-wave i:nth-child(2) { animation-delay: -.4s; }
-.music-instrument-overlay[data-audio-status="playing"] .music-instrument-wave i:nth-child(3) { animation-delay: -.15s; }
+.music-instrument-stage[data-audio-status="playing"] .music-instrument-wave i { animation: music-instrument-wave .78s ease-in-out infinite alternate; }
+.music-instrument-stage[data-audio-status="playing"] .music-instrument-wave i:nth-child(2) { animation-delay: -.4s; }
+.music-instrument-stage[data-audio-status="playing"] .music-instrument-wave i:nth-child(3) { animation-delay: -.15s; }
 @keyframes music-instrument-wave { 0% { transform: scaleY(.55); } 100% { transform: scaleY(1.1); } }
 
-.world-screen .music-instrument-caption button {
+.world-screen .music-instrument-stage button {
   color: #ffedcf;
   background: #442d20;
   border-color: #d0a86c91;
   box-shadow: none;
 }
-.world-screen .music-instrument-caption button:hover { background: #61422e; border-color: var(--instrument-gold); }
-.world-screen .music-instrument-caption button:focus-visible { outline: 2px solid var(--instrument-gold); outline-offset: 2px; }
-.world-screen .music-instrument-caption .music-instrument-close {
-  position: absolute;
-  top: 8px;
-  right: 5px;
+.world-screen .music-instrument-stage button:hover { background: #61422e; border-color: #d0a86c; }
+.world-screen .music-instrument-stage button:focus-visible { outline: 2px solid var(--instrument-gold); outline-offset: 2px; }
+.world-screen .music-instrument-stage .music-instrument-close {
+  position: static;
+  flex: none;
   width: 44px;
   height: 44px;
   padding: 0;
   border-radius: 50%;
 }
-.world-screen .music-instrument-listening button { padding: 3px 10px; font-size: 12px; }
+.world-screen .music-instrument-listening button { padding: 4px 10px; font-size: 12px; }
 
-@media (max-height: 460px) and (min-aspect-ratio: 5/4) {
-  .music-instrument-overlay {
-    padding: max(5px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
-      max(5px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
-  }
-  .music-instrument-stage { width: 100%; gap: 8px; grid-template-columns: minmax(0, 1fr) clamp(152px, 34%, 260px); }
-  .music-instrument-caption { align-self: stretch; justify-content: center; gap: 8px; padding: 7px 8px 7px 10px; }
-  .music-instrument-caption h2 { font-size: clamp(21px, 4vw, 28px); }
-  .music-instrument-group { font-size: 10px; }
-  .music-instrument-introduction { font-size: 14px; }
-  .music-instrument-copy .music-instrument-tone { margin-top: 4px; font-size: 12px; }
-  .music-instrument-copy .music-instrument-note { margin-top: 4px; font-size: 11px; }
-  .music-instrument-copy .music-instrument-source { margin-top: 4px; font-size: 10px; }
-  .music-instrument-listening { padding-top: 6px; }
-  .world-screen .music-instrument-caption .music-instrument-close { top: 2px; right: 2px; }
+@media (max-height: 460px) {
+  .music-instrument-overlay { --instrument-edge: 8px; }
+  .music-instrument-stage { --instrument-space: 10px; }
+  .music-instrument-art { height: clamp(122px, 49vh, 190px); }
+  .music-instrument-heading h2 { font-size: clamp(20px, 3vw, 27px); }
 }
 
-@media (max-aspect-ratio: 5/4) {
-  .music-instrument-stage { width: 100%; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 9px; }
-  .music-instrument-caption { max-height: 45vh; padding: 10px 14px; gap: 8px; }
-}
-
-.music-instrument-overlay[data-reduced-motion] :is(.music-instrument-stage, .music-instrument-wave i) { animation: none; }
+.music-instrument-stage[data-reduced-motion] { animation: none; }
+.music-instrument-stage[data-reduced-motion] .music-instrument-wave i { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .music-instrument-overlay :is(.music-instrument-stage, .music-instrument-wave i) { animation: none; }
+  .music-instrument-stage, .music-instrument-stage[data-audio-status="playing"] .music-instrument-wave i { animation: none; }
 }
