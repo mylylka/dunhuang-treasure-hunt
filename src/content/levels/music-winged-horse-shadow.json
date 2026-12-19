@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "music-winged-horse-shadow",
+  "themeId": "music",
+  "gameType": "shadow-match",
+  "title": "翼马寻影",
+  "subtitle": "翼马图像 · 影子配对",
+  "objective": "观察翅膀、马尾和四蹄，找出与彩色翼马轮廓一致的剪影。",
+  "difficulty": "细节观察",
+  "estimatedMinutes": 2,
+  "thumbnailAssetId": "music-winged-horse-shadow-reference",
+  "teachingNote": "先看展开的翅膀与扬起的尾巴，再顺着四条腿看到蹄尖。把大形认清后，就能逐处检验相似的剪影。",
+  "source": {
+    "title": "敦煌研究院 · 文化资料入口",
+    "url": "https://www.dha.ac.cn/",
+    "note": "关卡使用用户提供的翼马示意图，用于观察动物姿态与翅膀造型。"
+  },
+  "referenceAssetId": "music-winged-horse-shadow-reference",
+  "options": [
+    { "id": "option-a", "assetId": "music-winged-horse-shadow-option-a" },
+    { "id": "option-b", "assetId": "music-winged-horse-shadow-option-b" },
+    { "id": "option-c", "assetId": "music-winged-horse-shadow-option-c" },
+    { "id": "option-d", "assetId": "music-winged-horse-shadow-option-d" }
+  ],
+  "correctOptionId": "option-c",
+  "hints": [
+    { "text": "先看高高翘起的尾巴，比较尾梢的朝向和尾巴中间的形状。", "region": { "x": 0.24, "y": 0.02, "width": 0.25, "height": 0.34 } },
+    { "text": "看看翅膀尖端，再比较翅膀与身体相接的地方。", "region": { "x": 0.44, "y": 0.20, "width": 0.30, "height": 0.39 } },
+    { "text": "顺着右下方伸出的前腿看，蹄尖的宽窄和朝向也要一致。", "region": { "x": 0.65, "y": 0.75, "width": 0.25, "height": 0.25 } }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "levelId": "music-apsara-shadow-ribbons",
+  "version": "v001",
+  "sourceArchive": "敦煌寻影游戏素材_飞天与翼马.zip",
+  "sourceArchiveSha256": "589a225a11b9d7025c36a6bf8e1ad150958b151b71df7b8e810169622884773f",
+  "processing": "所有 PNG 保留原字节。彩色原图和四张透明剪影以英文文件名复制为运行图，四选一预览仅归档。",
+  "canvas": [
+    1074,
+    1464
+  ],
+  "correctOptionId": "option-c",
+  "alphaAudit": {
+    "comparison": "同画布比较 alpha >= 128 的前景。选项 C 的全部原始 alpha 值也与彩色原图逐像素一致。",
+    "mismatchedPixels": {
+      "a": 15414,
+      "b": 18005,
+      "c": 0,
+      "d": 10130
+    }
+  },
+  "originals": [
+    {
+      "sourceEntry": "01_飞天/原图.png",
+      "archivePath": "originals/原图.png",
+      "sha256": "3b0bfc6755b12e9f2f4b8d7bd9d178a24b349ad93263185c685bdeadfdf1c5df",
+      "runtimePath": "/assets/levels/music-apsara-shadow-ribbons/v001/reference.png"
+    },
+    {
+      "sourceEntry": "01_飞天/剪影_A.png",
+      "archivePath": "originals/剪影_A.png",
+      "sha256": "adad009d2879ecb0230323ef141ec6b359f222f3dfebb04a453fa82e9388dc14",
+      "runtimePath": "/assets/levels/music-apsara-shadow-ribbons/v001/option-a.png"
+    },
+    {
+      "sourceEntry": "01_飞天/剪影_B.png",
+      "archivePath": "originals/剪影_B.png",
+      "sha256": "5f5568df93622bfb41847672f4a80f3ee58c44055701c431090e2b69f24b2160",
+      "runtimePath": "/assets/levels/music-apsara-shadow-ribbons/v001/option-b.png"
+    },
+    {
+      "sourceEntry": "01_飞天/剪影_C.png",
+      "archivePath": "originals/剪影_C.png",
+      "sha256": "cb2b72da66b705192fbc9ee1c7fd3e21903e90d7576c260e688c8847e5245215",
+      "runtimePath": "/assets/levels/music-apsara-shadow-ribbons/v001/option-c.png"
+    },
+    {
+      "sourceEntry": "01_飞天/剪影_D.png",
+      "archivePath": "originals/剪影_D.png",
+      "sha256": "a04c65a63683e0a0a57dc1543b20a6f2509f3eb147352fa33b4110b3b32866aa",
+      "runtimePath": "/assets/levels/music-apsara-shadow-ribbons/v001/option-d.png"
+    },
+    {
+      "sourceEntry": "01_飞天/预览/四选一预览.png",
+      "archivePath": "originals/预览/四选一预览.png",
+      "sha256": "3f17e2082ef54e0975f5e3bd0c09de1cd8ae982da616f16fe873d376cded3cea"
+    }
+  ]
+}
