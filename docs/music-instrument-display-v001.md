@@ -16,7 +16,7 @@
 
 ## 试听
 
-解释框左侧显示供稿壁画，右侧显示名称、音色、录音说明。点选即播放，录音播完、再次点画面或按 Escape 均关闭卡片并恢复漫游。播放失败可重试，静音时可读图文并手动关闭。三个模型从楼梯开始补载，图像和录音按点中的乐器请求。
+右下角小窗左侧显示完整供稿壁画，右侧显示形制或奏法简介、音色和录音说明。点选即播放，漫游暂停，展厅保持清晰，触屏摇杆暂时隐藏。播放结束时保留图文，点窗外、关闭按钮或按 Escape 恢复漫游。播放失败可重试，静音时仍可阅读。三馆任务沿用原点听记录。三个模型从楼梯开始补载，图像和录音按点中的乐器请求。
 
 九条已有音色沿用供稿试听页。竖箜篌为现代复原，筚篥由高音管代听。海螺音色参考馆藏与声学介绍，拍板、羯鼓各补一句。录音按原供稿接入，音频来源区分供稿 README 所列 CCMusic 与单独交付的 MP3。 [故宫博物院《法螺》](https://www.dpm.org.cn/lemmas/244658.html) · [国立历史博物馆《镶银法螺》](https://collections.culture.tw/nmh_collectionsweb/Collection?GID=M6MKMWMBMCM2) · [大都会艺术博物馆《螺号》](https://www.metmuseum.org/it/perspectives/brass-beginnings-conch-trumpet-fanfare) · [《乐动敦煌》拍板介绍](https://www.gsyanyi.com/col_zgsdt/202311/ED1B6CB283AC57D775A212B568F85DE1.htm) · [唐·南卓《羯鼓录》](https://www.shidianguji.com/book/SK1697/chapter/1lc4mq70ifsib)
 

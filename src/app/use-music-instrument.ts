@@ -3,7 +3,7 @@ import { worldAssetUrl } from '../content/world/assets';
 import { getMusicInstrument, type MusicInstrument, type MusicInstrumentId } from '../content/world/music-instruments-v001';
 import { defaultSoundPreferences, type SoundPreferences } from '../services/sound-settings';
 
-export type MusicInstrumentAudioStatus = 'loading' | 'playing' | 'paused' | 'muted' | 'error';
+export type MusicInstrumentAudioStatus = 'loading' | 'playing' | 'paused' | 'muted' | 'ended' | 'error';
 
 interface Playback {
   url: string;
@@ -76,6 +76,7 @@ export function createMusicInstrumentAudio(
     const finish = () => {
       if (current !== entry || entry.media !== audio) return;
       close();
+      report('ended');
       onEnded();
     };
     audio.addEventListener('waiting', onWait);
@@ -148,19 +149,21 @@ export function createMusicInstrumentAudio(
   };
 }
 
-export function useMusicInstrument(sound: SoundPreferences, blocked: boolean) {
+export function useMusicInstrument(sound: SoundPreferences, blocked: boolean, keepCardOnEnd = false) {
   const [instrument, setInstrument] = useState<MusicInstrument | null>(null);
   const [status, setStatus] = useState<MusicInstrumentAudioStatus>('loading');
   const active = useRef(false);
   const backgrounded = useRef(false);
-  const conditions = useRef({ sound, blocked });
-  conditions.current = { sound, blocked };
+  const conditions = useRef({ sound, blocked, keepCardOnEnd });
+  conditions.current = { sound, blocked, keepCardOnEnd };
   const playbackRef = useRef<ReturnType<typeof createMusicInstrumentAudio> | null>(null);
   const clearSelection = useCallback(() => {
     active.current = false;
     setInstrument(null);
   }, []);
-  playbackRef.current ??= createMusicInstrumentAudio(setStatus, clearSelection);
+  playbackRef.current ??= createMusicInstrumentAudio(setStatus, () => {
+    if (!conditions.current.keepCardOnEnd) clearSelection();
+  });
   const playback = playbackRef.current;
 
   const sync = useCallback(() => playback.configure(conditions.current.sound,
