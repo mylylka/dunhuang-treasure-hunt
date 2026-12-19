@@ -5,6 +5,11 @@
 
 .world-screen:has(> .music-instrument-overlay) > .world-hud { visibility: hidden; }
 
+.world-screen:has(> .music-instrument-overlay[data-centered]) > .world-host {
+  filter: blur(2px) brightness(.7);
+  transform: none;
+}
+
 .music-instrument-overlay {
   --instrument-gold: #dfb77a;
   --instrument-faint: #c6ae91;
@@ -149,6 +154,78 @@
 @media (max-aspect-ratio: 5/4) {
   .music-instrument-stage { width: 100%; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 9px; }
   .music-instrument-caption { max-height: 45vh; padding: 10px 14px; gap: 8px; }
+}
+
+.music-instrument-overlay[data-centered] {
+  background: rgb(40 26 17 / 48%);
+}
+
+.music-instrument-overlay[data-centered] .music-instrument-stage {
+  box-sizing: border-box;
+  position: relative;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: min(100%, max(62vw, 480px), 1080px);
+  height: min(100%, max(59dvh, 300px), 680px);
+  gap: 0;
+  padding: clamp(18px, 2.5vw, 36px);
+  border: 1px solid #bd925d77;
+  border-radius: 9px;
+  background: linear-gradient(112deg, #281a15, #35231b);
+  box-shadow: 0 18px 50px #150d0b9c;
+}
+
+.music-instrument-overlay[data-centered] .music-instrument-art {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding-inline-end: clamp(14px, 2.1vw, 32px);
+}
+
+.music-instrument-overlay[data-centered] .music-instrument-art img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.music-instrument-overlay[data-centered] .music-instrument-caption {
+  position: static;
+  align-self: stretch;
+  justify-content: center;
+  gap: clamp(10px, 1.65vh, 20px);
+  padding: 0 0 0 clamp(14px, 2.1vw, 32px);
+  background: none;
+}
+
+.music-instrument-overlay[data-centered] .music-instrument-caption header { flex: none; }
+.music-instrument-overlay[data-centered] .music-instrument-caption h2 { font-size: clamp(27px, 3.4vw, 50px); }
+.music-instrument-overlay[data-centered] .music-instrument-introduction { font-size: clamp(15px, 1.65vw, 22px); }
+.music-instrument-overlay[data-centered] .music-instrument-listening .music-instrument-source { margin-top: 4px; }
+.world-screen .music-instrument-overlay[data-centered] .music-instrument-close { top: 9px; right: 9px; }
+
+@media (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .music-instrument-overlay[data-centered] .music-instrument-stage {
+    width: min(100%, max(63vw, 420px));
+    height: min(100%, max(70dvh, 220px));
+    padding: clamp(10px, 1.7vw, 18px);
+  }
+  .music-instrument-overlay[data-centered] .music-instrument-caption { gap: 8px; }
+  .music-instrument-overlay[data-centered] .music-instrument-caption h2 { font-size: clamp(22px, 3.2vw, 30px); }
+  .music-instrument-overlay[data-centered] .music-instrument-introduction { font-size: 14px; }
+}
+
+@media (max-aspect-ratio: 5/4) {
+  .music-instrument-overlay[data-centered] .music-instrument-stage {
+    width: min(92vw, 100%);
+    height: min(82dvh, 100%);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 12px;
+  }
+  .music-instrument-overlay[data-centered] .music-instrument-art { padding: 0; }
+  .music-instrument-overlay[data-centered] .music-instrument-caption {
+    padding: 12px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid #d6ae746b;
+  }
 }
 
 .music-instrument-overlay[data-reduced-motion] :is(.music-instrument-stage, .music-instrument-wave i) { animation: none; }

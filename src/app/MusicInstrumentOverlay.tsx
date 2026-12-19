@@ -11,6 +11,7 @@ interface MusicInstrumentOverlayProps {
   onClose(): void;
   onRetry(): void;
   reducedMotion?: boolean;
+  centered?: boolean;
 }
 
 const audioStatusText: Record<MusicInstrumentAudioStatus, string> = {
@@ -22,7 +23,7 @@ const audioStatusText: Record<MusicInstrumentAudioStatus, string> = {
   error: '音频暂未播放',
 };
 
-export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, reducedMotion }: MusicInstrumentOverlayProps) {
+export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, reducedMotion, centered = false }: MusicInstrumentOverlayProps) {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
   const dismiss = useRef<HTMLButtonElement>(null);
@@ -31,6 +32,7 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
   close.current = onClose;
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const [imageError, setImageError] = useState(false);
+  const audioSource = <p className="music-instrument-source">音频来源 · {instrument.audioSource}</p>;
 
   useLayoutEffect(() => {
     const world = panel.current?.closest('.world-screen');
@@ -67,10 +69,11 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
 
   return <section ref={panel} className="music-instrument-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
     data-testid="music-instrument-overlay" data-instrument-id={instrument.id} data-audio-status={status}
-    data-reduced-motion={reducedMotion || undefined} data-sound="none" onKeyDown={handleTab}
+    data-centered={centered || undefined} data-reduced-motion={reducedMotion || undefined} data-sound="none" onKeyDown={handleTab}
     onPointerDown={event => {
       event.stopPropagation();
-      pointer.current = event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+      pointer.current = event.isPrimary && event.button === 0 && (!centered || event.target === event.currentTarget)
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     }}
     onPointerMove={event => {
       event.stopPropagation();
@@ -84,6 +87,7 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
       event.stopPropagation();
       const start = pointer.current;
       pointer.current = null;
+      if (centered && event.target !== event.currentTarget) return;
       const keyboardClose = event.detail === 0 && event.target instanceof Node && dismiss.current?.contains(event.target);
       if (keyboardClose || (start && Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 10)) onClose();
     }}>
@@ -101,7 +105,7 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
           <p className="music-instrument-introduction">{instrument.introduction}</p>
           <p className="music-instrument-tone">{instrument.tone}</p>
           {instrument.note && <p className="music-instrument-note">{instrument.note}</p>}
-          <p className="music-instrument-source">音频来源 · {instrument.audioSource}</p>
+          {!centered && audioSource}
         </div>
         <footer className="music-instrument-listening">
           <span role="status">
@@ -113,9 +117,10 @@ export function MusicInstrumentOverlay({ instrument, status, onClose, onRetry, r
             panel.current?.focus({ preventScroll: true });
             onRetry();
           }}>重试音频</button>}
-          <p>点任意处返回</p>
+          {centered ? audioSource : <p>点任意处返回</p>}
         </footer>
-        <DialogCloseButton ref={dismiss} className="music-instrument-close" label="关闭乐器试听" />
+        <DialogCloseButton ref={dismiss} className="music-instrument-close" label="关闭乐器试听"
+          onClick={centered ? onClose : undefined} />
       </article>
     </div>
   </section>;

@@ -708,7 +708,8 @@ export default function WorldScreen(props: Props) {
     {instrument.instrument && !locked && view === 'follow' && <Suspense fallback={<div className="world-cover">
       <p role="status">正在打开乐器介绍…</p><button type="button" onClick={instrument.closeInstrument}>关闭</button>
     </div>}><MusicInstrumentOverlay key={instrument.instrument.id} instrument={instrument.instrument} status={instrument.status}
-      onClose={instrument.closeInstrument} onRetry={instrument.retryInstrument} reducedMotion={props.reducedMotion || systemReduced} /></Suspense>}
+      centered={musicSceneryOnly} onClose={instrument.closeInstrument} onRetry={instrument.retryInstrument}
+      reducedMotion={props.reducedMotion || systemReduced} /></Suspense>}
     {wardrobeOpen && !error && <Suspense fallback={locked ? null : <div className="world-cover">
       <p role="status">正在打开装扮…</p><button type="button" onClick={closeMusicGuideWardrobe}>关闭装扮</button>
     </div>}>
