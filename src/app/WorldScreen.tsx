@@ -640,6 +640,7 @@ export default function WorldScreen(props: Props) {
             onCaptionPresented={onGuideCaptionPresented}
             onInteract={() => runtime.current?.interactMusicGuide?.()}
             onSkipIntro={() => { stopGuideVoice(); runtime.current?.finishMusicGuideLine?.('intro'); }}
+            onSkipUpstairs={musicSceneryOnly ? () => { stopGuideVoice(); runtime.current?.finishMusicGuideLine?.('upstairs'); } : undefined}
             onRespond={choice => { stopGuideVoice(); runtime.current?.respondMusicGuide?.(choice); }} />
         </Suspense>}
         {(upperPreview||musicInteriorPreview) && (!musicSceneryOnly || inMusicGallery) && ready && !arrivalActive && snapshot.stairAssist && (snapshot.stairAssist.up || snapshot.stairAssist.down || snapshot.stairAssist.active) && <nav className="world-stair-assist" aria-label="楼梯辅助">

@@ -21,6 +21,22 @@
 }
 
 .music-guide-dialogue p { margin: 0; font-size: clamp(14px, 2.2vw, 17px); line-height: 1.55; }
+.music-guide-dialogue:has(> .music-guide-skip) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+}
+.world-screen .music-guide-skip {
+  padding: 4px 10px;
+  border-color: #b99161;
+  background: #51382a;
+  color: #f9ead0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.world-screen .music-guide-skip:hover { background: #674931; }
 .music-guide-intro {
   position: fixed;
   top: auto;

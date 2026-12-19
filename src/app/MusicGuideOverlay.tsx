@@ -25,13 +25,14 @@ function MusicGuideIntro({ onAdvance }: { onAdvance(): void }) {
   </dialog>;
 }
 
-export function MusicGuideDialogue({ line, invitation, nearby, actionLabel, onCaptionPresented, onSkipIntro, onRespond, onInteract }: {
+export function MusicGuideDialogue({ line, invitation, nearby, actionLabel, onCaptionPresented, onSkipIntro, onSkipUpstairs, onRespond, onInteract }: {
   line: MusicGuideLineId | null;
   invitation: boolean;
   nearby: boolean;
   actionLabel: string;
   onCaptionPresented(line: MusicGuideLineId, presented: boolean): void;
   onSkipIntro(): void;
+  onSkipUpstairs?: () => void;
   onRespond(choice: 'dress' | 'plain' | 'dismiss'): void;
   onInteract(): void;
 }) {
@@ -56,7 +57,10 @@ export function MusicGuideDialogue({ line, invitation, nearby, actionLabel, onCa
       <button type="button" onClick={() => onRespond('dress')}>帮你装扮</button>
       <button type="button" onClick={() => onRespond('plain')}>穿常服同行</button>
       <button type="button" onClick={() => onRespond('dismiss')}>先自己逛逛</button>
-    </div> : line && <p role="status">{MUSIC_GUIDE_LINES[line].text}</p>}
+    </div> : line && <>
+      <p role="status">{MUSIC_GUIDE_LINES[line].text}</p>
+      {line === 'upstairs' && onSkipUpstairs && <button type="button" className="music-guide-skip" onClick={onSkipUpstairs}>跳过讲解</button>}
+    </>}
   </aside>;
 }
 

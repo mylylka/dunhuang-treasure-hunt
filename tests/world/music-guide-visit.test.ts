@@ -43,6 +43,18 @@ describe('music hall introduction', () => {
     visit.update(0, arrival);
     expect(visit.inspect()).toMatchObject({ following: true, line: 'upstairs', subtitleOnly: false });
     expect(visit.speechLine).toBe('upstairs');
+
+    visit.finishLine('upstairs');
+    expect(visit.speechLine).toBeNull();
+    visit.update(0, courtyard);
+    visit.update(0, arrival);
+    expect(visit.inspect().line).toBeNull();
+
+    visit.reset();
+    visit.update(0, arrival);
+    visit.finishLine('welcome');
+    visit.update(0, arrival);
+    expect(visit.inspect()).toMatchObject({ line: 'upstairs', subtitleOnly: true });
   });
 
   it('waits for the visible caption and the welcome audio before starting a first approach', () => {
