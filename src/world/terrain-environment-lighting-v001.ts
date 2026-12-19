@@ -312,9 +312,9 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
   sun.castShadow=true;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=false;
   sun.position.copy(sun.target.position).addScaledVector(ENVIRONMENT_SUN_DIRECTION,100);
 
-  function syncProxy() {
+  function syncProxy(updateMatrices:boolean) {
     if(disposed||!proxyPairs.length)return;
-    traveler.updateWorldMatrix(true,true);
+    if(updateMatrices)traveler.updateWorldMatrix(true,true);
     for(const {source,proxy}of proxyPairs){
       proxy.matrix.copy(source.matrixWorld);proxy.matrixWorldNeedsUpdate=true;
       proxy.visible=true;
@@ -325,7 +325,10 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
     }
   }
   const renderHook:THREE.Scene['onBeforeRender']=(...args)=>{
-    oldRender.apply(scene,args);syncProxy();
+    oldRender.apply(scene,args);
+    // Three has just updated the scene graph, including hidden travelers.
+    // Copy the final pose once, immediately before the shadow pass.
+    syncProxy(!scene.matrixWorldAutoUpdate);
   };
 
   function prepareObjects() {
@@ -350,7 +353,7 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
       proxy.matrixAutoUpdate=false;proxy.frustumCulled=false;proxy.castShadow=true;proxy.receiveShadow=false;
       shadowProxy.add(proxy);proxyPairs.push({source:object,proxy});
     });
-    scene.add(shadowProxy);syncProxy();
+    scene.add(shadowProxy);syncProxy(true);
   }
 
   function worldBounds():THREE.Box3 {
@@ -412,7 +415,6 @@ export function createEnvironmentLighting(scene:THREE.Scene,traveler:THREE.Objec
     updateTerrainSunShadow(sun,travelerPosition,{extent:7,offset:ENVIRONMENT_SUN_DIRECTION.clone().multiplyScalar(30),
       near:1,far:65,bias:-.00016,normalBias:.018});
     sun.shadow.camera.layers.set(DYNAMIC_LAYER);sun.shadow.needsUpdate=true;
-    syncProxy();
   }
 
   async function prepare(renderer:THREE.WebGLRenderer,_camera:THREE.Camera):Promise<void> {

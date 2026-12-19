@@ -5,6 +5,7 @@ import type { PieceLayout, PuzzleLayout } from '../../src/games/puzzle/rules';
 import { puzzleRoadmap } from '../../src/content/level-roadmap';
 import { compactPlayableViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport, supportedResizeViewports } from './supported-viewports';
 import { expectSpotSynchronized, readSpotView, setSpotZoom } from './spot-view-controls';
+import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level);
@@ -18,6 +19,7 @@ const learningKey = 'dunhuang:learning:v1';
 const imageLoadTimeout = 45_000;
 const puzzleDirectory = '/#/theme/patterns/games/puzzle';
 test.setTimeout(60_000);
+test.beforeEach(async ({ page }) => unlockPatternsForTest(page));
 
 async function layout(page: Page): Promise<PuzzleLayout> {
   const raw = await page.getByTestId('phaser-player').getAttribute('data-layout');
@@ -43,7 +45,13 @@ async function puzzleAction(page: Page, name: '查看原图' | '重新拼图'): 
   await expect(action).toBeVisible();
   await expect(action).toBeInViewport({ ratio: .999 });
   const bounds = (await action.boundingBox())!;
-  expect(bounds.width).toBeGreaterThanOrEqual(44); expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.width).toBeGreaterThanOrEqual(44);
+  // The short mouse layout has its own 34px action row. At the same
+  // viewport a touchscreen uses the 44px control grid in puzzle.css.
+  const shortMouseRow = name === '重新拼图' && await page.evaluate(() =>
+    matchMedia('(pointer: fine) and (hover: hover) and (max-height: 560px)').matches);
+  if (shortMouseRow) expect(bounds.height).toBe(34);
+  else expect(bounds.height).toBeGreaterThanOrEqual(44);
   return action;
 }
 async function startPuzzle(page: Page, level: PuzzleLevel) {

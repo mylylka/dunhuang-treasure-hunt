@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { readFile, readdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { verifyHiddenObjectProduction } from './verify-hidden-object-production.mjs';
 import { verifyShadowMatchProduction } from './verify-shadow-match-production.mjs';
@@ -27,7 +28,7 @@ async function isReady() {
 }
 try {
   if (!await isReady()) {
-    server = spawn(process.execPath, [new URL('./serve-preview.mjs', import.meta.url).pathname, '--no-open'], { stdio: 'pipe' });
+    server = spawn(process.execPath, [fileURLToPath(new URL('./serve-preview.mjs', import.meta.url)), '--no-open'], { stdio: 'pipe' });
     for (let i = 0; i < 60 && !await isReady(); i++) await new Promise(resolve => setTimeout(resolve, 100));
     if (!await isReady()) throw new Error('生产预览服务未能启动');
   }

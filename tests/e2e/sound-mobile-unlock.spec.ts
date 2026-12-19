@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { SOUND_SETTINGS_KEY } from '../../src/services/sound-settings';
+import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 interface AudioGesture { type: string; trusted: boolean; pointerType: string | null }
 interface AudioCall {
@@ -135,7 +136,9 @@ test.afterEach(async ({ page }, testInfo) => {
 });
 
 async function touch(page: Page, control: Locator) {
-  await control.scrollIntoViewIfNeeded();
+  // Align within the scroll panel before checking visibility. Nearest-edge
+  // scrolling can leave the last fractional pixel clipped on short screens.
+  await control.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
   await expect(control).toBeInViewport({ ratio: .999 });
   const rect = (await control.boundingBox())!;
   await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -206,6 +209,7 @@ test('默认40%真实触屏首次试听启动原生音频，真实挂起后下�
 
 for (const preferences of [{ version: 1, enabled: false, volume: .4 }, { version: 1, enabled: true, volume: 0 }]) {
   test(`合法${preferences.enabled ? '零音量' : '关闭音效'}偏好不被真实tap绕过或改写`, async ({ page }) => {
+    await unlockPatternsForTest(page);
     await page.addInitScript(({ key, preferences }) => localStorage.setItem(key, JSON.stringify(preferences)),
       { key: SOUND_SETTINGS_KEY, preferences });
     await page.goto('/#/settings');
@@ -214,7 +218,7 @@ for (const preferences of [{ version: 1, enabled: false, volume: .4 }, { version
     await expect(page.getByTestId('sound-test')).toBeDisabled();
     // A real, enabled navigation control still reaches the common gesture and
     // interface sound handlers; the saved preference must suppress both paths.
-    await touch(page, page.getByRole('link', { name: '主题', exact: true }));
+    await touch(page, page.getByRole('link', { name: '游戏世界', exact: true }));
     await expect(page).toHaveURL(/\/#\/themes$/);
     await page.waitForTimeout(250);
     const quiet = await readProbe(page);

@@ -107,7 +107,11 @@ vec2 envNormalXY=mix((envGs.rg*2.0-1.0)*envG,envBs.rg*2.0-1.0,envB)*(.8*envDetai
 float envMesoHeight=(envControl.b*(.0008*envMid.x)+envControl.a*(.0038*envMid.y+.0008*envMid.z))*.85;
 `;
 
-/** Four reusable PBR images + one nonrepeating runtime mask; one ground draw call. */
+// The immutable layout produces one 512² RGBA mask per page. Keep only its
+// bytes across gallery/game transitions, never the worker, bitmaps or GL objects.
+let cachedControl: Uint8Array | undefined;
+
+/** Four reusable PBR images + one nonrepeating mask shared by the ground tiles. */
 export function createEnvironmentGroundMaterial(deferDetail = false) {
   let status: 'waiting' | 'loading' | 'ready' | 'degraded' = 'waiting';
   let disposed=false,controlTimeMs=0,loadedFiles=0;
@@ -160,18 +164,18 @@ export function createEnvironmentGroundMaterial(deferDetail = false) {
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
     texture.needsUpdate=true;textures.push(texture);loadedFiles++;return texture;
   }
-  let controlSource: 'pending' | 'worker' | 'local' = 'pending';
+  let controlSource: 'pending' | 'worker' | 'local' | 'cache' = 'pending';
   const controlStarted = performance.now();
-  const preparedControl = prepareGroundControl(abort.signal).then(pixels => {
+  const cached = cachedControl;
+  const preparedControl = cached ? Promise.resolve(cached) : prepareGroundControl(abort.signal).then(pixels => {
     if (pixels) controlTimeMs = performance.now() - controlStarted;
     return pixels;
   });
   async function buildControl() {
-    const pixels = await preparedControl;
+    let pixels = await preparedControl;
     abort.signal.throwIfAborted();
     if (pixels) {
-      controlSource = 'worker';
-      control.image.data = pixels;
+      controlSource = cached ? 'cache' : 'worker';
     } else {
       const started = performance.now();
       const controlPixels = new Uint8Array(size * size * 4);
@@ -185,9 +189,11 @@ export function createEnvironmentGroundMaterial(deferDetail = false) {
         }
       }
       controlSource = 'local';
-      control.image.data = controlPixels;
+      pixels = controlPixels;
       controlTimeMs = performance.now() - started;
     }
+    cachedControl ??= pixels;
+    control.image.data = cachedControl;
     control.needsUpdate = true;
   }
   function loadDetail(): Promise<void> {

@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, HiddenObjectLevel, Level } from '../../src/types';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
+import { unlockMusicForTest } from './gallery-unlock-fixtures';
+import { readAssetFile } from '../../scripts/world-paths';
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level)
@@ -21,6 +23,7 @@ const timer = (page: Page) => page.getByTestId('hidden-object-timer');
 const backgroundPath = (level: HiddenObjectLevel) => getHiddenObjectRuntimeImagePath(
   assets.find(asset => asset.id === level.chapter!.backgroundAssetId)!.path);
 test.setTimeout(60_000);
+test.beforeEach(async ({ page }) => unlockMusicForTest(page));
 
 interface TargetPreview { groupId: string; spriteId: string; path: string; label: string; required: number }
 interface HiddenLayout {
@@ -38,7 +41,7 @@ function deferred() {
 /** Hold the actual local runtime bytes; no catalog, seed, scene or completion state is replaced. */
 async function holdBackground(page: Page, level: HiddenObjectLevel) {
   const path = backgroundPath(level), matcher = `**${path}*`;
-  const body = readFileSync(`public${path}`);
+  const body = readAssetFile(`public${path}`);
   const release = deferred(), finished = deferred();
   let requests = 0;
   await page.route(matcher, async route => {

@@ -37,11 +37,19 @@ it('keeps deferred images deferred and terminates background work on disposal', 
 });
 
 it('continues with the full-resolution local mask when workers are blocked', async () => {
-  vi.stubGlobal('Worker', class { constructor() { throw new Error('blocked'); } });
+  const start = vi.fn();
+  vi.stubGlobal('Worker', class { constructor() { start(); throw new Error('blocked'); } });
   vi.stubGlobal('fetch', async () => new Response('fixture'));
   vi.stubGlobal('createImageBitmap', async () => ({close() {}}));
   const surface = createEnvironmentGroundMaterial();
   await surface.ready;
   expect(surface.inspect()).toMatchObject({ status: 'ready', controlSource: 'local', loadedFileTextures: 4 });
   surface.dispose();
+
+  const returned = createEnvironmentGroundMaterial();
+  await returned.ready;
+  expect(returned.inspect()).toMatchObject({ status: 'ready', controlSource: 'cache', controlBuildMs: 0, loadedFileTextures: 4 });
+  expect(start).toHaveBeenCalledOnce();
+  expect(returned.material).not.toBe(surface.material);
+  returned.dispose();
 });

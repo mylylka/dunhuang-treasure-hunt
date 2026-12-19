@@ -66,21 +66,29 @@ export interface TerrainShadowMaterialReport {
 function closedGeometry(geometry:THREE.BufferGeometry):boolean {
   const positions=geometry.getAttribute('position');
   if(!positions)return false;
-  const vertices=new Map<string,number>(),welded:number[]=[];
+  const vertices=new Map<string,number>(),welded=new Uint32Array(positions.count);
   for(let i=0;i<positions.count;i++){
-    const key=[positions.getX(i),positions.getY(i),positions.getZ(i)].map(value=>Math.round(value*1e5)).join(',');
-    let id=vertices.get(key);if(id===undefined){id=vertices.size;vertices.set(key,id);}welded.push(id);
+    const key=`${Math.round(positions.getX(i)*1e5)},${Math.round(positions.getY(i)*1e5)},${Math.round(positions.getZ(i)*1e5)}`;
+    let id=vertices.get(key);if(id===undefined){id=vertices.size;vertices.set(key,id);}welded[i]=id;
   }
-  const edges=new Map<string,number>(),index=geometry.index,count=index?.count??positions.count;
+  const edges=new Map<number|string,number>(),index=geometry.index,count=index?.count??positions.count;
+  // Welded ids are dense. Use a collision-free integer pair while it fits.
+  const stride=vertices.size, numeric=stride*stride<=Number.MAX_SAFE_INTEGER;
+  function addEdge(a:number,b:number){
+    const lo=Math.min(a,b),hi=Math.max(a,b);
+    const key=numeric?lo*stride+hi:`${lo},${hi}`;
+    const uses=(edges.get(key)??0)+1;
+    if(uses>2)return false;
+    edges.set(key,uses);
+    return true;
+  }
   for(let i=0;i+2<count;i+=3){
-    const triangle=[0,1,2].map(axis=>welded[index?index.getX(i+axis):i+axis]);
-    if(new Set(triangle).size<3)continue;
-    for(let edge=0;edge<3;edge++){
-      const a=triangle[edge],b=triangle[(edge+1)%3],key=a<b?`${a},${b}`:`${b},${a}`;
-      edges.set(key,(edges.get(key)??0)+1);
-    }
+    const a=welded[index?index.getX(i):i],b=welded[index?index.getX(i+1):i+1],c=welded[index?index.getX(i+2):i+2];
+    if(a===b||a===c||b===c)continue;
+    if(!addEdge(a,b)||!addEdge(b,c)||!addEdge(c,a))return false;
   }
-  return edges.size>0&&[...edges.values()].every(count=>count===2);
+  for(const uses of edges.values())if(uses!==2)return false;
+  return edges.size>0;
 }
 
 /** A baked tilt gives a flat glTF decal three non-zero AABB dimensions.

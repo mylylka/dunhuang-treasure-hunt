@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readAssetFile } from '../../scripts/world-paths';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,7 +10,7 @@ import { prepareTerrainCaisson, TERRAIN_CAISSON_CONFIG } from '../../src/world/t
 afterEach(() => vi.unstubAllGlobals());
 
 async function caissonScene() {
-  const bytes = await readFile(new URL(`../../public/assets/world/${TERRAIN_CAISSON_CONFIG.asset}`, import.meta.url));
+  const bytes = readAssetFile(new URL(`../../public/assets/world/${TERRAIN_CAISSON_CONFIG.asset}`, import.meta.url));
   const length = bytes.readUInt32LE(12);
   const json = JSON.parse(bytes.subarray(20, 20 + length).toString());
   json.buffers[0].uri = `data:application/octet-stream;base64,${bytes.subarray(28 + length).toString('base64')}`;

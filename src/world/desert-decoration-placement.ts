@@ -12,6 +12,7 @@ import {
   type DesertDecorationVenue,
 } from '../content/world/desert-decoration-layout-v001';
 import { environmentSurfaceHeight } from '../content/world/environment-layout-v001';
+import { isDesertVegetationAsset } from '../content/world/desert-vegetation';
 import { groundRoadClearance } from '../content/world/environment-ground-v001';
 import musicInterior from '../content/world/music-interior-v005.json';
 import {
@@ -307,7 +308,7 @@ function courtGround(
 }
 
 /** Resolve authored sites, with bounded dressing against the lake or wall plane. */
-export function resolveDesertDecorations({ version }: { version?: 'v004' } = {}): DesertDecorationPlacement[] {
+export function resolveDesertDecorations({ version, vegetation = true }: { version?: 'v004'; vegetation?: boolean } = {}): DesertDecorationPlacement[] {
   const placements: DesertDecorationPlacement[] = [];
   const nav = createMusicInteriorNavigation({ compactBalcony: true });
   const previous = version === 'v004';
@@ -315,6 +316,8 @@ export function resolveDesertDecorations({ version }: { version?: 'v004' } = {})
   const colliders = previous ? CONNECTED_TERRAIN_PLAYER_COLLIDERS : COMPOSED_CONNECTED_TERRAIN_PLAYER_COLLIDERS;
   for (const group of layout) {
     for (const [index, [assetId, x, z, target, authoredYaw, sizeBy, castShadow, restingRoll]] of group.entries.entries()) {
+      // Keep the authored index for rock IDs, but skip terrain fitting for disabled plants.
+      if (!vegetation && isDesertVegetationAsset(assetId)) continue;
       const asset = boundsByAsset[assetId];
       const shoreFoliage = group.shoreBand && (assetId === 'w01b' || assetId === 'shrub-1' || assetId === 'shrub-2');
       const scale = (previous && shoreFoliage ? 3 : 1) * target / (sizeBy === 'height' ? asset.height : Math.max(asset.width, asset.depth));

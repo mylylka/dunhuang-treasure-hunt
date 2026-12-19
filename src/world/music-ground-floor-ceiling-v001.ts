@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { worldAssetUrl } from '../content/world/assets';
+import { loadMusicGroundFloorTexture, type MusicGroundFloorTextures } from './music-ground-floor-textures-v001';
 
 // The two rectangles are the actual undersides of the upper-floor slabs,
 // in the source pavilion's coordinates.  The small return is not the stairwell.
@@ -39,12 +39,11 @@ export function createMusicGroundFloorCeilingGeometry() {
 
 /** Load near the hall; original slab and its collision remain untouched. */
 export function createMusicGroundFloorCeiling(root: THREE.Object3D, textureLimit: number,
-  loadAsset?: (name: string, signal: AbortSignal) => Promise<Blob>) {
+  loadAsset?: (name: string, signal: AbortSignal) => Promise<Blob>, textures: MusicGroundFloorTextures = new Map()) {
   const group = new THREE.Group();
   group.name = 'music-ground-floor-ceiling-v001';
   const controller = new AbortController();
   let status: 'loading' | 'ready' | 'failed' | 'disposed' = 'loading';
-  let bitmap: ImageBitmap | undefined;
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   const timeout = setTimeout(() => controller.abort(), 20_000);
 
@@ -52,50 +51,15 @@ export function createMusicGroundFloorCeiling(root: THREE.Object3D, textureLimit
     group.removeFromParent();
     if (mesh) {
       mesh.geometry.dispose();
-      mesh.material.map?.dispose();
       mesh.material.dispose();
       group.remove(mesh);
       mesh = undefined;
     }
-    bitmap?.close();
-    bitmap = undefined;
   }
 
   const ready = (async () => {
-    const blob = loadAsset ? await loadAsset('ceiling.webp', controller.signal) : await (async () => {
-      const response = await fetch(worldAssetUrl('music-ground-floor-mural/v001/ceiling.webp'), { signal: controller.signal });
-      if (!response.ok) throw new Error('music-ground-floor-ceiling-request-failed');
-      return response.blob();
-    })();
-    if (controller.signal.aborted) throw new Error('music-ground-floor-ceiling-load-cancelled');
-    let decoded = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
-    if (controller.signal.aborted) {
-      decoded.close();
-      throw new Error('music-ground-floor-ceiling-load-cancelled');
-    }
-    if (Math.max(decoded.width, decoded.height) > textureLimit) {
-      const original = decoded;
-      const scale = textureLimit / Math.max(original.width, original.height);
-      try {
-        decoded = await createImageBitmap(original, {
-          resizeWidth: Math.max(1, Math.floor(original.width * scale)),
-          resizeHeight: Math.max(1, Math.floor(original.height * scale)),
-          resizeQuality: 'high',
-        });
-      } finally {
-        original.close();
-      }
-      if (controller.signal.aborted) {
-        decoded.close();
-        throw new Error('music-ground-floor-ceiling-load-cancelled');
-      }
-    }
-    bitmap = decoded;
-    const map = new THREE.Texture(bitmap);
-    map.flipY = false;
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    map.needsUpdate = true;
+    const map = await loadMusicGroundFloorTexture('ceiling.webp', textureLimit, controller.signal, textures, loadAsset);
+    controller.signal.throwIfAborted();
     const material = new THREE.MeshStandardMaterial({ map, roughness: 1 });
     mesh = new THREE.Mesh(createMusicGroundFloorCeilingGeometry(), material);
     mesh.name = 'music-ground-floor-ceiling-painted-slab';

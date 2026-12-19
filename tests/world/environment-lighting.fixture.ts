@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createEnvironmentLighting} from '../../src/world/terrain-environment-lighting-v001';
+import {createEnvironmentLighting, ENVIRONMENT_SUN_DIRECTION} from '../../src/world/terrain-environment-lighting-v001';
 import {createEnvironmentGroundMaterial} from '../../src/world/terrain-environment-materials';
 
 /** Small real-WebGL fixture; deliberately independent of game navigation and heavy GLBs. */
@@ -36,10 +36,17 @@ async function run() {
     }
     return sum/count;
   }
+  // Project the centre of each caster to the ground along the current sun ray.
+  // A fixed world offset would sample open sand after a change of azimuth.
+  function shadowPoint(caster:THREE.Object3D){
+    const point=caster.getWorldPosition(new THREE.Vector3());
+    return point.addScaledVector(ENVIRONMENT_SUN_DIRECTION,-point.y/ENVIRONMENT_SUN_DIRECTION.y);
+  }
   draw();
-  const staticShadow=sample(114,16),sunlit=sample(106,16);
-  traveler.visible=false;draw();const firstPersonShadow=sample(103.25,20.25);
-  const proxy=scene.getObjectByName('environment-traveler-shadow-only')!;proxy.visible=false;draw();const withoutProxy=sample(103.25,20.25);proxy.visible=true;
+  const buildingPoint=shadowPoint(block),bodyPoint=shadowPoint(body);
+  const staticShadow=sample(buildingPoint.x,buildingPoint.z),sunlit=sample(106,16);
+  traveler.visible=false;draw();const firstPersonShadow=sample(bodyPoint.x,bodyPoint.z);
+  const proxy=scene.getObjectByName('environment-traveler-shadow-only')!;proxy.visible=false;draw();const withoutProxy=sample(bodyPoint.x,bodyPoint.z);proxy.visible=true;
   const quietPoints=[[100,5],[103,5],[106,5],[109,5],[112,5]];
   const litSamples=quietPoints.map(([x,z])=>sample(x,z));
   ground.receiveShadow=false;draw();const unshadowedSamples=quietPoints.map(([x,z])=>sample(x,z));ground.receiveShadow=true;

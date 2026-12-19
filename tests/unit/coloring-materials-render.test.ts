@@ -21,17 +21,27 @@ class PixelContext {
   imageSmoothingEnabled = true;
   operations: string[] = [];
   writes = 0;
+  lastWrite: number[] = [];
   constructor(private canvas: PixelCanvas) {}
   private allocate() { if (this.data.length !== this.canvas.width * this.canvas.height * 4) this.data = new Uint8ClampedArray(this.canvas.width * this.canvas.height * 4); }
   createImageData(width: number, height: number) { return { data: new Uint8ClampedArray(width * height * 4), width, height }; }
-  putImageData(image: { data: Uint8ClampedArray }) { this.allocate(); this.data.set(image.data); this.writes++; }
+  putImageData(image: { data: Uint8ClampedArray }, dx: number, dy: number, x: number, y: number, w: number, h: number) {
+    this.allocate(); this.writes++; this.lastWrite = [x, y, w, h];
+    for (let row = y; row < y + h; row++) {
+      const start = (row * this.canvas.width + x) * 4;
+      this.data.set(image.data.subarray(start, start + w * 4), start + (dy * this.canvas.width + dx) * 4);
+    }
+  }
   getImageData() { this.allocate(); return { data: this.data.slice() }; }
   clearRect() { this.allocate(); this.data.fill(0); }
-  drawImage(image: PixelImage | PixelCanvas) {
+  drawImage(image: PixelImage | PixelCanvas, x: number, y: number, w = this.canvas.width, h = this.canvas.height,
+    dx = x, dy = y, dw = w, dh = h) {
+    expect([x, y, w, h]).toEqual([dx, dy, dw, dh]);
     this.allocate();
     const source = image instanceof PixelCanvas ? image.context.data : image.pixels;
     this.operations.push(this.globalCompositeOperation);
-    for (let offset = 0; offset < source.length; offset += 4) {
+    for (let row = y; row < y + h; row++) for (let column = x; column < x + w; column++) {
+      const offset = (row * this.canvas.width + column) * 4;
       for (let channel = 0; channel < 3; channel++) this.data[offset + channel] = this.globalCompositeOperation === 'multiply'
         ? Math.round(this.data[offset + channel] * source[offset + channel] / 255) : source[offset + channel];
       this.data[offset + 3] = source[offset + 3];
@@ -111,6 +121,29 @@ describe('静态版本化金银箔纹', () => {
 describe('原图坐标材质填色与缓存过渡', () => {
   beforeEach(() => vi.stubGlobal('document', { createElement: () => new PixelCanvas() }));
 
+  it('局部重绘按全图坐标合并跨度，保留透明区、多字节编号和相邻墨线', () => {
+    const images = artwork(9, 7, () => 1);
+    const index = (x: number, y: number) => (9 * y + x) * 4;
+    for (const [x, y] of [[5, 2], [2, 4]]) images.map.pixels.set([1, 2, 3, 255], index(x, y));
+    images.map.pixels.set([1, 2, 3, 0], index(3, 3));
+    images.line.pixels.fill(128, index(4, 3), index(4, 3) + 3);
+    const renderer = rendererFor(images), id = 0x030201;
+    const ctx = (renderer.canvas as unknown as PixelCanvas).context;
+    expect(renderer.regionAt(5, 2)).toBe(id);
+    expect(renderer.regionAt(3, 3)).toBe(0);
+    renderer.render({ 1: '#80ff80' });
+    renderer.renderTransition({ 1: '#80ff80' }, {}, { 1: '#80ff80', [id]: '#ff0000' }, {}, .5);
+    expect(ctx.lastWrite).toEqual([2, 2, 4, 3]);
+    expect(pixel(renderer, 5, 2)).toEqual([255, 128, 128]);
+    expect(pixel(renderer, 2, 4)).toEqual([255, 128, 128]);
+    expect(pixel(renderer, 4, 3)).toEqual([64, 128, 64]);
+    expect(pixel(renderer, 3, 3)).toEqual([255, 255, 255]);
+    renderer.render({ 1: '#80ff80' });
+    expect(pixel(renderer, 5, 2)).toEqual([255, 255, 255]);
+    expect(pixel(renderer, 4, 3)).toEqual([64, 128, 64]);
+    expect(pixel(renderer, 8, 6)).toEqual([128, 255, 128]);
+  });
+
   it('只改蒙版内对应region，保留黑线/半透明感边缘的multiply和旧纯色表现', () => {
     const images = artwork();
     for (const channel of [0, 1, 2]) {
@@ -171,14 +204,17 @@ describe('原图坐标材质填色与缓存过渡', () => {
     const renderer = rendererFor();
     const colors = { 1: '#bdc4cb' }, materials: RegionMaterials = { 1: 'sparkle-silver-v001' };
     renderer.render(colors, materials);
-    const fill = canvasFactory.mock.results[1].value;
-    const writes = fill.context.writes;
+    const fill = renderer.canvas as unknown as PixelCanvas;
+    const writes = fill.context.writes, revision = renderer.revision;
+    expect(revision).toBeGreaterThan(0);
     renderer.render({ ...colors }, { ...materials });
     expect(fill.context.writes).toBe(writes);
+    expect(renderer.revision).toBe(revision);
     const tile = getColoringMaterialTile('sparkle-silver-v001');
     for (const t of [.1, .2, .4, .8]) renderer.renderTransition({}, {}, colors, materials, t);
+    expect(renderer.revision).toBeGreaterThan(revision);
     expect(getColoringMaterialTile('sparkle-silver-v001')).toBe(tile);
-    expect(canvasFactory).toHaveBeenCalledTimes(3);
+    expect(canvasFactory).toHaveBeenCalledTimes(2);
     renderer.render(colors, { 1: 'bad' } as unknown as RegionMaterials);
     expect(pixel(renderer, 1)).toEqual([189, 196, 203]);
   });

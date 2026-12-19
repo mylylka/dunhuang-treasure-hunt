@@ -5,7 +5,7 @@ import { createHiddenObjectRound } from '../../src/games/hidden-object/rules';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
 import { compactMobileLandscapeViewport, compactPlayableViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport } from './supported-viewports';
-import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
+import { unlockMusicForTest, unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const level = JSON.parse(readFileSync('src/content/levels/music-hidden-objects-intro.json', 'utf8')) as HiddenObjectLevel;
 const formalHiddenLevels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
@@ -21,6 +21,7 @@ const runtimeSpritePaths = new Set(pool.sprites.map(sprite => getHiddenObjectRun
 const poolRoute = (url: URL) => runtimeSpritePaths.has(url.pathname);
 const totalItems = level.categoryQuotas.reduce((sum, quota) => sum + quota.count, 0);
 test.setTimeout(60_000);
+test.beforeEach(async ({ page }) => unlockMusicForTest(page));
 
 function clockText(seconds: number) {
   const value = Math.max(0, Math.ceil(seconds));
@@ -124,7 +125,18 @@ async function fits(page: Page) {
   await inside(page, timer(page));
   await inside(page, host(page).locator('canvas'));
   await inside(page, scrollbar(page));
-  for (const task of await page.getByTestId('hidden-object-task').all()) await inside(page, task);
+  // A short mouse viewport scrolls the task list independently. Scrolling
+  // the list must leave both the page and the long artwork in place.
+  const boardOffset = (await layout(page)).scrollTop;
+  const list = page.locator('.hidden-object-task-list');
+  const scrollable = await list.evaluate(element => getComputedStyle(element).overflowY === 'auto'
+    && element.scrollHeight > element.clientHeight);
+  for (const task of await page.getByTestId('hidden-object-task').all()) {
+    if (scrollable) await task.evaluate(button => button.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+    await inside(page, task);
+    expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+    expect((await layout(page)).scrollTop).toBe(boardOffset);
+  }
   for (const button of await page.locator('.hidden-object-actions :is(button,a):visible, .hidden-object-tools button:visible').all()) {
     await inside(page, button);
     const bounds = (await button.boundingBox())!;
@@ -478,9 +490,6 @@ test('开始按钮事件后立即失焦，延迟执行的开始命令不得在�
 });
 
 test('配置时限耗尽停止寻找且不保存完成，重试恢复完整时限', async ({ page }, testInfo) => {
-  const chapters = JSON.parse(readFileSync('src/content/world/flying-history-art-v001.json', 'utf8')) as unknown[];
-  const keys = [...chapters.map((_, index) => `chapter:${index + 1}`), ...MUSIC_INSTRUMENTS.map(({ id }) => `instrument:${id}`), 'outfit'];
-  await page.addInitScript(keys => { for (const key of keys) localStorage.setItem(`dunhuang:music-gallery:progress:v1:${key}`, 'yes'); }, keys);
   await freezeReadyClock(page);
   await start(page);
   await findOne(page, isMobileProject(testInfo), 1);
@@ -527,7 +536,9 @@ test('长卷只显示局部，滚轮、触屏拖动及独立滚动条均能到�
   await page.setViewportSize(compactPlayableViewport(testInfo));
   await freezeReadyClock(page);
   const prepared = await layout(page);
-  expect(prepared.scrollMax).toBeGreaterThan(0);
+  // At 360 × 640 the entire board fits behind the ready overlay. The task
+  // panel takes its space only when the round starts.
+  expect(prepared.scrollMax).toBeCloseTo(Math.max(0, level.board.height * (prepared.width / level.board.width) - prepared.height), 6);
   await expect(scrollbar(page)).not.toBeVisible();
   // A DOM scrollbar event while the start overlay is present must not browse the canvas.
   await scrollbar(page).evaluate(element => { element.scrollTop = element.scrollHeight; });
@@ -536,6 +547,8 @@ test('长卷只显示局部，滚轮、触屏拖动及独立滚动条均能到�
   await start(page);
   await settled(page);
   const initial = await layout(page);
+  expect(initial.scrollMax).toBeGreaterThan(0);
+  expect(placement(initial)).toEqual(placement(prepared));
   const visible = initial.items.filter(item => item.displayRect.y + item.displayRect.height > 0 && item.displayRect.y < initial.height);
   expect(visible.length).toBeGreaterThan(0);
   expect(visible.length).toBeLessThan(totalItems);
@@ -644,6 +657,7 @@ test('桌面缩放或手机长卷在竖屏中断后保留抽样与发现，支�
 });
 
 test('只有找物显示倒计时，已有找不同、拼图和填色保持不限时', async ({ page }) => {
+  await unlockPatternsForTest(page);
   await openRound(page);
   await expect(page.getByRole('timer')).toHaveCount(0);
   await start(page);
@@ -688,6 +702,7 @@ test.describe('高清画布', () => {
   test.use({ deviceScaleFactor: 2 });
 
   test('双倍像素画布保持真实点击、长卷滚动与支持视口变化后的坐标一致', async ({ page }, testInfo) => {
+    await unlockPatternsForTest(page);
     await openRound(page);
     const assertDensity = async () => {
       const current = await layout(page);

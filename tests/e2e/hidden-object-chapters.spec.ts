@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, HiddenObjectLevel, Level, ProgressData } from '../../src/types';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
+import { unlockMusicForTest } from './gallery-unlock-fixtures';
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(`src/content/levels/${name}`, 'utf8')) as Level)
@@ -17,6 +18,7 @@ const imageLoadTimeout = 45_000;
 const chapter = (order: number) => levels.filter(level => level.chapter?.order === order);
 const backgroundPath = (level: HiddenObjectLevel) => getHiddenObjectRuntimeImagePath(assets.find(asset => asset.id === level.chapter!.backgroundAssetId)!.path);
 test.setTimeout(60_000);
+test.beforeEach(async ({ page }) => unlockMusicForTest(page));
 
 interface LayoutItem {
   id: string; spriteId: string; categoryId: string; groupId?: string; found: boolean;

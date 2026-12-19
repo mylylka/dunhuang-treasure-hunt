@@ -6,8 +6,11 @@ import { build, createServer } from 'vite';
 import { createPreviewServer } from './serve-preview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const sharedPublic = resolve(process.env.DUNHUANG_SHARED_PUBLIC ?? resolve(root, '../../public'));
 const branchPublic = resolve(root, 'public');
+const siblingPublic = resolve(root, '../../public');
+const linkedCheckout = (await stat(resolve(root, '.git')).catch(() => null))?.isFile();
+const sharedPublic = process.env.DUNHUANG_SHARED_PUBLIC ? resolve(process.env.DUNHUANG_SHARED_PUBLIC)
+  : linkedCheckout && (await stat(resolve(siblingPublic, 'assets')).catch(() => null))?.isDirectory() ? siblingPublic : branchPublic;
 const port = Number(process.env.DUNHUANG_DESERT_PORT ?? 5174);
 const host = process.env.DUNHUANG_DESERT_HOST ?? '0.0.0.0';
 const buildDirectory = process.env.DUNHUANG_DESERT_BUILD;
@@ -17,7 +20,7 @@ if (!(await stat(resolve(sharedPublic, 'assets')).catch(() => null))?.isDirector
   throw new Error('共享素材目录不存在。用 DUNHUANG_SHARED_PUBLIC 指定现有 public 目录。');
 }
 
-const assetServers = [branchPublic, sharedPublic].map(directory => ({
+const assetServers = [...new Set([branchPublic, sharedPublic])].map(directory => ({
   directory,
   server: createPreviewServer(directory, { compressModels: true }),
 }));

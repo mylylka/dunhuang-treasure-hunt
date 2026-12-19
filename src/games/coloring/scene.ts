@@ -51,6 +51,7 @@ export function createColoringScene(Phaser: typeof import('phaser'), options: Co
     private readonly abort = new AbortController();
     private artwork: ColoringArtworkRenderer | null = null;
     private displayCanvas: HTMLCanvasElement | null = null;
+    private displayedRevision = -1;
     private texture: PhaserTypes.Textures.CanvasTexture | null = null;
     private picture: PhaserTypes.GameObjects.Image | null = null;
     private feedback = new Set<PhaserTypes.GameObjects.Arc>();
@@ -226,17 +227,23 @@ export function createColoringScene(Phaser: typeof import('phaser'), options: Co
       if (!this.artwork || !this.displayCanvas || !this.texture) return;
       const density = this.pixelScale();
       const { width, height } = coloringTextureSize(this.artwork.width, this.artwork.height, this.layout.image, density.x, density.y);
-      if (this.displayCanvas.width !== width || this.displayCanvas.height !== height) {
+      const resized = this.displayCanvas.width !== width || this.displayCanvas.height !== height;
+      if (resized) {
         this.texture.setSize(width, height);
         this.picture?.setSizeToFrame();
       }
-      const context = this.displayCanvas.getContext('2d');
-      if (!context) throw new Error('浏览器无法生成平滑的填色预览，请重新加载。');
-      context.clearRect(0, 0, width, height);
-      context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(this.artwork.canvas, 0, 0, this.artwork.width, this.artwork.height, 0, 0, width, height);
-      this.texture.refresh();
+      // A pan changes only the sprite transform. Preserve the filtered texture
+      // until either the native artwork or the physical display size changes.
+      if (resized || this.displayedRevision !== this.artwork.revision) {
+        const context = this.displayCanvas.getContext('2d');
+        if (!context) throw new Error('浏览器无法生成平滑的填色预览，请重新加载。');
+        context.clearRect(0, 0, width, height);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(this.artwork.canvas, 0, 0, this.artwork.width, this.artwork.height, 0, 0, width, height);
+        this.texture.refresh();
+        this.displayedRevision = this.artwork.revision;
+      }
       this.picture?.setPosition(this.layout.image.x, this.layout.image.y)
         .setDisplaySize(this.layout.image.width, this.layout.image.height);
     }

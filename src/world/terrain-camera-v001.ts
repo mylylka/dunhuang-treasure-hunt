@@ -118,16 +118,29 @@ export function terrainCameraSpace(includeCaisson=false, firstGallery=false, ope
   }]:[]).concat(grove) };
 }
 
+// Zoom and easing often submit the same arm as the initial follow pass.
+// Only the immutable ground profile is reusable. Wall and player collisions
+// are always checked against the current scene. Never retain caller vectors.
+let lastArm: { target: THREE.Vector3; eye: THREE.Vector3; result: THREE.Vector3 } | undefined;
+
 /** Terrain is checked along the whole sight arm, including after camera easing. */
 export function clearTerrainCamera(target: THREE.Vector3, eye: THREE.Vector3) {
+  if (lastArm?.target.equals(target) && lastArm.eye.equals(eye)) return lastArm.result.clone();
   const candidate = eye.clone();
   candidate.y = Math.max(candidate.y, terrainSurfaceHeight(candidate) + .32);
   const length = target.distanceTo(candidate), steps = Math.max(1, Math.ceil(length / .24));
   const sample = new THREE.Vector3();
   for (let i = 1; i <= steps; i++) {
     sample.copy(target).lerp(candidate, i / steps);
-    if (sample.y < terrainSurfaceHeight(sample) + .24) return target.clone().lerp(candidate, Math.max(0, (i - 1) / steps));
+    if (sample.y < terrainSurfaceHeight(sample) + .24) {
+      candidate.lerpVectors(target, candidate, Math.max(0, (i - 1) / steps));
+      break;
+    }
   }
+  lastArm ??= { target: new THREE.Vector3(), eye: new THREE.Vector3(), result: new THREE.Vector3() };
+  lastArm.target.copy(target);
+  lastArm.eye.copy(eye);
+  lastArm.result.copy(candidate);
   return candidate;
 }
 
@@ -154,8 +167,11 @@ export function terrainFollowPose(x: number, y: number, z: number, yaw: number, 
 }
 export function settleTerrainCamera(target: THREE.Vector3, eye: THREE.Vector3, desired: THREE.Vector3, space: CameraSpace, subject: THREE.Vector3, stairs = false) {
   const settle = stairs ? settleStairCamera : settleFollowCamera;
-  let safe = settle(target, eye, desired, space, subject);
-  safe = clearTerrainCamera(target, safe);
+  const wallSafe = settle(target, eye, desired, space, subject);
+  const safe = clearTerrainCamera(target, wallSafe);
+  // Same inputs to the wall test imply its original result, even if the
+  // terrain has lifted an obstructed eye back up to the desired position.
+  if (safe.equals(eye) && safe.equals(desired)) return wallSafe;
   return settle(target, safe, safe, space, subject);
 }
 

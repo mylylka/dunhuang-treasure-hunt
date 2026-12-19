@@ -75,12 +75,18 @@ export function sampleGroundControls(x:number,z:number):readonly [number,number,
   const y=-z;
   const qx=x+13*(fbm(x/24,y/27,2)-.5)+3*(fbm(x/7,y/13,29)-.5);
   const qy=y+15*(fbm(x/29+4,y/23,7)-.5)+4*(fbm(x/9,y/8,31)-.5);
-  const low=fbm(qx/17+1.9,qy/20-.8,51), mid=fbm(qx/5.2-3,qy/9.1+2,67);
-  const active=smooth(.40,.63,low), deposit=Math.exp(-(((mid-.49)/.051)**4));
-  const grit=active*(.08+.80*deposit)+.05*smooth(.59,.73,mid)*active;
-  const sandHard=smooth(.49,.72,low)*(.22+.34*smooth(.34,.66,mid));
-  const gl=fbm(qx/20-.7,qy/15+.5,83), gm=fbm(qx/3.7+7,qy/5.3-1,89);
-  const gobi=smooth(.29,.65,gl)*(.54+.43*smooth(.30,.69,gm));
-  const rockHard=smooth(.30,.67,gl)*(.35+.65*smooth(.30,.68,gm));
-  return [clamp(grit)*weights.gravel,clamp(gobi)*weights.gobi,sandHard*weights.gravel,rockHard*weights.gobi];
+  // Most texels use just one deposit. Only blended areas need both fields.
+  let grit=0, sandHard=0, gobi=0, rockHard=0;
+  if(weights.gravel>0){
+    const low=fbm(qx/17+1.9,qy/20-.8,51), mid=fbm(qx/5.2-3,qy/9.1+2,67);
+    const active=smooth(.40,.63,low), deposit=Math.exp(-(((mid-.49)/.051)**4));
+    grit=clamp(active*(.08+.80*deposit)+.05*smooth(.59,.73,mid)*active)*weights.gravel;
+    sandHard=smooth(.49,.72,low)*(.22+.34*smooth(.34,.66,mid))*weights.gravel;
+  }
+  if(weights.gobi>0){
+    const gl=fbm(qx/20-.7,qy/15+.5,83), gm=fbm(qx/3.7+7,qy/5.3-1,89);
+    gobi=clamp(smooth(.29,.65,gl)*(.54+.43*smooth(.30,.69,gm)))*weights.gobi;
+    rockHard=smooth(.30,.67,gl)*(.35+.65*smooth(.30,.68,gm))*weights.gobi;
+  }
+  return [grit,gobi,sandHard,rockHard];
 }

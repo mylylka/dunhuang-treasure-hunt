@@ -2,10 +2,11 @@ import {describe,expect,it} from 'vitest';
 import * as THREE from 'three';
 import exportedGeometry from '../../src/content/world/courtyard-hall-v006.json';
 import {COURTYARD_CAMERA_BOXES,clearCameraPosition} from '../../src/world/camera';
-import {WORLD_COLLIDERS} from '../../src/world/movement';
+import {isWalkable,WORLD_COLLIDERS} from '../../src/world/movement';
 import {courtyardHallSurfaceHeight,retiredCourtyardHallCollider,TERRAIN_HALL_CAMERA_BOXES,TERRAIN_HALL_GEOMETRY,TERRAIN_HALL_PLAYER_SOLIDS} from '../../src/world/terrain-hall-v003';
 import {TERRAIN_COURTYARD_CAMERA_BOXES,settleTerrainCamera,terrainCameraSpace,terrainFollowPose} from '../../src/world/terrain-camera-v001';
-import {TERRAIN_COURTYARD_LOCAL_COLLIDERS,TERRAIN_REGIONS,fromTerrainPoint,isTerrainWalkable,moveTerrainPlayer,terrainSurfaceHeight,toTerrainPoint} from '../../src/world/terrain-rules-v001';
+import {TERRAIN_BOUNDS,TERRAIN_COURTYARD_LOCAL_COLLIDERS,TERRAIN_PLAYER_COLLIDERS,TERRAIN_REGIONS,
+  fromTerrainPoint,isTerrainWalkable,moveTerrainPlayer,terrainSurfaceHeight,toTerrainPoint} from '../../src/world/terrain-rules-v001';
 
 function walk(source:{x:number;z:number},target:{x:number;z:number},step:number){
   let p=toTerrainPoint('courtyard',source);
@@ -92,10 +93,14 @@ describe('terrain-only 17m square hall geometry v003',()=>{
       }
     expect(rack.maxX).toBeLessThan(-20);
     expect(TERRAIN_HALL_PLAYER_SOLIDS.find(solid=>solid.id==='hall-v003-workbench')?.polygon).toHaveLength(4);
-    expect(isTerrainWalkable(toTerrainPoint('courtyard',{x:-1.3,z:-2.5}))).toBe(true);
+    // The old displays are gone. The current easel occupies part of that space.
+    const east = toTerrainPoint('courtyard',{x:-1.3,z:-2.5});
+    const blockers = TERRAIN_PLAYER_COLLIDERS.filter(box=>!isWalkable(east,[box],TERRAIN_BOUNDS));
+    expect(blockers.map(box=>box.id)).toEqual(['terrain-courtyard-coloring-station']);
+    expect(isTerrainWalkable(east)).toBe(false);
     expect(isTerrainWalkable(toTerrainPoint('courtyard',{x:-1.4,z:-4.55}))).toBe(true);
-    walk({x:-2.75,z:-.8},{x:-2.75,z:-4.75},.15);
-    walk({x:-2.75,z:-4.75},{x:-2.75,z:-.8},.15);
+    walk({x:-7.5,z:-.8},{x:-7.5,z:-4.75},.15);
+    walk({x:-7.5,z:-4.75},{x:-7.5,z:-.8},.15);
   });
 
   it('keeps the central hall open from the low platform to the high roof lining',()=>{

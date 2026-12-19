@@ -40,8 +40,16 @@ describe('ground-floor murals', () => {
     expect(root.getObjectByName('music-ground-contact-shadow-left')).toBeTruthy();
     expect(root.getObjectByName('music-ground-seam-back-wood')).toBeUndefined();
     expect(walls.inspect().panels.some(name => name.startsWith('music-ground-seam-flying'))).toBe(false);
-    const triangle = root.getObjectByName('music-ground-floor-under-stair-mural') as THREE.Mesh<THREE.BufferGeometry>;
+    const triangle = root.getObjectByName('music-ground-floor-under-stair-mural') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     expect(triangle).toBeTruthy();
+    const edge = triangle.material.map!, mural = front.material.map!;
+    expect(edge.source).toBe(mural.source);
+    expect(edge.repeat.x).toBe(-.2);
+    expect(edge.offset.x).toBe(1);
+    expect(mural.repeat.x).toBe(1);
+    expect(mural.offset.x).toBe(0);
+    expect(edge.repeat.y).toBe(mural.repeat.y);
+    expect(edge.offset.y).toBe(mural.offset.y);
     const vertices = triangle.geometry.getAttribute('position');
     const slope = (C.stairTopY - C.floorY) / (C.stairBottomX - C.stairTopX);
     for (let i = 0; i < vertices.count; i++) {

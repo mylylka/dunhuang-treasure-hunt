@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {readFileSync} from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import {MOGAO_ROAD,mogaoSurfaceHeight as oldHeight} from '../../src/world/mogao-rules-v003';
 import {mogaoSandHeightV4,mogaoSurfaceHeightV4} from '../../src/world/mogao-surface-v004';
 import sand from '../../src/content/world/mogao-surface-v004.json';
@@ -31,7 +31,7 @@ describe('Blender cliff-foot sand integration',()=>{
   expect(gradient).toBeLessThan(.95);
  });
  it('loads an optimized two-batch model with its base at world zero and sand below two metres',()=>{
-  const b=readFileSync('public/assets/world/mogao/v004/exterior.glb');
+  const b=readAssetFile('public/assets/world/mogao/v004/exterior.glb');
   const n=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+n).toString());
   expect(g.meshes).toHaveLength(2);expect(b.length).toBeLessThan(6_000_000);
   const node=g.nodes.find((item:{name:string})=>item.name.startsWith('export-regional-sand-base'));

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import type { AssetDefinition, ColoringLevel, ColoringMaterialId, Level } from '../../src/types';
 import { sampleColoringMaterial } from '../../src/games/coloring/materials';
+import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const levels = readdirSync('src/content/levels').filter(path => path.endsWith('.json'))
   .map(path => JSON.parse(readFileSync(`src/content/levels/${path}`, 'utf8')) as Level)
@@ -12,6 +13,7 @@ const gold: ColoringMaterialId = 'sparkle-gold-v001', silver: ColoringMaterialId
 const orderedRegions = (level: ColoringLevel) => [...level.regions].sort((a, b) => b.pixelCount - a.pixelCount);
 const host = (page: Page) => page.getByTestId('phaser-player');
 test.setTimeout(60000);
+test.beforeEach(async ({ page }) => unlockPatternsForTest(page));
 
 async function open(page: Page, level: ColoringLevel) {
   await page.goto(`/#/play/${level.id}`);

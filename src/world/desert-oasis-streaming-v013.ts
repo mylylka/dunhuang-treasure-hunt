@@ -73,7 +73,6 @@ export function createDesertOasisStreaming(world: OasisWorld) {
   root.name = 'desert-oasis-v013';
   root.matrixAutoUpdate = false;
   world.scene.add(root);
-  const route = createOasisRouteView(world.scene);
   const capacity = new Map<string, number>();
   const plants: Plant[] = DESERT_OASIS_PLACEMENTS.map((item, index) => {
     const model = oasisModelV013(item.id);
@@ -89,7 +88,10 @@ export function createDesertOasisStreaming(world: OasisWorld) {
     };
   });
   const models = new Map<string, Model>();
-  const ridge = createOasisRidgeV014(world, plants.map(p => p.base), plants.map(p=>p.bounds),
+  // Both fallback panels and solid models use the same authored root heights.
+  const bases = plants.map(p => p.base);
+  const route = createOasisRouteView(world.scene, bases);
+  const ridge = createOasisRidgeV014(world, bases, plants.map(p=>p.bounds),
     id => models.get(assetKey(id,'near')),
     id => load(assetKey(id,'near'),performance.now(),false,'auto'));
   let ridgeChanged = false, ridgeRequested = false;

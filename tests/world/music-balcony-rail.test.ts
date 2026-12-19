@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { applyMusicBalconyRail, MUSIC_BALCONY_FRONT_RAIL } from '../../src/world/music-balcony-rail-v001';
 
 /** Load the actual glTF mesh geometry without decoding images or launching WebGL. */
 function originalBalconyMeshes() {
-  const glb = readFileSync('public/assets/world/music-interior/v007/music-pavilion.glb');
+  const glb = readAssetFile('public/assets/world/music-interior/v007/music-pavilion.glb');
   const jsonLength = glb.readUInt32LE(12), jsonStart = 20;
   const gltf = JSON.parse(glb.subarray(jsonStart, jsonStart + jsonLength).toString());
   const binaryStart = jsonStart + jsonLength + 8;

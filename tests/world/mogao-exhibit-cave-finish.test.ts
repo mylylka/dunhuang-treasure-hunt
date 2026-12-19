@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createCaveLighting, caveSurfaceGain } from '../../src/world/cave-lighting-v008';
@@ -8,7 +8,7 @@ import { MOGAO_EXHIBIT_UPPER_LAYOUT, MOGAO_UPPER_LAYOUT, upperFromWorld, upperTo
 import { isUpperHallAGrayboxMarker, trimMogaoExhibitViewLintel } from '../../src/world/mogao-upper-presentation';
 
 function readGlb(path: string) {
-  const glb = readFileSync(new URL(`../../public/assets/world/${path}`, import.meta.url));
+  const glb = readAssetFile(new URL(`../../public/assets/world/${path}`, import.meta.url));
   return JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as {
     nodes: { name: string; mesh?: number }[];
     meshes: { primitives: { material?: number }[] }[];

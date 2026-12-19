@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { readAssetFile } from '../../scripts/world-paths';
 import { deerStoryV009 } from '../../src/content/world/deer-introduction-v009';
 import { getMogaoHallAStory } from '../../src/content/world/mogao-hall-a-story';
 import { getMogaoMuralNarration, mogaoMuralSubtitleAt } from '../../src/content/world/mogao-mural-audio-v001';
@@ -27,7 +27,7 @@ describe('exhibition mural narration', () => {
         } else {
           expect(recording.url).toContain('/assets/world/mogao-mural-audio/v001/');
         }
-        expect(existsSync(`public${recording.url}`)).toBe(true);
+        expect(readAssetFile(`public${recording.url}`).byteLength).toBeGreaterThan(0);
         expect(recording.cues[0].start).toBe(0);
         expect(recording.cues.at(-1)?.end).toBe(recording.duration);
         expect(recording.cues.every((cue, i) => cue.start === (recording.cues[i - 1]?.end ?? 0)

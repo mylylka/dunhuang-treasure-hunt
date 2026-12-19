@@ -111,6 +111,10 @@ export function lakeSignedDistance(x: number, z: number): number {
   }
   return Math.sqrt(distance2) * (inside ? -1 : 1);
 }
+/** Only the carved basin is below the waterline. The dry bank has zero depth. */
+export function lakeBedDepth(signedDistance: number) {
+  return Math.max(0, Math.min(4.2, -signedDistance * .45));
+}
 
 // These are real doors, not visual building centres. The cliff route terminates
 // at the existing stair foot; its original ramp remains a building surface.
@@ -178,11 +182,13 @@ function sampleGradingPath(controls: readonly TerrainPoint[]): PathPoint[] {
   return result;
 }
 const gradingPaths = routeControls.map(route => ({ ...route, points: sampleGradingPath(route.controls) }));
-interface GradingSegment { a: PathPoint; b: PathPoint; length2: number; route: number }
+interface GradingSegment { a: PathPoint; b: PathPoint; dx: number; dz: number; length2: number; length: number; route: number }
 const gradingBins = new Map<string, GradingSegment[]>();
 const BIN_SIZE = 24, GRADING_RADIUS = 32;
 for (const [route, path] of gradingPaths.entries()) for (let i = 1; i < path.points.length; i++) {
-  const a = path.points[i - 1], b = path.points[i], segment = { a, b, route, length2: (b.x - a.x) ** 2 + (b.z - a.z) ** 2 };
+  const a = path.points[i - 1], b = path.points[i], dx = b.x - a.x, dz = b.z - a.z;
+  const length2 = dx * dx + dz * dz;
+  const segment = { a, b, route, dx, dz, length2, length: Math.sqrt(length2) };
   for (let bx = Math.floor((Math.min(a.x, b.x) - GRADING_RADIUS) / BIN_SIZE); bx <= Math.floor((Math.max(a.x, b.x) + GRADING_RADIUS) / BIN_SIZE); bx++)
     for (let bz = Math.floor((Math.min(a.z, b.z) - GRADING_RADIUS) / BIN_SIZE); bz <= Math.floor((Math.max(a.z, b.z) + GRADING_RADIUS) / BIN_SIZE); bz++) {
       const key = `${bx},${bz}`, bin = gradingBins.get(key) ?? []; bin.push(segment); gradingBins.set(key, bin);
@@ -200,7 +206,7 @@ function padDistance(x: number, z: number, minX: number, maxX: number, minZ: num
 /** One continuous sand surface. Architecture and the stair ramps are separate. */
 export function terrainHeight(x: number, z: number): number {
   const lakeDistance = lakeMayBeWithin(x, z, 8) ? lakeSignedDistance(x, z) : 8;
-  if (lakeDistance <= 0) return LAKE_WATER_LEVEL - Math.min(4.2, -lakeDistance * .45);
+  if (lakeDistance <= 0) return LAKE_WATER_LEVEL - lakeBedDepth(lakeDistance);
   const broad = (Math.sin(z * .018 + x * .006) * 1.1 + Math.cos(z * .011 - x * .014) * .55) * (1 - smooth(125, 190, x) * .65);
   let height = sandProfile(x - Math.sin(z * .013) * 3) + broad;
   // Broad shoulders join each building pad back into sand, rather than creating
@@ -215,30 +221,7 @@ export function terrainHeight(x: number, z: number): number {
   const cliff = fromTerrainPoint('cliff', { x, z });
   const cliffPad = padDistance(cliff.x, cliff.z, 106, 138, -105, -37.5);
   height = lerp(height, 9.975, 1 - smooth(0, 18, cliffPad));
-  const closestByRoute = gradingPaths.map(() => ({ distance2: GRADING_RADIUS ** 2, weightedHeight: 0, weight: 0 }));
-  const bin = gradingBins.get(`${Math.floor(x / BIN_SIZE)},${Math.floor(z / BIN_SIZE)}`) ?? [];
-  for (const { a, b, length2, route } of bin) {
-    const t = clamp(((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / length2);
-    const distance2 = (x - lerp(a.x, b.x, t)) ** 2 + (z - lerp(a.z, b.z, t)) ** 2;
-    if (distance2 >= GRADING_RADIUS ** 2) continue;
-    const nearest = closestByRoute[route];
-    if (distance2 < nearest.distance2) {
-      const scale = Math.exp((distance2 - nearest.distance2) / 1.44);
-      nearest.weight *= scale; nearest.weightedHeight *= scale; nearest.distance2 = distance2;
-    }
-    // A soft nearest-segment blend keeps the sand continuous at a curved road's
-    // medial axis; selecting one segment's height creates invisible slope walls.
-    const weight = Math.exp((nearest.distance2 - distance2) / 1.44) * Math.sqrt(length2);
-    nearest.weight += weight; nearest.weightedHeight += weight * lerp(a.y, b.y, t);
-  }
-  let roadWeight = 0, roadWeightedHeight = 0, strongestBlend = 0;
-  for (const road of closestByRoute) {
-    if (!road.weight) continue;
-    const distance = Math.sqrt(road.distance2), blend = 1 - smooth(3.4, GRADING_RADIUS, distance);
-    const weight = blend / (1 + Math.max(0, distance - 3.4) ** 2);
-    roadWeight += weight; roadWeightedHeight += weight * road.weightedHeight / road.weight; strongestBlend = Math.max(strongestBlend, blend);
-  }
-  if (roadWeight > 0) height = lerp(height, roadWeightedHeight / roadWeight, strongestBlend);
+  height = gradeRoad(x, z, height);
   // Keep sand below the model's existing floor slabs inside the actual footprint.
   const floor = TERRAIN_COURTYARD_EXPANSION.floor;
   height = lerp(height, TERRAIN_REGIONS.courtyard.target.y - .025, 1 - smooth(0, 1.5, padDistance(courtyard.x, courtyard.z, floor.minX, floor.maxX, floor.minZ, floor.maxZ)));
@@ -248,6 +231,33 @@ export function terrainHeight(x: number, z: number): number {
   if (lakeDistance >= 8) return height;
   const bank = LAKE_WATER_LEVEL + lakeDistance * .19;
   return lerp(bank, height, smooth(0, 8, lakeDistance));
+}
+function gradeRoad(x: number, z: number, height: number) {
+  const bin = gradingBins.get(`${Math.floor(x / BIN_SIZE)},${Math.floor(z / BIN_SIZE)}`);
+  if (!bin) return height;
+  const closestByRoute = gradingPaths.map(() => ({ distance2: GRADING_RADIUS ** 2, weightedHeight: 0, weight: 0 }));
+  for (const { a, b, dx, dz, length2, length, route } of bin) {
+    const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / length2);
+    const distance2 = (x - (a.x + dx * t)) ** 2 + (z - (a.z + dz * t)) ** 2;
+    if (distance2 >= GRADING_RADIUS ** 2) continue;
+    const nearest = closestByRoute[route];
+    if (distance2 < nearest.distance2) {
+      const scale = Math.exp((distance2 - nearest.distance2) / 1.44);
+      nearest.weight *= scale; nearest.weightedHeight *= scale; nearest.distance2 = distance2;
+    }
+    // A soft nearest-segment blend keeps the sand continuous at a curved road's
+    // medial axis; selecting one segment's height creates invisible slope walls.
+    const weight = Math.exp((nearest.distance2 - distance2) / 1.44) * length;
+    nearest.weight += weight; nearest.weightedHeight += weight * lerp(a.y, b.y, t);
+  }
+  let roadWeight = 0, roadWeightedHeight = 0, strongestBlend = 0;
+  for (const road of closestByRoute) {
+    if (!road.weight) continue;
+    const distance = Math.sqrt(road.distance2), blend = 1 - smooth(3.4, GRADING_RADIUS, distance);
+    const weight = blend / (1 + Math.max(0, distance - 3.4) ** 2);
+    roadWeight += weight; roadWeightedHeight += weight * road.weightedHeight / road.weight; strongestBlend = Math.max(strongestBlend, blend);
+  }
+  return roadWeight > 0 ? lerp(height, roadWeightedHeight / roadWeight, strongestBlend) : height;
 }
 export const TERRAIN_ROUTES: readonly TerrainRoute[] = gradingPaths.map(({ id, width, points }) => ({
   id, width, points: points.map(({ x, z }) => ({ x, y: terrainHeight(x, z), z })),

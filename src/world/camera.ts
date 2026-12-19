@@ -64,6 +64,10 @@ export interface CameraSpace {
   subjectHeight?: number;
 }
 const defaultSpace: CameraSpace = { boxes: cameraBoxes, cylinders: WORLD_CAMERA_CYLINDERS };
+const ARM_RETREAT = .04;
+// A wall just beyond the desired eye can still shorten the arm. Keep a
+// millimetre of slack for the rigid world-to-venue conversion at either end.
+const ARM_MARGIN = ARM_RETREAT + .001;
 
 /** Sweep a small camera volume, not merely its centre, from a valid player anchor. */
 export function clearCameraPosition(target: THREE.Vector3, desired: THREE.Vector3, space: CameraSpace = defaultSpace): THREE.Vector3 {
@@ -72,12 +76,15 @@ export function clearCameraPosition(target: THREE.Vector3, desired: THREE.Vector
   if (distance < .00001) return desired.clone();
   const ray = new THREE.Ray(target, direction.normalize());
   const intersection = new THREE.Vector3();
+  const sweep = new THREE.Box3();
+  if (space.boxes.length) sweep.expandByPoint(target).expandByPoint(desired).expandByScalar(ARM_MARGIN);
   for (const box of space.boxes) {
+    if (!sweep.intersectsBox(box)) continue;
     // A contained target can occur only with an invalid/stale anchor. Do not jump
     // to the far exit of a solid and pretend that it is a clear line of sight.
     if (box.containsPoint(target)) { distance = 0; break; }
     const hit = ray.intersectBox(box, intersection);
-    if (hit) distance = Math.min(distance, Math.max(0, target.distanceTo(hit) - .04));
+    if (hit) distance = Math.min(distance, Math.max(0, target.distanceTo(hit) - ARM_RETREAT));
   }
   // All walls of a venue share one rigid transform. Reuse its ray without
   // mutating the world ray or changing the order of intersection tests.
@@ -87,23 +94,25 @@ export function clearCameraPosition(target: THREE.Vector3, desired: THREE.Vector
     if (!localRay || item.inverse !== lastInverse) {
       localRay ??= new THREE.Ray();
       localRay.copy(ray).applyMatrix4(item.inverse);
+      sweep.makeEmpty().expandByPoint(localRay.origin).expandByPoint(localRay.at(distance, intersection)).expandByScalar(ARM_MARGIN);
       lastInverse = item.inverse;
     }
+    if (!sweep.intersectsBox(item.bounds)) continue;
     if(item.bounds.containsPoint(localRay.origin)){distance=0;break;}
     const hit=localRay.intersectBox(item.bounds,intersection);
     // Region matrices contain rotation and translation only, so ray distances
     // are identical in local metres and world metres.
-    if(hit)distance=Math.min(distance,Math.max(0,localRay.origin.distanceTo(hit)-.04));
+    if(hit)distance=Math.min(distance,Math.max(0,localRay.origin.distanceTo(hit)-ARM_RETREAT));
   }
   // A hit can shorten the arm by a further .04 m even past its endpoint.
-  const reach = CAMERA_CLEARANCE + .041;
+  const reach = CAMERA_CLEARANCE + ARM_MARGIN;
   const minX = Math.min(target.x, desired.x) - reach, maxX = Math.max(target.x, desired.x) + reach;
   const minZ = Math.min(target.z, desired.z) - reach, maxZ = Math.max(target.z, desired.z) + reach;
   for (const cylinder of space.cylinders) {
     if (cylinder.x + cylinder.radius < minX || cylinder.x - cylinder.radius > maxX ||
         cylinder.z + cylinder.radius < minZ || cylinder.z - cylinder.radius > maxZ) continue;
     const hit = intersectCameraCylinder(ray, cylinder, CAMERA_CLEARANCE);
-    if (hit !== null) distance = Math.min(distance, Math.max(0, hit - .04));
+    if (hit !== null) distance = Math.min(distance, Math.max(0, hit - ARM_RETREAT));
   }
   return target.clone().addScaledVector(direction, distance);
 }

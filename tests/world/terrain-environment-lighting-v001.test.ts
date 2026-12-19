@@ -4,10 +4,11 @@ import { createEnvironmentLighting } from '../../src/world/terrain-environment-l
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function fixture() {
+async function fixture(actor?: THREE.Object3D) {
   const scheduled: FrameRequestCallback[] = [];
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => scheduled.push(callback));
   const scene = new THREE.Scene(), traveler = new THREE.Group(), sun = new THREE.DirectionalLight();
+  if (actor) traveler.add(actor);
   scene.add(traveler, sun, sun.target);
   scene.userData.environmentShadowBounds = new THREE.Box3(new THREE.Vector3(-160,-10,-270), new THREE.Vector3(815,175,400));
   const draws: string[] = [];
@@ -33,10 +34,41 @@ async function fixture() {
     while (scheduled.length) scheduled.shift()!(0);
     return draws.slice();
   }
-  return { scene, lighting, refresh };
+  return { scene, lighting, refresh, traveler, renderer };
 }
 
 describe('streamed environment PCF shadows', () => {
+  it('copies the final animated pose once per draw, including a hidden first-person traveler', async () => {
+    const actor = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    body.name = 'body'; body.castShadow = true;
+    actor.add(body);
+    const { scene, lighting, traveler, renderer } = await fixture(actor);
+    const proxy = scene.getObjectByName('shadow-only-body')!;
+    const update = vi.spyOn(traveler, 'updateWorldMatrix');
+    const camera = new THREE.PerspectiveCamera();
+    function draw() {
+      if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
+      scene.onBeforeRender(renderer, scene, camera, body.geometry, body.material, actor);
+    }
+    traveler.position.set(1, 2, 3); traveler.visible = false;
+    lighting.updateTraveler(traveler.position);
+    actor.rotation.y = .8; body.position.set(1, 0, 0);
+    draw();
+    expect(update).not.toHaveBeenCalled();
+    expect(proxy.matrixWorld.equals(body.matrixWorld)).toBe(true);
+    expect(proxy.visible).toBe(true);
+    actor.visible = false;
+    draw();
+    expect(proxy.visible).toBe(false);
+    scene.matrixWorldAutoUpdate = false;
+    actor.visible = true; traveler.position.x += 2;
+    draw();
+    expect(update).toHaveBeenCalledOnce();
+    expect(proxy.matrixWorld.equals(body.matrixWorld)).toBe(true);
+    lighting.dispose();
+    body.geometry.dispose(); body.material.dispose();
+  });
+
   it('retains identical depth maps and updates old and new regions when a caster moves or disappears', async () => {
     const { scene, lighting, refresh } = await fixture();
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());

@@ -13,9 +13,7 @@ export function environmentOutsideDistance(x:number,z:number) {
 export function environmentCaravanCrest(x:number) {return 237+2.2*Math.sin((x-205)*.032);}
 
 /** Analytic vertex height. No added height anywhere inside TERRAIN_BOUNDS. */
-export function environmentVisualHeight(x:number,z:number):number {
-  const outside=environmentOutsideDistance(x,z);
-  const acceptedBase=terrainHeight(x,z);
+export function environmentVisualHeight(x:number,z:number,acceptedBase=terrainHeight(x,z),outside=environmentOutsideDistance(x,z)):number {
   if(outside===0)return acceptedBase;
   // The gameplay x-profile contains a narrow discovery ridge. Do not extrude
   // that cross-section through every distant dune: it ends in a broad basin.
@@ -63,6 +61,14 @@ export function environmentSampleAxes():{xs:number[];zs:number[]} {
   return {xs:axis(TERRAIN_BOUNDS.minX,TERRAIN_BOUNDS.maxX),zs:axis(TERRAIN_BOUNDS.minZ,TERRAIN_BOUNDS.maxZ)};
 }
 const axes=environmentSampleAxes();
+// All road stones, shadows and props sit on the same immutable triangle grid.
+// Cache only requested rows and keep the original doubles through interpolation.
+const surfaceRows:Float64Array[]=[];
+function surfaceVertex(i:number,j:number) {
+  const row=surfaceRows[j]??=new Float64Array(axes.xs.length).fill(NaN);
+  if(Number.isNaN(row[i]))row[i]=environmentVisualHeight(axes.xs[i],axes.zs[j]);
+  return row[i];
+}
 function interval(values:readonly number[],value:number) {
   let low=0,high=values.length-1;
   while(high-low>1){const middle=(low+high)>>1;if(values[middle]<=value)low=middle;else high=middle;}
@@ -73,9 +79,13 @@ export function environmentSurfaceHeight(x:number,z:number):number {
   const i=interval(axes.xs,x),j=interval(axes.zs,z);
   const x0=axes.xs[i],x1=axes.xs[i+1],z0=axes.zs[j],z1=axes.zs[j+1];
   const u=clamp((x-x0)/(x1-x0)),v=clamp((z-z0)/(z1-z0));
-  const a=environmentVisualHeight(x0,z0),b=environmentVisualHeight(x0,z1);
-  const c=environmentVisualHeight(x1,z0),d=environmentVisualHeight(x1,z1);
-  return (u+v<=1?a+(c-a)*u+(b-a)*v:d+(b-d)*(1-u)+(c-d)*(1-v))+ENVIRONMENT_GROUND_OFFSET;
+  const b=surfaceVertex(i,j+1),c=surfaceVertex(i+1,j);
+  if(u+v<=1){
+    const a=surfaceVertex(i,j);
+    return a+(c-a)*u+(b-a)*v+ENVIRONMENT_GROUND_OFFSET;
+  }
+  const d=surfaceVertex(i+1,j+1);
+  return d+(b-d)*(1-u)+(c-d)*(1-v)+ENVIRONMENT_GROUND_OFFSET;
 }
 
 /** Approved rock shapes are transplanted individually; dimensions refer to visible rock body. */

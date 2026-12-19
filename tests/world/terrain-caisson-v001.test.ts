@@ -1,4 +1,4 @@
-import {readFile} from 'node:fs/promises';
+import { readAssetFile } from '../../scripts/world-paths';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -18,7 +18,7 @@ function simplePanel(shared=false){
   return {root,panel,backing,original};
 }
 async function actualModel(){
-  const bytes=await readFile(new URL('../../public/assets/world/caisson-three-hares/v001/three-hares-caisson.glb',import.meta.url));
+  const bytes=readAssetFile(new URL('../../public/assets/world/caisson-three-hares/v001/three-hares-caisson.glb',import.meta.url));
   const length=bytes.readUInt32LE(12),json=JSON.parse(bytes.subarray(20,20+length).toString());
   json.buffers[0].uri=`data:application/octet-stream;base64,${bytes.subarray(28+length).toString('base64')}`;
   // Decode actual geometry and metadata without introducing a DOM/image loader.

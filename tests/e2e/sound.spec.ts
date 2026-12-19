@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { ColoringLevel, SoundCue, SpotDifferenceLevel } from '../../src/types';
 import type { PuzzleLayout } from '../../src/games/puzzle/rules';
 import { SOUND_SETTINGS_KEY } from '../../src/services/sound-settings';
+import { unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const observation = JSON.parse(readFileSync('src/content/levels/patterns-intro.json', 'utf8')) as SpotDifferenceLevel;
 const coloring = JSON.parse(readFileSync('src/content/levels/coloring-three-rabbits.json', 'utf8')) as ColoringLevel;
@@ -26,6 +27,7 @@ declare global {
 test.setTimeout(60_000);
 
 test.beforeEach(async ({ page }) => {
+  await unlockPatternsForTest(page);
   await page.addInitScript(() => {
     window.__soundStarts = [];
     const durations: [SoundCue, number][] = [
@@ -95,7 +97,8 @@ test('默认温润木石无自动播放，主动试听才启动真实音频，�
   await page.reload();
   await expect(page.getByTestId('sound-enabled')).not.toBeChecked();
   await expect(page.getByTestId('sound-volume')).toHaveValue('23');
-  await page.getByRole('link', { name: '主题', exact: true }).click();
+  await page.getByRole('link', { name: '游戏世界', exact: true }).click();
+  await expect(page).toHaveURL(/\/#\/themes$/);
   await page.getByRole('link', { name: '设置', exact: true }).click();
   await page.waitForTimeout(350);
   expect(await recorded(page)).toEqual([]);
