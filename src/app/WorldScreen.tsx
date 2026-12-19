@@ -39,6 +39,7 @@ import { loadCinematicSeen, saveCinematicSeen } from '../world/character-cinemat
 import { useMogaoExhibit } from './use-mogao-exhibit';
 import { useMogaoHallNarration } from './use-mogao-hall-narration';
 import { useMusicInstrument } from './use-music-instrument';
+import { MusicInstrumentOverlay } from './MusicInstrumentOverlay';
 import { useMusicGuideVoice } from './use-music-guide-voice';
 import type { MusicGalleryExploration } from './use-music-gallery-progress';
 import '../styles/world.css';
@@ -47,7 +48,6 @@ const PORTRAIT_QUERY = '(orientation: portrait)';
 const MogaoExhibitOverlay = lazy(() => import('./MogaoExhibitOverlay').then(module => ({ default: module.MogaoExhibitOverlay })));
 const MogaoHallAStory = lazy(() => import('./MogaoHallAStory'));
 const MogaoRewardOverlay = lazy(() => import('./MogaoRewardOverlay').then(module => ({ default: module.MogaoRewardOverlay })));
-const MusicInstrumentOverlay = lazy(() => import('./MusicInstrumentOverlay').then(module => ({ default: module.MusicInstrumentOverlay })));
 const MusicGuideDialogue = lazy(() => import('./MusicGuideOverlay').then(module => ({ default: module.MusicGuideDialogue })));
 const MusicGuideWardrobe = lazy(() => import('./MusicGuideOverlay').then(module => ({ default: module.MusicGuideWardrobe })));
 const WorldFlyingHistory = lazy(() => import('./WorldFlyingHistory').then(module => ({ default: module.WorldFlyingHistory })));
@@ -705,10 +705,9 @@ export default function WorldScreen(props: Props) {
       blocked={locked || choosing || !!hallStory || !!rewardOverlay || view !== 'follow' || !ready} reducedMotion={props.reducedMotion || systemReduced}
       saveWarning={exhibit.saveWarning} onCloseExhibit={exhibit.closeExhibit} onCloseWall={exhibit.closeWall}
       onCloseArrivalIntro={closeArrivalIntro} onPauseArrival={pauseExploration} onRetrySave={exhibit.retrySave} /></Suspense>}
-    {instrument.instrument && !locked && view === 'follow' && <Suspense fallback={<div className="world-cover">
-      <p role="status">正在打开乐器介绍…</p><button type="button" onClick={instrument.closeInstrument}>关闭</button>
-    </div>}><MusicInstrumentOverlay key={instrument.instrument.id} instrument={instrument.instrument} status={instrument.status}
-      onClose={instrument.closeInstrument} onRetry={instrument.retryInstrument} reducedMotion={props.reducedMotion || systemReduced} /></Suspense>}
+    {instrument.instrument && !locked && view === 'follow' && <MusicInstrumentOverlay key={instrument.instrument.id}
+      instrument={instrument.instrument} status={instrument.status}
+      onClose={instrument.closeInstrument} onRetry={instrument.retryInstrument} reducedMotion={props.reducedMotion || systemReduced} />}
     {wardrobeOpen && !error && <Suspense fallback={locked ? null : <div className="world-cover">
       <p role="status">正在打开装扮…</p><button type="button" onClick={closeMusicGuideWardrobe}>关闭装扮</button>
     </div>}>
