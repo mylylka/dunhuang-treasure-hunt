@@ -102,7 +102,7 @@ export function sanitizeCoWorkMusicCheckpoint(checkpoint: WorldCheckpoint, unloc
 
   if (isMusicWalkSurface(walkSurface)) {
     const navigation = coWorkMusicNavigation.get(composedCourtyard)
-      ?? createMusicInteriorNavigation({ compactBalcony: true, connectedTerrain: true, composedCourtyard });
+      ?? createMusicInteriorNavigation({ ...musicNavigationOptions, composedCourtyard });
     coWorkMusicNavigation.set(composedCourtyard, navigation);
     const local = fromTerrainPoint('music', position);
     const surface = navigation.layout.surfaces.find(({ id }) => id === walkSurface);

@@ -39,6 +39,7 @@ import { loadCinematicSeen, saveCinematicSeen } from '../world/character-cinemat
 import { useMogaoExhibit } from './use-mogao-exhibit';
 import { useMogaoHallNarration } from './use-mogao-hall-narration';
 import { useMusicInstrument } from './use-music-instrument';
+import { MusicInstrumentOverlay } from './MusicInstrumentOverlay';
 import { useMusicGuideVoice } from './use-music-guide-voice';
 import type { MusicGalleryExploration } from './use-music-gallery-progress';
 import '../styles/world.css';
@@ -47,7 +48,6 @@ const PORTRAIT_QUERY = '(orientation: portrait)';
 const MogaoExhibitOverlay = lazy(() => import('./MogaoExhibitOverlay').then(module => ({ default: module.MogaoExhibitOverlay })));
 const MogaoHallAStory = lazy(() => import('./MogaoHallAStory'));
 const MogaoRewardOverlay = lazy(() => import('./MogaoRewardOverlay').then(module => ({ default: module.MogaoRewardOverlay })));
-const MusicInstrumentOverlay = lazy(() => import('./MusicInstrumentOverlay').then(module => ({ default: module.MusicInstrumentOverlay })));
 const MusicGuideDialogue = lazy(() => import('./MusicGuideOverlay').then(module => ({ default: module.MusicGuideDialogue })));
 const MusicGuideWardrobe = lazy(() => import('./MusicGuideOverlay').then(module => ({ default: module.MusicGuideWardrobe })));
 const WorldFlyingHistory = lazy(() => import('./WorldFlyingHistory').then(module => ({ default: module.WorldFlyingHistory })));
@@ -94,7 +94,10 @@ export default function WorldScreen(props: Props) {
   const companionVersion=connectedGalleries || musicSceneryOnly ? 'v002' : rootData?.musicCompanion;
   const companionPreview=companionVersion==='v001'||companionVersion==='v002';
   const musicInteriorPreview=companionVersion==='v002';
-  const musicInstrumentPreview = connectedGalleries || (!musicSceneryOnly && musicInteriorPreview && rootData?.musicInstruments === 'v001');
+  // Co-Work 精简入口不带 data-music-instruments，但乐舞坊二楼已摆好乐器装置，
+  // 点听仍按 v001 资料开放；三馆连通入口照旧读取自己的资料标记。
+  const musicInstrumentPreview = connectedGalleries
+    || (musicInteriorPreview && (musicSceneryOnly || rootData?.musicInstruments === 'v001'));
   const musicGuidePreview = connectedGalleries || (musicInteriorPreview && rootData?.musicGuide === 'v001');
   const musicBalconyV2 = musicSceneryOnly || rootData?.musicBalcony === 'v002';
   const terrainCaisson=terrain&&document.getElementById('root')?.dataset.terrainCaisson==='v001';
@@ -702,10 +705,9 @@ export default function WorldScreen(props: Props) {
       blocked={locked || choosing || !!hallStory || !!rewardOverlay || view !== 'follow' || !ready} reducedMotion={props.reducedMotion || systemReduced}
       saveWarning={exhibit.saveWarning} onCloseExhibit={exhibit.closeExhibit} onCloseWall={exhibit.closeWall}
       onCloseArrivalIntro={closeArrivalIntro} onPauseArrival={pauseExploration} onRetrySave={exhibit.retrySave} /></Suspense>}
-    {instrument.instrument && !locked && view === 'follow' && <Suspense fallback={<div className="world-cover">
-      <p role="status">正在打开乐器介绍…</p><button type="button" onClick={instrument.closeInstrument}>关闭</button>
-    </div>}><MusicInstrumentOverlay key={instrument.instrument.id} instrument={instrument.instrument} status={instrument.status}
-      onClose={instrument.closeInstrument} onRetry={instrument.retryInstrument} reducedMotion={props.reducedMotion || systemReduced} /></Suspense>}
+    {instrument.instrument && !locked && view === 'follow' && <MusicInstrumentOverlay key={instrument.instrument.id}
+      instrument={instrument.instrument} status={instrument.status}
+      onClose={instrument.closeInstrument} onRetry={instrument.retryInstrument} reducedMotion={props.reducedMotion || systemReduced} />}
     {wardrobeOpen && !error && <Suspense fallback={locked ? null : <div className="world-cover">
       <p role="status">正在打开装扮…</p><button type="button" onClick={closeMusicGuideWardrobe}>关闭装扮</button>
     </div>}>
@@ -777,6 +779,6 @@ export default function WorldScreen(props: Props) {
     </GalleryUnlockNotice>}
     {choosing && !error && <WorldCultureChoice blocked={locked} onReturn={finishEvent} onReplay={event.id==='story-demo'||event.id==='novice-story'?()=>{setStoryReplay(n=>n+1);dispatch({type:'replay'});}:undefined}/>}
     {portraitBlocked && !error && <div className="world-cover world-rotate" data-testid="world-rotate" role="dialog" aria-modal="true" aria-labelledby="world-rotate-title" onKeyDown={trapCoverFocus} tabIndex={-1}><span aria-hidden="true">▭ ↻</span><h2 id="world-rotate-title">横过手机，开始探索</h2><p>请将手机横过来，继续探索和观看故事。</p>{directGameWorld}</div>}
-    {paused && !portraitBlocked && !error && ready && <div className="world-cover world-pause-cover" role="dialog" aria-modal="true" aria-labelledby="world-pause-title" onKeyDown={trapCoverFocus} tabIndex={-1}><h2 id="world-pause-title">探索已暂停</h2><p className="world-desktop-help">WASD 或方向键行走，Shift 跑步。移动鼠标转向，滚轮缩放。右键唤出光标即可点击物品和按钮，再按右键继续漫游。</p><p className="world-touch-help">左下摇杆行走，右侧滑动观察；直接点击物品互动，点击“镜头回正”恢复视角。</p><div><button type="button" className="world-primary" data-testid="world-resume" onClick={() => setPaused(false)}>继续探索</button>{!galleryOccupied && (!connectedGalleries || currentGallery) && <button type="button" data-testid="world-reset" onClick={() => { dispatch({ type: 'exit' }); closeHallStory(); instrument.closeInstrument(); stopGuideVoice(); setWardrobeOpen(false); setRewardOverlay(null); runtime.current?.resetToStart(); setPaused(false); persist(); }}>回到起点</button>}{gameWorldAvailable && <a href="#/themes" onClick={persist}>游戏世界</a>}</div></div>}
+    {paused && !portraitBlocked && !error && ready && <div className="world-cover world-pause-cover" role="dialog" aria-modal="true" aria-labelledby="world-pause-title" onKeyDown={trapCoverFocus} tabIndex={-1}><h2 id="world-pause-title">探索已暂停</h2><p className="world-desktop-help">WASD 或方向键行走，Shift 跑步。移动鼠标转向，滚轮缩放。松开右键或按 Tab 唤出光标，再用左键点击物品或按钮。</p><p className="world-touch-help">左下摇杆行走，右侧滑动观察；直接点击物品互动，点击“镜头回正”恢复视角。</p><div><button type="button" className="world-primary" data-testid="world-resume" onClick={() => setPaused(false)}>继续探索</button>{!galleryOccupied && (!connectedGalleries || currentGallery) && <button type="button" data-testid="world-reset" onClick={() => { dispatch({ type: 'exit' }); closeHallStory(); instrument.closeInstrument(); stopGuideVoice(); setWardrobeOpen(false); setRewardOverlay(null); runtime.current?.resetToStart(); setPaused(false); persist(); }}>回到起点</button>}{gameWorldAvailable && <a href="#/themes" onClick={persist}>游戏世界</a>}</div></div>}
   </div>;
 }

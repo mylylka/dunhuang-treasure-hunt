@@ -188,7 +188,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }) : () => {};
   const upper = options.mogaoUpperVersion === 'v002';
   const musicInterior = options.companionVersion === 'v002';
-  const musicInstrumentDisplay = musicInterior && !musicSceneryOnly && !!options.onMusicInstrument;
+  const musicInstrumentDisplay = musicInterior && (musicSceneryOnly || !!options.onMusicInstrument);
   const interiorNavigation = musicInterior && (options.musicBalconyV2 || musicInstrumentDisplay) ? createMusicInteriorNavigation({
     compactBalcony: options.musicBalconyV2,
     additionalSolids: musicInstrumentDisplay ? MUSIC_INSTRUMENT_DISPLAY_SOLIDS : undefined,

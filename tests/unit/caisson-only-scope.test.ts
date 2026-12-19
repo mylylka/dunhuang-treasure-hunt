@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toTerrainPoint, fromTerrainPoint, TERRAIN_ROUTES, TERRAIN_ANCHORS, TERRAIN_SPAWN } from '../../src/content/world/terrain-layout-v001';
+import { MUSIC_INSTRUMENT_DISPLAY_GROUPS } from '../../src/content/world/music-instrument-display-layout-v001';
 import { completeGalleryCaisson, emptyFirstGallery, loadFirstGallery, FIRST_GALLERY_STORAGE_KEY, CAISSON_ONLY_GALLERY_STORAGE_KEY } from '../../src/services/first-gallery';
 import { CAISSON_ONLY_WORLD_SESSION_KEY } from '../../src/services/first-gallery-entry';
 import { galleryNearby } from '../../src/world/first-gallery-events';
@@ -94,5 +95,14 @@ describe('Co-Work 乐舞坊漫游', () => {
     expect(loadWorldSession(sessionStorage, options).data).toEqual(upstairs);
     expect(sessionStorage.setItem).not.toHaveBeenCalled();
     expect(sanitizeCoWorkMusicCheckpoint({ ...upstairs, position: TERRAIN_ANCHORS.cliffDoor }, true).position).toEqual(TERRAIN_SPAWN);
+  });
+
+  it('旧站位落在新增展台内时，从二楼同层安全点恢复', () => {
+    const { x: safeX, z: safeZ } = toTerrainPoint('music', { x: 43.1, z: -27 });
+    for (const { position: [x, , z] } of MUSIC_INSTRUMENT_DISPLAY_GROUPS) {
+      const position = toTerrainPoint('music', { x, z });
+      const checkpoint = { ...defaultWorldCheckpoint({ ...position, heading: .5 }), walkSurface: 'music-floor-2' };
+      expect(sanitizeCoWorkMusicCheckpoint(checkpoint, true)).toEqual({ ...checkpoint, position: { x: safeX, z: safeZ } });
+    }
   });
 });
