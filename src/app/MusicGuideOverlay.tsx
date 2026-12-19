@@ -1,7 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { worldAssetUrl } from '../content/world/assets';
 import { MUSIC_GUIDE_LINES, MUSIC_GUIDE_OUTFITS, type MusicGuideLineId, type MusicGuideOutfitId } from '../content/world/music-guide-v001';
+import { registerSpeechSkip } from '../services/speech-skip';
 import { DialogCloseButton } from './DialogCloseButton';
+import { WorldSubtitle } from './WorldSubtitle';
 import '../styles/music-guide-overlay.css';
 
 function MusicGuideIntro({ onAdvance }: { onAdvance(): void }) {
@@ -36,6 +38,14 @@ export function MusicGuideDialogue({ line, invitation, nearby, actionLabel, onCa
   onRespond(choice: 'dress' | 'plain' | 'dismiss'): void;
   onInteract(): void;
 }) {
+  useEffect(() => {
+    if (line !== 'upstairs' || invitation || !onSkipUpstairs) return;
+    return registerSpeechSkip(() => {
+      onSkipUpstairs();
+      return true;
+    });
+  }, [line, invitation, onSkipUpstairs]);
+
   useLayoutEffect(() => {
     if (!line || invitation) return;
     // The dialogue is lazy-loaded. Let its first frame paint before enabling audio.
@@ -52,15 +62,15 @@ export function MusicGuideDialogue({ line, invitation, nearby, actionLabel, onCa
   if (!line && !invitation) return nearby && <button type="button" className="music-guide-talk" data-testid="music-guide-interact"
     onClick={onInteract}>{actionLabel}</button>;
   if (line === 'intro') return <MusicGuideIntro onAdvance={onSkipIntro} />;
+  if (line === 'upstairs' && !invitation && onSkipUpstairs) {
+    return <WorldSubtitle text={MUSIC_GUIDE_LINES.upstairs.text} onSkip={onSkipUpstairs} testId="music-guide-dialogue" line={line} />;
+  }
   return <aside className="music-guide-dialogue" aria-label="小导游" data-testid="music-guide-dialogue" data-line={line ?? undefined}>
     {invitation ? <div className="music-guide-invitation" data-testid="music-guide-invitation">
       <button type="button" onClick={() => onRespond('dress')}>帮你装扮</button>
       <button type="button" onClick={() => onRespond('plain')}>穿常服同行</button>
       <button type="button" onClick={() => onRespond('dismiss')}>先自己逛逛</button>
-    </div> : line && <>
-      <p role="status">{MUSIC_GUIDE_LINES[line].text}</p>
-      {line === 'upstairs' && onSkipUpstairs && <button type="button" className="music-guide-skip" onClick={onSkipUpstairs}>跳过讲解</button>}
-    </>}
+    </div> : line && <p role="status">{MUSIC_GUIDE_LINES[line].text}</p>}
   </aside>;
 }
 

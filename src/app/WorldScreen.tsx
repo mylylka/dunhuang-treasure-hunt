@@ -224,6 +224,10 @@ export default function WorldScreen(props: Props) {
     !ready || locked || choosing || exhibitOccupied || view !== 'follow' || !!musicGuide?.showcasing || voicedGuideLine !== presentedGuideLine,
     props.sound, line => runtime.current?.finishMusicGuideLine?.(line),
     (line, playing) => runtime.current?.setMusicGuideVoicePlaying?.(line, playing));
+  const skipUpstairsGuide = useCallback(() => {
+    stopGuideVoice();
+    runtime.current?.finishMusicGuideLine?.('upstairs');
+  }, [stopGuideVoice]);
   const onFlyingCaptionPresented = useCallback((phase: FlyingHistorySnapshot['phase'], chapter: number | null, presented: boolean) => {
     runtime.current?.setFlyingHistoryCaptionPresented?.(phase, chapter, presented);
   }, []);
@@ -640,7 +644,7 @@ export default function WorldScreen(props: Props) {
             onCaptionPresented={onGuideCaptionPresented}
             onInteract={() => runtime.current?.interactMusicGuide?.()}
             onSkipIntro={() => { stopGuideVoice(); runtime.current?.finishMusicGuideLine?.('intro'); }}
-            onSkipUpstairs={musicSceneryOnly ? () => { stopGuideVoice(); runtime.current?.finishMusicGuideLine?.('upstairs'); } : undefined}
+            onSkipUpstairs={musicSceneryOnly ? skipUpstairsGuide : undefined}
             onRespond={choice => { stopGuideVoice(); runtime.current?.respondMusicGuide?.(choice); }} />
         </Suspense>}
         {(upperPreview||musicInteriorPreview) && (!musicSceneryOnly || inMusicGallery) && ready && !arrivalActive && snapshot.stairAssist && (snapshot.stairAssist.up || snapshot.stairAssist.down || snapshot.stairAssist.active) && <nav className="world-stair-assist" aria-label="楼梯辅助">
