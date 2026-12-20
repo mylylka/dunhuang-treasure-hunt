@@ -146,11 +146,13 @@ async function verifyNextPuzzle(page: Page, level: PuzzleLevel) {
   await fits(page);
 }
 
-test('拼图目录有六个位置、三关实际内容，筹备位不可玩且手机横屏滚动可达', async ({ page }, testInfo) => {
+test('Co-Work 拼图目录有五个位置、三关实际内容，筹备位不可玩且手机横屏滚动可达', async ({ page }, testInfo) => {
   expect(puzzles).toHaveLength(3);
   expect(rotations).toHaveLength(1);
   expect(jigsaws.map(level => level.rows * level.columns).sort((a, b) => a - b)).toEqual([12, 20]);
   expect(puzzleRoadmap).toHaveLength(6);
+  const visibleRoadmap = puzzleRoadmap.filter(entry => entry.id !== 'puzzle-caisson-panorama');
+  expect(visibleRoadmap).toHaveLength(5);
   const formalIds = new Set(puzzles.map(level => level.id));
   for (const viewport of [{ width: 1289, height: 930 }, ...supportedResizeViewports(testInfo)]) {
     await page.setViewportSize(viewport);
@@ -159,13 +161,14 @@ test('拼图目录有六个位置、三关实际内容，筹备位不可玩且�
     await expect(page.locator('.level-select-screen')).toHaveAttribute('data-layout', 'scroll');
     const list = page.getByTestId('level-choice-scroll');
     await expect(list).toBeVisible();
-    await expect(page.locator('.level-choice-card')).toHaveCount(6);
+    await expect(page.locator('.level-choice-card')).toHaveCount(5);
+    await expect(page.locator('[data-level-id="puzzle-caisson-panorama"]')).toHaveCount(0);
     if (viewport.width >= 800) await expect.poll(async () => Number(await page.locator('.level-select-screen').getAttribute('data-columns'))).toBeGreaterThanOrEqual(3);
-    await expect(page.getByTestId('level-catalog-summary')).toHaveText('共 6 关3 关开放');
+    await expect(page.getByTestId('level-catalog-summary')).toHaveText('共 5 关3 关开放');
     await expect(page.getByRole('button', { name: '上一页', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '下一页', exact: true })).toHaveCount(0);
     await list.evaluate(element => { element.scrollTop = 0; });
-    await expect(page.locator('.level-choice-card').first()).toHaveAttribute('data-level-id', puzzleRoadmap[0].id);
+    await expect(page.locator('.level-choice-card').first()).toHaveAttribute('data-level-id', visibleRoadmap[0].id);
     const seen = new Map<string, string>();
       const cards = page.locator('.level-choice-card');
       for (const card of await cards.all()) {
@@ -188,7 +191,7 @@ test('拼图目录有六个位置、三关实际内容，筹备位不可玩且�
     await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
     await expect(cards.last()).toBeInViewport({ ratio: .999 });
     await fits(page);
-    expect([...seen.keys()].sort()).toEqual(puzzleRoadmap.map(entry => entry.id).sort());
+    expect([...seen.keys()].sort()).toEqual(visibleRoadmap.map(entry => entry.id).sort());
     expect([...seen.values()].filter(status => status === 'available')).toHaveLength(3);
   }
   expect(await page.evaluate(key => localStorage.getItem(key), progressKey)).toBeNull();
