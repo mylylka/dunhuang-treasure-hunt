@@ -9,11 +9,11 @@ import {
 import { MUSIC_INSTRUMENTS } from '../../src/content/world/music-instruments-v001';
 import { createMusicInstrumentDisplay } from '../../src/world/music-instrument-display';
 
-type Accessor = { bufferView: number; byteOffset?: number; count: number; componentType: number };
+type Accessor = { bufferView: number; byteOffset?: number; count: number; componentType: number; normalized?: boolean };
 type Primitive = { attributes: { POSITION: number }; indices: number };
 type GeometryDocument = { meshes: { primitives: Primitive[] }[]; accessors: Accessor[];
   bufferViews: { byteOffset?: number; byteStride?: number }[] };
-const directory = '../../public/assets/world/music-instrument-display/v001/';
+const directory = '../../public/assets/world/music-instrument-display/v002/';
 
 function glbGeometry(file: string) {
   const data = readAssetFile(new URL(directory + file, import.meta.url));
@@ -29,8 +29,12 @@ function glbGeometry(file: string) {
   const indexSize = indices.componentType === 5123 ? 2 : 4;
   const xyz = new Float32Array(positions.count * 3);
   const triangles = new Uint32Array(indices.count);
+  // The v002 meshes store normalized signed shorts, with two bytes of padding per vertex.
+  expect(positions).toMatchObject({ componentType: 5122, normalized: true });
+  const stride = positionView.byteStride ?? 6;
   for (let i = 0; i < positions.count; i++) for (let axis = 0; axis < 3; axis++) {
-    xyz[3 * i + axis] = data.readFloatLE(positionStart + i * (positionView.byteStride ?? 12) + axis * 4);
+    const value = data.readInt16LE(positionStart + i * stride + axis * 2);
+    xyz[3 * i + axis] = Math.max(-1, value / 32767);
   }
   for (let i = 0; i < indices.count; i++) {
     triangles[i] = indexSize === 2 ? data.readUInt16LE(indexStart + i * indexSize) : data.readUInt32LE(indexStart + i * indexSize);
@@ -72,8 +76,8 @@ describe('second-floor instrument display', () => {
 
   it('keeps posed mesh vertices within the shared player and camera collision footprints', () => {
     const angleAxis = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3();
-    for (const group of MUSIC_INSTRUMENT_DISPLAY_GROUPS) {
-      const geometry = glbGeometry(`${group.id}.glb`);
+    for (const group of MUSIC_INSTRUMENT_DISPLAY_GROUPS) for (const mobile of [false, true]) {
+      const geometry = glbGeometry(`${group.id}${mobile ? '-mobile' : ''}.glb`);
       const positions = geometry.getAttribute('position');
       const boxes = MUSIC_INSTRUMENT_DISPLAY_SOLIDS.filter(solid => solid.id.startsWith(`music-instruments-${group.id}`))
         .map(solid => new THREE.Box3(new THREE.Vector3().fromArray(solid.min), new THREE.Vector3().fromArray(solid.max)).expandByScalar(.00002));
@@ -101,7 +105,8 @@ describe('second-floor instrument display', () => {
     expect(paths).toEqual([]);
     display.update(station, 'music-stair');
     await expect.poll(() => display.inspect().groups.map(group => group.status)).toEqual(['ready', 'failed', 'ready']);
-    expect(paths.map(path => path.split('/').at(-1))).toEqual(['winds-mobile.glb', 'percussion-mobile.glb', 'strings-mobile.glb']);
+    expect(paths).toEqual(['winds-mobile.glb', 'percussion-mobile.glb', 'strings-mobile.glb']
+      .map(name => 'music-instrument-display/v002/' + name));
     expect(display.hasFailure()).toBe(true);
     display.retry();
     await expect.poll(() => display.inspect().groups.every(group => group.status === 'ready')).toBe(true);

@@ -542,7 +542,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     const bytes = progress && response.body ? await readGuideModel(response.body, progress) : await response.arrayBuffer();
     if (disposed || signal.aborted) throw new Error('model-request-cancelled');
     progress?.(null);
-    if (/^desert-decoration\/v01[34]\//.test(path) && !loader.meshoptDecoder && bytes.byteLength >= 20) {
+    if (/^desert-decoration\/v01[345]\//.test(path) && !loader.meshoptDecoder && bytes.byteLength >= 20) {
       // Small uncompressed grass and rocks should draw without waiting for a decoder.
       // The first chunk of a GLB is its UTF-8 JSON manifest.
       const headerSize = Math.min(new DataView(bytes).getUint32(12, true), bytes.byteLength - 20);

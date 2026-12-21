@@ -12,7 +12,7 @@ import type { WorldPoint } from './types';
 type DisplayStatus = 'idle' | 'loading' | 'ready' | 'failed';
 type GroupEntry = { spec: MusicInstrumentDisplayGroup; root: THREE.Group; status: DisplayStatus };
 type ModelLoader = (path: string, signal: AbortSignal) => Promise<THREE.Object3D>;
-const FOLDER = 'music-instrument-display/v001';
+const FOLDER = 'music-instrument-display/v002';
 
 async function loadModel(path: string, signal: AbortSignal) {
   const url = new URL(worldAssetUrl(path), document.baseURI);
