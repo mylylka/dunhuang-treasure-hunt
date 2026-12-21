@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, devices } from 'playwright';
+import lightweightPaths from '../src/content/world/world-light-v001.json' with { type: 'json' };
+
+// Preserve the scope checks when a runtime URL moves out of its original venue.
+const originalNames = new Map(Object.entries(lightweightPaths).map(([original, current]) =>
+  ['/assets/world/' + current, '/assets/world/' + original]));
+const upperModel = '/assets/world/' + lightweightPaths['mogao-upper/v003/upper.glb'];
 
 const output = process.env.DUNHUANG_STARTUP_REPORT_DIR ?? 'work/world/mogao-exhibit-v001';
 const base = process.env.DUNHUANG_PLAYTEST_ORIGIN ?? 'http://127.0.0.1:4230';
@@ -109,14 +115,14 @@ try {
         assert(!startedBeforeReady.some(asset => /(?:-thumb|reward-scroll)\.webp$/.test(asset.path)), 'Reward art started during boot');
         assert(!startedBeforeReady.some(asset => /\/assets\/shared\/bg-(?:portrait|landscape)-/.test(asset.path)), '2D backdrop started during 3D boot');
         if (key === 'hall-b') {
-          assert.deepEqual(report.bootModels.sort(), ['/assets/world/mogao-upper/v003/upper.glb', '/assets/world/traveler-tripo/v002/traveler.glb']);
+          assert.deepEqual(report.bootModels.sort(), ['/assets/world/traveler-tripo/v002/traveler.glb', upperModel].sort());
           if (!fast && cache === 'cold') assert(report.boot.move < 15_000, `Hall B cold: ${report.boot.move} ms`);
         }
         if (key === 'hall-b' || key === 'stairs-start' || key === 'first-gallery') {
           assert(!report.requests.some(asset => /\/assets\/world\/(?:music-pavilion|music-interior|music-three-wall-mural)\//.test(asset.path)), 'Unrelated music room asset requested');
         }
         if (key === 'music-companion') {
-          assert(!startedBeforeReady.some(asset => /\/assets\/world\/(?:mogao[^/]*|first-gallery)\/|\/courtyard\/[^/]+\/[^/]+\.glb$/.test(asset.path)), 'Unrelated exhibit asset requested');
+          assert(!startedBeforeReady.some(asset => /\/assets\/world\/(?:mogao[^/]*|first-gallery)\/|\/courtyard\/[^/]+\/[^/]+\.glb$/.test(originalNames.get(asset.path) ?? asset.path)), 'Unrelated exhibit asset requested');
           assert(!startedBeforeReady.some(asset => /music-balcony-ensemble|music-three-wall-mural|music-instrument-display|mural-original\.png/.test(asset.path)), 'Music detail started before its approach');
         }
       }

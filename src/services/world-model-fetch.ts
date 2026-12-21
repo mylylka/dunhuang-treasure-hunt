@@ -1,10 +1,13 @@
+import { worldAssetPath } from '../content/world/assets';
+
 declare const __WORLD_GLB_REVISIONS__: Record<string, string> | undefined;
 const revisions = typeof __WORLD_GLB_REVISIONS__ === 'undefined' ? {} : __WORLD_GLB_REVISIONS__;
 
 // Some browsers evict these large responses immediately. Keep at most one
 // verified copy per model path. Site storage can be disabled or full.
-const largeModels = new Set(['courtyard/v007/courtyard.glb', 'mogao-upper/v003/mountain.glb',
-  'mogao-upper/v003/interior.glb', 'mogao/v011/mountain.glb']);
+const largeModelPaths = ['courtyard/v007/courtyard.glb', 'mogao-upper/v003/mountain.glb',
+  'mogao-upper/v003/interior.glb', 'mogao/v011/mountain.glb'];
+const largeModels = new Set([...largeModelPaths, ...largeModelPaths.map(worldAssetPath)]);
 const modelCache = 'dunhuang-3d-world-models-v1';
 const revisionHeader = 'X-World-Model-Revision';
 

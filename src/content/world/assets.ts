@@ -1,5 +1,15 @@
+import lightweightPaths from './world-light-v001.json' with { type: 'json' };
+
+// Keep the authored IDs stable for placement, navigation and streaming. Preloads
+// and subsequent fetches must resolve the same file before any cache lookup.
+const runtimePaths = new Map<string, string>(Object.entries(lightweightPaths));
+export function worldAssetPath(path: string): string {
+  return runtimePaths.get(path) ?? path;
+}
+
 /** Separate from the 2D image catalogue: world resources can also be GLB/audio. */
 export function worldAssetUrl(path: string): string {
+  path = worldAssetPath(path);
   if (!/^[a-z0-9][a-z0-9./-]*$/i.test(path) || path.includes('..') || path.split('/').some(part => !part || part === '.')) {
     throw new Error('World asset paths must be relative to assets/world.');
   }

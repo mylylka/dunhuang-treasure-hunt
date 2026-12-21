@@ -4,9 +4,12 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { fromTerrainPoint, LAKE_ORIGIN, TERRAIN_REGIONS, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
 import type { ColoringLevel } from '../../src/types';
 import { useGalleryInspectionStation } from './gallery-unlock-fixtures';
+import { worldAssetPath } from '../../src/content/world/assets';
 
-const muralModel = '/pattern-interactives/v003/mural-station.glb';
-const easelModel = '/pattern-interactives/v002/coloring-station.glb';
+const muralModel = '/' + worldAssetPath('pattern-interactives/v003/mural-station.glb');
+const easelModel = '/' + worldAssetPath('pattern-interactives/v002/coloring-station.glb');
+const thirdGalleryModels = ['mogao-upper/v003/mountain.glb', 'mogao-upper/v003/interior.glb',
+  'mogao-upper/v003/upper.glb', 'mogao-massing/v003/tower.glb'].map(worldAssetPath);
 const scrollRewardArt = '/mogao-exhibit/v001/reward-scroll.webp';
 const musicArrival = '/music-pavilion-arrival/v002/dunhuang-sizhu.mp3';
 const coloringLevel = JSON.parse(readFileSync('src/content/levels/coloring-feitian-lotus.json', 'utf8')) as ColoringLevel;
@@ -38,6 +41,7 @@ const roamingGameWorldLink = (page: Page) => page.getByRole('navigation', { name
 
 function isUnavailableWorldAsset(url: string) {
   const path = new URL(url).pathname;
+  if (thirdGalleryModels.some(model => path.endsWith('/assets/world/' + model))) return true;
   return path.includes('/assets/world/') && /music-|mogao|flying-history|pattern-interactives/.test(path)
     && !path.endsWith('/mogao-upper/v003/mountain-distant-v001.glb') && !path.endsWith(muralModel) && !path.endsWith(easelModel)
     && !path.endsWith(scrollRewardArt);

@@ -23,6 +23,7 @@ import { createMusicInteriorCameraSpace, musicInteriorFollowPose, settleMusicInt
 import { MUSIC_INSTRUMENT_DISPLAY_SOLIDS } from '../content/world/music-instrument-display-layout-v001';
 import { getMusicInteriorStairOptions, startMusicInteriorStairAssist, advanceMusicInteriorStairAssistFrame, advanceMusicInteriorWalkAssistFrame, type MusicInteriorStairAssistState, type MusicInteriorWalkAssistState } from './music-interior-stair-assist';
 import { getUpperStairOptions, startUpperStairAssist, advanceUpperStairAssistFrame, isUpperStairAssistArea, type UpperStairAssistState } from './mogao-upper-stair-assist';
+import { createMogaoStairRenderer, isMogaoStairArea } from './mogao-stair-rendering';
 import { createMogaoGroundGuidance } from './mogao-ground-guidance';
 import upperLayout from '../content/world/mogao-upper-v002.json';
 import { moveUpperPlayer, upperFloorHeight, type UpperWalkState } from './mogao-upper-navigation';
@@ -396,6 +397,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     musicGuideScale: travelerId === 'tripo' ? .72 : 1,
     musicInstrumentDisplay: musicInstrumentDisplay ? { mobile: coarsePointer, onChange: () => schedule() } : undefined,
     firstGalleryStart: options.firstGallery ? checkpoint.position : undefined, companion: !!companion, presentationClips: true, sampleNature: true, terrainVersion:options.terrainVersion, environmentVersion:options.environmentVersion, terrainCaissonVersion:options.terrainCaissonVersion, mogao, mogaoVersion:options.mogaoVersion, mogaoUpperVersion:options.mogaoUpperVersion, mogaoSurfaceVersion:options.mogaoSurfaceVersion, mogaoFacadeVersion:options.mogaoFacadeVersion, musicPavilion: musicPreview, musicVersion: options.musicVersion, musicInteriorVersion:musicInterior?'v001':undefined, flyingAwakened: checkpoint.visitedEvents.includes('flying') } : previewLoading);
+  const renderMogaoStairs = upper && options.mogaoExhibit ? createMogaoStairRenderer(renderer, world) : null;
   let mogaoGamePortal = options.mogaoExhibit?.gamePortalUnlocked ? createMogaoGamePortal(world.scene) : null;
   const createMusicGamePortal = () => createGalleryGamePortal(world.scene, 'music-courtyard-game-portal', MUSIC_GAME_PORTAL_CENTER);
   let musicGamePortal = musicInterior && !musicSceneryOnly && options.musicGamePortal?.unlocked ? createMusicGamePortal() : null;
@@ -984,7 +986,11 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       guidePlayerOccluding = showcasing && !!guide && musicGuideBlockedByTraveler(renderCamera, traveler, guide);
       if (shownGuideCloseup || guidePlayerOccluding) traveler.visible = false;
       oasis?.cullRidge(renderCamera);
-      try { renderer.render(world.scene, renderCamera); }
+      try {
+        const surface = checkpoint.walkSurface;
+        if (renderMogaoStairs && isMogaoStairArea(surface)) renderMogaoStairs(renderCamera, surface);
+        else renderer.render(world.scene, renderCamera);
+      }
       finally {
         traveler.visible = travelerWasVisible;
         if (guide && guideWasVisible !== undefined) guide.visible = guideWasVisible;
@@ -1519,6 +1525,10 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }
   function updateDesertDecoration(now: number) {
     if (!desert || !world.desertDecoration) return;
+    if (renderMogaoStairs && isMogaoStairArea(checkpoint.walkSurface)) {
+      pauseDesert();
+      return;
+    }
     const canStream = canControlCamera() && !galleryWindowBlurred;
     if (!canStream && (!overview || paused || document.hidden || galleryWindowBlurred)) {
       pauseDesert();
