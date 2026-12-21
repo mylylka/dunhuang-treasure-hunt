@@ -97,6 +97,52 @@ import { createDesertDecorationStreaming } from './desert-decoration-streaming';
 import { createDesertOasisStreaming, inOasisRidgeApproach } from './desert-oasis-streaming-v013';
 import type { DiscoveryId, MogaoExhibitHall, WorldCheckpoint, WorldPoint, WorldRuntime, WorldRuntimeOptions, WorldSnapshot, WorldView } from './types';
 
+// A non-owning view of the visible meshes for one compile call.
+// Never reparent a mesh, edit its visible flag or substitute any of its materials.
+class OpeningMeshes extends THREE.Object3D {
+  constructor(private readonly entries: THREE.Mesh[]) { super(); }
+  override traverse(visit: (obj: THREE.Object3D) => void) {
+    for (const entry of this.entries) visit(entry);
+  }
+}
+
+function prepareFirstView(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+  const gl = renderer.getContext();
+  if (gl.isContextLost()) return;
+  const compile = renderer.extensions.has('KHR_parallel_shader_compile');
+  const list: THREE.Mesh[] = [];
+  const maps = new Set<THREE.Texture>();
+  const keys = new Set<string>();
+  camera.updateMatrixWorld();
+  scene.updateMatrixWorld();
+  const matrix = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(matrix, camera.coordinateSystem, camera.reversedDepth);
+  scene.traverseVisible(obj => {
+    if (!(obj instanceof THREE.Mesh) || !obj.layers.test(camera.layers)) return;
+    const m = obj.material as (THREE.Material & {map?: THREE.Texture}) | THREE.Material[];
+    if (Array.isArray(m) || !m.visible || (m.transparent && m.side === THREE.DoubleSide)) return;
+    if (obj.frustumCulled && !obj.intersectsFrustum(frustum)) return;
+    if (compile) {
+      const key = [m.id, obj.type, obj instanceof THREE.InstancedMesh, obj instanceof THREE.SkinnedMesh,
+        !!obj.geometry.attributes.color, !!obj.geometry.attributes.tangent].join('/');
+      if (!keys.has(key)) { list.push(obj); keys.add(key); }
+    }
+    // Large, decoded static maps. Render targets, videos, unready images and tiny maps follow Three.
+    const map = m.map;
+    if (map && !map.isRenderTargetTexture && !(map instanceof THREE.VideoTexture)
+        && !renderer.properties.has(map) && map.version > 0) {
+      const image = map.image as {width?:number;height?:number;complete?:boolean}|undefined;
+      if (image && image.complete !== false && (image.width ?? 0) * (image.height ?? 0) >= 512 * 512) maps.add(map);
+    }
+  });
+  if (list.length) {
+    // Queue compilation before uploading pixels. Do not poll readiness or skip shader checks.
+    renderer.compile(new OpeningMeshes(list), camera, scene);
+    gl.flush();
+  }
+  for (const texture of maps) renderer.initTexture(texture);
+}
+
 export function createWorldRuntime(container: HTMLElement, options: WorldRuntimeOptions): WorldRuntime {
   let disposed = false;
   let loaded = false;
@@ -545,6 +591,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     mouseLook: { surface: container.parentElement ?? container, canCapture: () => !galleryWindowBlurred && !director?.state && canControlCamera() },
   });
   input.setEnabled(false);
+  // The ordinary loading cover stays above the warm page background until the full scene has drawn.
+  if (terrain && options.firstGallery) canvas.style.opacity = "0";
   container.appendChild(canvas);
   const musicAudioInScope = previewResources?.mode !== 'cliff' && previewResources?.mode !== 'courtyard';
   const backgroundMusicPreparation = connected && terrain;
@@ -943,7 +991,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     world.restoreMusicGuidePlain?.();
     manualUpperLanding = false;
   }
-  function render(animationFrame = false) {
+  function render(animationFrame = false, opening = false) {
     if (disposed || failed) return;
     canvas.dataset.cameraYaw=checkpoint.cameraYaw.toFixed(4);
     canvas.dataset.cameraPitch=lookIntent.toFixed(4);
@@ -989,7 +1037,12 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       try {
         const surface = checkpoint.walkSurface;
         if (renderMogaoStairs && isMogaoStairArea(surface)) renderMogaoStairs(renderCamera, surface);
-        else renderer.render(world.scene, renderCamera);
+        else {
+          if (opening && terrain && options.firstGallery) {
+            prepareFirstView(renderer, world.scene, renderCamera);
+          }
+          renderer.render(world.scene, renderCamera);
+        }
       }
       finally {
         traveler.visible = travelerWasVisible;
@@ -1510,7 +1563,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     if (disposed || !width || !height) return;
     viewportWidth = width;
     viewportHeight = height;
-    renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); render();
+    renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+    // Keep camera and drawing-buffer dimensions current behind the cover. Wait for the complete scene.
+    if (loaded || !terrain || !options.firstGallery) render();
   }
   function turnCamera(delta: number) {
     if (!canControlCamera() || !Number.isFinite(delta)) return;
@@ -1687,8 +1742,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       else director?.skip();
     }
     if (oasis) updateDesertDecoration(performance.now());
-    render();
+    render(false, true);
     if (failed) return;
+    if (terrain && options.firstGallery) canvas.style.removeProperty("opacity");
     emit(); options.onReady?.(); schedule();
     if (world.loadGroundDetail) requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!disposed && !failed) void world.loadGroundDetail?.().then(() => schedule());

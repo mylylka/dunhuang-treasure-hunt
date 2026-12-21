@@ -38,10 +38,18 @@ export const CAISSON_TRAVELER_MODEL = 'traveler-tripo/v004/traveler.glb';
 /** Phone-only 2K texture derivative; original geometry and animations are retained. */
 export const TERRAIN_TRAVELER_MOBILE_MODEL = 'traveler-tripo/v003/traveler-mobile-2k-candidate.glb';
 export const TRIPO_TRAVELER_MODEL = 'traveler-tripo/v004/traveler.glb';
+export const TRIPO_TRAVELER_MOBILE_MODEL = 'traveler-tripo/v005/traveler-mobile.glb';
 
 export type TravelerId = 'classic' | 'tripo';
 
 export function travelerModelPath(travelerId: TravelerId, mobile: boolean): string {
-  if (travelerId === 'tripo') return TRIPO_TRAVELER_MODEL;
+  if (travelerId === 'tripo') return mobile ? TRIPO_TRAVELER_MOBILE_MODEL : TRIPO_TRAVELER_MODEL;
   return mobile ? TERRAIN_TRAVELER_MOBILE_MODEL : TERRAIN_TRAVELER_MODEL;
+}
+
+/** Retry only the same traveler's original if its phone derivative is unavailable. */
+export function travelerModelFallback(path: string): string | undefined {
+  if (path === TRIPO_TRAVELER_MOBILE_MODEL) return TRIPO_TRAVELER_MODEL;
+  if (path === TERRAIN_TRAVELER_MOBILE_MODEL) return TERRAIN_TRAVELER_MODEL;
+  return undefined;
 }

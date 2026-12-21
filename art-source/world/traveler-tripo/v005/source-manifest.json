@@ -1,0 +1,37 @@
+{
+  "source": {
+    "path": "public/assets/world/traveler-tripo/v004/traveler.glb",
+    "bytes": 7144556,
+    "sha256": "b7a6c5c7725d147f92594206775e53994574edd5d61eb7f7321ae4cf0318a183"
+  },
+  "output": {
+    "path": "public/assets/world/traveler-tripo/v005/traveler-mobile.glb",
+    "bytes": 5116832,
+    "sha256": "b0bc82ad972c525ab657767a2babc73c9a92c588a64f59bdc3e38b6c33067850"
+  },
+  "texture": {
+    "from": [
+      4096,
+      4096
+    ],
+    "to": [
+      2048,
+      2048
+    ],
+    "format": "RGB JPEG",
+    "resample": "Lanczos",
+    "quality": 92,
+    "subsampling": "4:4:4"
+  },
+  "preserved": {
+    "identicalNonImageBufferViews": 792,
+    "skins": 1,
+    "clips": [
+      "standing_relax.001",
+      "run.001",
+      "walk.001",
+      "look_around.001"
+    ]
+  },
+  "generator": "scripts/prepare-linche-mobile-v001.py, Pillow 12.2.0"
+}

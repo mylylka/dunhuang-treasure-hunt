@@ -1,6 +1,6 @@
 import { Component, type MouseEventHandler, type ReactNode } from 'react';
 
-/** Covers the outer lazy chunk, before WorldScreen's own runtime fallback can mount. */
+/** Covers the asynchronously loaded screen, before WorldScreen's own runtime fallback can mount. */
 export class WorldBoundary extends Component<{ children: ReactNode; gameWorldAvailable: boolean; onDirectGameWorld: MouseEventHandler<HTMLAnchorElement>; onFallback?: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }

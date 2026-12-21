@@ -60,7 +60,7 @@ import {placeTerrainTowerTrees} from './terrain-trees-v001';
 import {TERRAIN_TOWER_TREES} from '../content/world/terrain-trees-v001';
 import {fromTerrainPoint, terrainHeight, toTerrainPoint, TERRAIN_ANCHORS, TERRAIN_SCENERY_SOURCE_OVERRIDES, type TerrainRegion} from '../content/world/terrain-layout-v001';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { CAISSON_TRAVELER_MODEL, TERRAIN_COURTYARD_MODEL, TERRAIN_FIRST_GALLERY_COURTYARD_MODEL, TERRAIN_TRAVELER_MOBILE_MODEL, TERRAIN_TRAVELER_MODEL, TRIPO_TRAVELER_MODEL, WORLD_ART_SAMPLE, worldAssetPath, worldAssetUrl } from '../content/world/assets';
+import { CAISSON_TRAVELER_MODEL, TERRAIN_COURTYARD_MODEL, TERRAIN_FIRST_GALLERY_COURTYARD_MODEL, TRIPO_TRAVELER_MOBILE_MODEL, TRIPO_TRAVELER_MODEL, WORLD_ART_SAMPLE, travelerModelFallback, worldAssetPath, worldAssetUrl } from '../content/world/assets';
 import { tripoTravelerClips } from './tripo-traveler';
 import { connectedGalleryApproachGroups, connectedGalleryEntryGroups, firstGalleryApproachVenue, firstGalleryEntryVenue, firstGalleryStreamRegion, type FirstGalleryVenue } from './first-gallery-streaming';
 import { previewApproachRegions, previewRegionAt, type PreviewResourceGroup, type WorldPreviewResourceProfile } from './preview-resource-profile';
@@ -531,8 +531,9 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     try {
       return await loadSelectedModel(path, signal, progress);
     } catch (error) {
-      if (path !== TERRAIN_TRAVELER_MOBILE_MODEL || disposed || signal.aborted) throw error;
-      return loadSelectedModel(TERRAIN_TRAVELER_MODEL, signal, progress);
+      const fallback = travelerModelFallback(path);
+      if (!fallback || disposed || signal.aborted) throw error;
+      return loadSelectedModel(fallback, signal, progress);
     }
   }
   async function loadSelectedModel(path: string, signal: AbortSignal,
@@ -1001,7 +1002,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   const ready = Promise.race([Promise.all([loading, music?.ready, terrain?.ready, landscapeLoading,bactrianCaravans?.ready,upperLoading,patternLoading,exhibitLoading,guideLoading]),deadline]).then(async ([[courtyard, avatar, [tree, shrub, dunes], [exterior, interior, tower, entry, buddha], towerTreeModels, musicTreeModel, caissonModel],,,landscapeModels,,upperModel,patternModels,exhibit,guideModel]) => {
     if (disposed) return;
     attachLandscape(landscapeModels);
-    const isTripoTraveler = options.travelerPath === TRIPO_TRAVELER_MODEL || options.travelerPath === CAISSON_TRAVELER_MODEL;
+    const isTripoTraveler = options.travelerPath === TRIPO_TRAVELER_MODEL ||
+      options.travelerPath === TRIPO_TRAVELER_MOBILE_MODEL || options.travelerPath === CAISSON_TRAVELER_MODEL;
     const travelerClips = isTripoTraveler ? tripoTravelerClips(avatar.animations) : avatar.animations;
     const required: TravelerAction[] = ['Idle', 'Walk', 'Run'];
     if (options.presentationClips) required.push('Greeting', 'HallLookUp');
