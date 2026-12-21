@@ -6,7 +6,8 @@ import { createAssetReader, modelRevisionKey, publicAssets } from './world-paths
 export function worldModelRevisions(root: string) {
   const revisions: Record<string, string> = {};
   const read = createAssetReader(root);
-  for (const entry of publicAssets(root)) {
+  // Materialized files are listed first. Keep chunk hashes independent of the checkout layout.
+  for (const entry of [...publicAssets(root)].sort()) {
     if (!entry.startsWith('/assets/world/')) continue;
     const path = modelRevisionKey(entry.slice('/assets/world/'.length));
     if (!path) continue;

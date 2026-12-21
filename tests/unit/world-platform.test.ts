@@ -3,11 +3,13 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { dirname, posix, resolve, win32 } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { worldModelRevisions } from '../../scripts/world-model-revisions';
+import * as worldPaths from '../../scripts/world-paths';
 import { graphics, memoryLimits } from '../../scripts/world-host';
 import { budget, compare, MiB } from '../../scripts/world-production';
-import { assertPortableAssets, createAssetReader, inspectionPath, modelRevisionKey, playTarget } from '../../scripts/world-paths';
 
+const { assertPortableAssets, createAssetReader, inspectionPath, modelRevisionKey, playTarget } = worldPaths;
 const host = { ramBytes: 16384 * MiB, freeDiskBytes: 12000 * MiB, threads: 8, pressure: null };
 
 it('uses project assets without depending on a local checkout or accepting arbitrary missing paths', () => {
@@ -15,6 +17,21 @@ it('uses project assets without depending on a local checkout or accepting arbit
   expect(read('public/assets/world/caisson-three-hares/v002/three-hares-caisson.glb').toString('ascii', 0, 4)).toBe('glTF');
   expect(() => read('public/assets/../../README.md')).toThrow('素材路径');
   expect(() => read('public/assets/world/does-not-exist/v001/test.glb')).toThrow('本版缺少素材');
+});
+
+it('emits the same model revision table when local and sparse files arrive in different orders', () => {
+  const traveler = '/assets/world/traveler-tripo/v004/traveler.glb';
+  const ceiling = '/assets/world/caisson-three-hares/v002/three-hares-caisson.glb';
+  const files = vi.spyOn(worldPaths, 'publicAssets');
+  try {
+    files.mockReturnValueOnce(new Set([traveler, ceiling])).mockReturnValueOnce(new Set([ceiling, traveler]));
+    const localFirst = worldModelRevisions(process.cwd());
+    const sparseFirst = worldModelRevisions(process.cwd());
+    expect(Object.keys(localFirst)).toEqual([ceiling, traveler].map(path => path.slice('/assets/world/'.length)));
+    expect(JSON.stringify(localFirst)).toBe(JSON.stringify(sparseFirst));
+  } finally {
+    files.mockRestore();
+  }
 });
 
 it('catches Linux-only missing names and Windows filename conflicts before building', () => {
