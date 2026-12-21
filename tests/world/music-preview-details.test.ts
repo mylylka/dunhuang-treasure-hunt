@@ -85,7 +85,7 @@ describe('second-gallery preview startup', () => {
     }
   });
 
-  it.each(['interior', 'exterior'] as const)('loads the 1K ensemble and fits its mat to v002 for the %s balcony', async variant => {
+  it.each(['interior', 'exterior'] as const)('loads the v003 ensemble and fits its mat to v002 for the %s balcony', async variant => {
     const requests: string[] = [];
     vi.stubGlobal('document', { baseURI: 'http://localhost/music-companion-v002.html' });
     vi.stubGlobal('fetch', vi.fn(async (url: URL) => {
@@ -125,7 +125,7 @@ describe('second-gallery preview startup', () => {
       await pavilion.ready;
       expect(requests.filter(path => path.endsWith('/ensemble.glb'))).toEqual([]);
       expect(await pavilion.loadDetail('balcony')).toBe(true);
-      expect(requests.filter(path => path.endsWith('/ensemble.glb'))).toEqual([`/assets/world/${compactBalcony.asset}`]);
+      expect(requests.filter(path => path.endsWith('/ensemble.glb'))).toEqual(['/assets/world/music-balcony-ensemble/v003/ensemble.glb']);
       expect(pavilion.inspect().balconyEnsemble?.placement).toBe('v002');
       for (const next of compactBalcony.players) {
         const old = originalBalcony.players.find(player => player.id === next.id)!;

@@ -1,0 +1,325 @@
+{
+  "version": "world-light-v001",
+  "approvalDate": "2026-12-21",
+  "baseline": "7da1ee3bfe65e9e37b21a996b28a0916614fba4b",
+  "retainedMusic": "music-venue-v001",
+  "sourceManifest": "work/previews/2026-12-21-co-work-world-light-playtest/assets.json",
+  "sourceManifestSha256": "4f3083d2978384f0bb65464192e20cfe050fa129ffd83d187cf873679205fec7",
+  "files": [
+    {
+      "id": "home",
+      "area": "courtyard",
+      "path": "public/assets/world/world-light/v001/courtyard.glb",
+      "sha256": "5e6264cf13f70c71503a06cfddb481446648583f74626c84d1389f75d89976c0",
+      "bytes": 3695956,
+      "originalPath": "vault:sha256:5e6264cf13f70c71503a06cfddb481446648583f74626c84d1389f75d89976c0",
+      "originalSha256": "5e6264cf13f70c71503a06cfddb481446648583f74626c84d1389f75d89976c0",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/courtyard/v007/courtyard.glb",
+      "previous": {
+        "path": "public/assets/world/courtyard/v007/courtyard.glb",
+        "bytes": 14912608,
+        "sha256": "6db9f3a1fec51488689878145620c4b9cd9b57efb5316ad1a220ef21d6d835b2"
+      }
+    },
+    {
+      "id": "roof",
+      "area": "courtyard",
+      "path": "public/assets/world/world-light/v001/three-hares-caisson.glb",
+      "sha256": "dd330f6237f0e7c6bcaa7d837b930019499f1278fecc59ac7bf0aafc5f42955e",
+      "bytes": 1139396,
+      "originalPath": "vault:sha256:dd330f6237f0e7c6bcaa7d837b930019499f1278fecc59ac7bf0aafc5f42955e",
+      "originalSha256": "dd330f6237f0e7c6bcaa7d837b930019499f1278fecc59ac7bf0aafc5f42955e",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/caisson-three-hares/v002/three-hares-caisson.glb",
+      "previous": {
+        "path": "public/assets/world/caisson-three-hares/v002/three-hares-caisson.glb",
+        "bytes": 4921556,
+        "sha256": "b1c54261689ccbd7a8cd362db78cff6d6d4afad0cd29d4647764e13e5a6383c4"
+      }
+    },
+    {
+      "id": "table",
+      "area": "courtyard",
+      "path": "public/assets/world/world-light/v001/mural-station.glb",
+      "sha256": "8f83a9e37f79fbaa9b00ac62d81642fa624d6b32c6a1ed8319bd528ff340e693",
+      "bytes": 964664,
+      "originalPath": "vault:sha256:8f83a9e37f79fbaa9b00ac62d81642fa624d6b32c6a1ed8319bd528ff340e693",
+      "originalSha256": "8f83a9e37f79fbaa9b00ac62d81642fa624d6b32c6a1ed8319bd528ff340e693",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/pattern-interactives/v003/mural-station.glb",
+      "previous": {
+        "path": "public/assets/world/pattern-interactives/v003/mural-station.glb",
+        "bytes": 3948220,
+        "sha256": "132dd9dc5267e74c33bdd61d9cf756cc37a1f975ffed315e92181d065b92e12e"
+      }
+    },
+    {
+      "id": "easel",
+      "area": "courtyard",
+      "path": "public/assets/world/world-light/v001/coloring-station.glb",
+      "sha256": "4dda68e13a5efb381875ead41f2dfb14bdb12164732486a67ad8b725c1705bb7",
+      "bytes": 824380,
+      "originalPath": "vault:sha256:4dda68e13a5efb381875ead41f2dfb14bdb12164732486a67ad8b725c1705bb7",
+      "originalSha256": "4dda68e13a5efb381875ead41f2dfb14bdb12164732486a67ad8b725c1705bb7",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/pattern-interactives/v002/coloring-station.glb",
+      "previous": {
+        "path": "public/assets/world/pattern-interactives/v002/coloring-station.glb",
+        "bytes": 3382820,
+        "sha256": "2a9145d3facd83faf3bbba0afc8655e56b5b9b50af0bb0e7930caa414bf55485"
+      }
+    },
+    {
+      "id": "rocks",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/rocks.glb",
+      "sha256": "2c9cbbc4914762526eefd56942a01c34f7ab0be7f5c871f89401a7ce448ac3d9",
+      "bytes": 1199032,
+      "originalPath": "vault:sha256:2c9cbbc4914762526eefd56942a01c34f7ab0be7f5c871f89401a7ce448ac3d9",
+      "originalSha256": "2c9cbbc4914762526eefd56942a01c34f7ab0be7f5c871f89401a7ce448ac3d9",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/environment-world/v001/rocks.glb",
+      "previous": {
+        "path": "public/assets/world/environment-world/v001/rocks.glb",
+        "bytes": 4871712,
+        "sha256": "32dc5e54989d4d3babe3c47d51bfced88ece7ff04d961ae83fcb73ad30b54d47"
+      }
+    },
+    {
+      "id": "camel",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/bactrian-camel.webp",
+      "sha256": "5861780f52b77f58947f6a03e5d19e0d6aac109de223450f5cb24a0afa6c13c0",
+      "bytes": 337136,
+      "originalPath": "vault:sha256:5861780f52b77f58947f6a03e5d19e0d6aac109de223450f5cb24a0afa6c13c0",
+      "originalSha256": "5861780f52b77f58947f6a03e5d19e0d6aac109de223450f5cb24a0afa6c13c0",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/visit-light/v002/camel-5861780f52b77f58.webp",
+      "previous": {
+        "path": "public/assets/world/bactrian-caravan/v001/bactrian-camel.png",
+        "bytes": 2071428,
+        "sha256": "97f8d44f81e80f4440b769918403043d166ad784acc7392941e63eeca8bdab2a"
+      }
+    },
+    {
+      "id": "t01",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/t01.glb",
+      "sha256": "47c445128f3a36a8c3f6080ba3cde1714c4f3ee0538b957be16a490140eba1eb",
+      "bytes": 113188,
+      "originalPath": "vault:sha256:47c445128f3a36a8c3f6080ba3cde1714c4f3ee0538b957be16a490140eba1eb",
+      "originalSha256": "47c445128f3a36a8c3f6080ba3cde1714c4f3ee0538b957be16a490140eba1eb",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/t01.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/t01.glb",
+        "bytes": 505544,
+        "sha256": "7331e0dd722a13c060092e03e74be7bdbe3b83b58149d4052927e4f0ec404d6e"
+      }
+    },
+    {
+      "id": "t02",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/t02.glb",
+      "sha256": "64fd61ae8dc4e071405a02ce056c28a12cda604da6f144f060f2e28d864d83e3",
+      "bytes": 140244,
+      "originalPath": "vault:sha256:64fd61ae8dc4e071405a02ce056c28a12cda604da6f144f060f2e28d864d83e3",
+      "originalSha256": "64fd61ae8dc4e071405a02ce056c28a12cda604da6f144f060f2e28d864d83e3",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/t02.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/t02.glb",
+        "bytes": 564704,
+        "sha256": "9e4da734c82708b1fa0121497144c640e143703dd1012afdbfc2281a572c03a6"
+      }
+    },
+    {
+      "id": "c03b",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/c03b.glb",
+      "sha256": "49c8e2975066a58b2296fff0fc9dad67d84b254e403b41137ea6ac9263539558",
+      "bytes": 87652,
+      "originalPath": "vault:sha256:49c8e2975066a58b2296fff0fc9dad67d84b254e403b41137ea6ac9263539558",
+      "originalSha256": "49c8e2975066a58b2296fff0fc9dad67d84b254e403b41137ea6ac9263539558",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/c03b.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/c03b.glb",
+        "bytes": 433028,
+        "sha256": "90755f5d8684659e03b84274ae3951b1514f7a21e3d8d249943944732440c95f"
+      }
+    },
+    {
+      "id": "s04b",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/s04b.glb",
+      "sha256": "4b2506eca6b75252dc074db939ac4a1b2ca53c49b55726967f0e6112afba3662",
+      "bytes": 23860,
+      "originalPath": "vault:sha256:4b2506eca6b75252dc074db939ac4a1b2ca53c49b55726967f0e6112afba3662",
+      "originalSha256": "4b2506eca6b75252dc074db939ac4a1b2ca53c49b55726967f0e6112afba3662",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/s04b.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/s04b.glb",
+        "bytes": 131000,
+        "sha256": "d5755b7eed2fc1f7005971f86a6276db20fd1707b82c5ce93c1e48018f158142"
+      }
+    },
+    {
+      "id": "g02",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/g02.glb",
+      "sha256": "a825cbcaaf8ed23bfb87d86e4f1a43469f14192d93c8440dd57fbf66d2a29c44",
+      "bytes": 17268,
+      "originalPath": "vault:sha256:a825cbcaaf8ed23bfb87d86e4f1a43469f14192d93c8440dd57fbf66d2a29c44",
+      "originalSha256": "a825cbcaaf8ed23bfb87d86e4f1a43469f14192d93c8440dd57fbf66d2a29c44",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/g02.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/g02.glb",
+        "bytes": 78692,
+        "sha256": "448e655f0c6c3fc863a45a38f46a726ac3d561d8e6301e5a2e6b5381a73a888f"
+      }
+    },
+    {
+      "id": "w01b",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/w01b.glb",
+      "sha256": "da0987e3255f99ee03ac91e42a6ec52f8e6bc2d45fb6811b0f1b044bee9497aa",
+      "bytes": 21228,
+      "originalPath": "vault:sha256:da0987e3255f99ee03ac91e42a6ec52f8e6bc2d45fb6811b0f1b044bee9497aa",
+      "originalSha256": "da0987e3255f99ee03ac91e42a6ec52f8e6bc2d45fb6811b0f1b044bee9497aa",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/w01b.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/w01b.glb",
+        "bytes": 103212,
+        "sha256": "04da79fadea5f483ca253a6083d581275866add6c7bb17e4691f99b12d55a63c"
+      }
+    },
+    {
+      "id": "c04",
+      "area": "landscape",
+      "path": "public/assets/world/world-light/v001/c04.glb",
+      "sha256": "8205aa57da4625b10426cb5b7606600fd3251b510a82517b21c40a1892606426",
+      "bytes": 48540,
+      "originalPath": "vault:sha256:8205aa57da4625b10426cb5b7606600fd3251b510a82517b21c40a1892606426",
+      "originalSha256": "8205aa57da4625b10426cb5b7606600fd3251b510a82517b21c40a1892606426",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/desert-decoration/v001/c04.glb",
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v001/c04.glb",
+        "bytes": 203984,
+        "sha256": "ae0c8b596f160a428aa903f9882fcb151a67aecab36f60be120a92e15ceda477"
+      }
+    },
+    {
+      "id": "ground-gravel-color-id",
+      "area": "ground",
+      "path": "public/assets/world/world-light/v001/ground-gravel-color-id.webp",
+      "sha256": "6cb61e6bce4c62ba5e8000364ef12ad4954db5618b83e2d300e140929edbc0c2",
+      "bytes": 281800,
+      "originalPath": "vault:sha256:6cb61e6bce4c62ba5e8000364ef12ad4954db5618b83e2d300e140929edbc0c2",
+      "originalSha256": "6cb61e6bce4c62ba5e8000364ef12ad4954db5618b83e2d300e140929edbc0c2",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/visit-light/v002/ground-gravel-color-id-6cb61e6bce4c62ba.webp",
+      "previous": {
+        "path": "public/assets/world/environment-world/v001/ground-gravel-color-id.png",
+        "bytes": 1200570,
+        "sha256": "f55574eea9eab13d6890aa635333dd5556feb2437355cbc29f42a3a325d60ca5"
+      }
+    },
+    {
+      "id": "ground-gravel-surface",
+      "area": "ground",
+      "path": "public/assets/world/world-light/v001/ground-gravel-surface.webp",
+      "sha256": "250d95aba3786e02a68c2078f05d0969008d591dba23728e59d6fdcdfc9f278a",
+      "bytes": 503122,
+      "originalPath": "vault:sha256:250d95aba3786e02a68c2078f05d0969008d591dba23728e59d6fdcdfc9f278a",
+      "originalSha256": "250d95aba3786e02a68c2078f05d0969008d591dba23728e59d6fdcdfc9f278a",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/visit-light/v002/ground-gravel-surface-250d95aba3786e02.webp",
+      "previous": {
+        "path": "public/assets/world/environment-world/v001/ground-gravel-surface.png",
+        "bytes": 2043688,
+        "sha256": "5a2f4040875c15541e3e3aaf699d75b149aee11a025f958c0ab983046c6a6fe6"
+      }
+    },
+    {
+      "id": "ground-gobi-color-id",
+      "area": "ground",
+      "path": "public/assets/world/world-light/v001/ground-gobi-color-id.webp",
+      "sha256": "f5003968992514171fa081bde11538ca7943358f6f3d3c6aa577594f2865762f",
+      "bytes": 282042,
+      "originalPath": "vault:sha256:f5003968992514171fa081bde11538ca7943358f6f3d3c6aa577594f2865762f",
+      "originalSha256": "f5003968992514171fa081bde11538ca7943358f6f3d3c6aa577594f2865762f",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/visit-light/v002/ground-gobi-color-id-f500396899251417.webp",
+      "previous": {
+        "path": "public/assets/world/environment-world/v001/ground-gobi-color-id.png",
+        "bytes": 1196638,
+        "sha256": "ab1d5b0df042ba55d1bcbe20cace7b53c368abf917950efa696fa5f2a5865577"
+      }
+    },
+    {
+      "id": "ground-gobi-surface",
+      "area": "ground",
+      "path": "public/assets/world/world-light/v001/ground-gobi-surface.webp",
+      "sha256": "3ca22937e1416459fc3cd0e0f7ea5eccaf0cc552fd51fb782f7dbc48e056ac3c",
+      "bytes": 474224,
+      "originalPath": "vault:sha256:3ca22937e1416459fc3cd0e0f7ea5eccaf0cc552fd51fb782f7dbc48e056ac3c",
+      "originalSha256": "3ca22937e1416459fc3cd0e0f7ea5eccaf0cc552fd51fb782f7dbc48e056ac3c",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/visit-light/v002/ground-gobi-surface-3ca22937e1416459.webp",
+      "previous": {
+        "path": "public/assets/world/environment-world/v001/ground-gobi-surface.png",
+        "bytes": 1942059,
+        "sha256": "0e635cb94a9783beb9bbbee6e32fb19a29bc95b0b815271cbfae9c83ae856ac6"
+      }
+    },
+    {
+      "id": "upper",
+      "area": "mogao",
+      "path": "public/assets/world/world-light/v001/upper.glb",
+      "sha256": "43d25a74d4b49c438e64a7ab9ed42922bf29820e27b1690ca33a6545dad34e75",
+      "bytes": 196780,
+      "originalPath": "vault:sha256:43d25a74d4b49c438e64a7ab9ed42922bf29820e27b1690ca33a6545dad34e75",
+      "originalSha256": "43d25a74d4b49c438e64a7ab9ed42922bf29820e27b1690ca33a6545dad34e75",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/mogao-upper/v003/upper.glb",
+      "previous": {
+        "path": "public/assets/world/mogao-upper/v003/upper.glb",
+        "bytes": 1439316,
+        "sha256": "165d4bcf3d6f36454aeadc922a3ac5659b4f1335ef9c1b990e031736c2b42118"
+      }
+    },
+    {
+      "id": "mountain",
+      "area": "mogao",
+      "path": "public/assets/world/world-light/v001/mountain.glb",
+      "sha256": "ae1e951d36bf3ed15e683c54b54c7d4796f2ccb4f1ed5794ab42483f998fc4cb",
+      "bytes": 5548316,
+      "originalPath": "vault:sha256:ae1e951d36bf3ed15e683c54b54c7d4796f2ccb4f1ed5794ab42483f998fc4cb",
+      "originalSha256": "ae1e951d36bf3ed15e683c54b54c7d4796f2ccb4f1ed5794ab42483f998fc4cb",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/mogao-upper/v003/mountain.glb",
+      "previous": {
+        "path": "public/assets/world/mogao-upper/v003/mountain.glb",
+        "bytes": 32288712,
+        "sha256": "1c38939c48e10a3cf84a8e49665c51a86d5581b9f562e45df6c331a83586b5cc"
+      }
+    },
+    {
+      "id": "interior",
+      "area": "mogao",
+      "path": "public/assets/world/world-light/v001/interior.glb",
+      "sha256": "03e880b7ce7d17189ff4f20259801cf7a71f5e06d6c569bf211840b22577a7ce",
+      "bytes": 3499484,
+      "originalPath": "vault:sha256:03e880b7ce7d17189ff4f20259801cf7a71f5e06d6c569bf211840b22577a7ce",
+      "originalSha256": "03e880b7ce7d17189ff4f20259801cf7a71f5e06d6c569bf211840b22577a7ce",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/mogao-upper/v003/interior.glb",
+      "previous": {
+        "path": "public/assets/world/mogao-upper/v003/interior.glb",
+        "bytes": 15375524,
+        "sha256": "5f91afe3fb10b2c8aa654466e3fda7ea894fbe006aca24ba43f02418ef813ee4"
+      }
+    },
+    {
+      "id": "tower",
+      "area": "mogao",
+      "path": "public/assets/world/world-light/v001/tower.glb",
+      "sha256": "b0d7a9782285455064c92c2e2060134c1b79f8aaa3c644bfea0a3332629ca8cf",
+      "bytes": 1069428,
+      "originalPath": "vault:sha256:b0d7a9782285455064c92c2e2060134c1b79f8aaa3c644bfea0a3332629ca8cf",
+      "originalSha256": "b0d7a9782285455064c92c2e2060134c1b79f8aaa3c644bfea0a3332629ca8cf",
+      "preview": "work/builds/2026-12-21-co-work-world-light-playtest/assets/world/mogao-massing/v003/tower.glb",
+      "previous": {
+        "path": "public/assets/world/mogao-massing/v003/tower.glb",
+        "bytes": 4628496,
+        "sha256": "52c47a43f5e78fc394e2a7d9f927c073a7114115f8d5d920fe51ddb9505dfeca"
+      }
+    }
+  ]
+}

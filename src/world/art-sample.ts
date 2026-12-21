@@ -57,7 +57,7 @@ import {placeTerrainTowerTrees} from './terrain-trees-v001';
 import {TERRAIN_TOWER_TREES} from '../content/world/terrain-trees-v001';
 import {fromTerrainPoint, terrainHeight, toTerrainPoint, TERRAIN_ANCHORS, TERRAIN_SCENERY_SOURCE_OVERRIDES, type TerrainRegion} from '../content/world/terrain-layout-v001';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { TERRAIN_COURTYARD_MODEL, TERRAIN_FIRST_GALLERY_COURTYARD_MODEL, TERRAIN_TRAVELER_MOBILE_MODEL, TERRAIN_TRAVELER_MODEL, TRIPO_TRAVELER_MODEL, WORLD_ART_SAMPLE, worldAssetUrl } from '../content/world/assets';
+import { TERRAIN_COURTYARD_MODEL, TERRAIN_FIRST_GALLERY_COURTYARD_MODEL, TRIPO_TRAVELER_MOBILE_MODEL, TRIPO_TRAVELER_MODEL, WORLD_ART_SAMPLE, travelerModelFallback, worldAssetPath, worldAssetUrl } from '../content/world/assets';
 import { tripoTravelerClips } from './tripo-traveler';
 import { connectedGalleryApproachGroups, connectedGalleryEntryGroups, firstGalleryApproachVenue, firstGalleryEntryVenue, firstGalleryStreamRegion, type FirstGalleryVenue } from './first-gallery-streaming';
 import { previewApproachRegions, previewRegionAt, type PreviewResourceGroup, type WorldPreviewResourceProfile } from './preview-resource-profile';
@@ -124,6 +124,8 @@ export interface ArtSampleScene extends GrayboxScene {
   musicInstruments: ReturnType<typeof createMusicInstrumentDisplay> | null;
   mogaoExhibit: ReturnType<typeof createMogaoExhibitScene> | null;
   mogaoHallA: MogaoHallAScene | null;
+  readonly mogaoUpperRoot: THREE.Object3D | null;
+  readonly buddhaRoot: THREE.Object3D | null;
   ready: Promise<void>;
   animationName(): TravelerAction;
   animatePresentation(name: 'Greeting' | 'HallLookUp' | 'LookAround', time: number): void;
@@ -507,8 +509,9 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     try {
       return await loadSelectedModel(path, signal, progress);
     } catch (error) {
-      if (path !== TERRAIN_TRAVELER_MOBILE_MODEL || disposed || signal.aborted) throw error;
-      return loadSelectedModel(TERRAIN_TRAVELER_MODEL, signal, progress);
+      const fallback = travelerModelFallback(path);
+      if (!fallback || disposed || signal.aborted) throw error;
+      return loadSelectedModel(fallback, signal, progress);
     }
   }
   async function loadSelectedModel(path: string, signal: AbortSignal,
@@ -520,7 +523,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     const bytes = progress && response.body ? await readGuideModel(response.body, progress) : await response.arrayBuffer();
     if (disposed || signal.aborted) throw new Error('model-request-cancelled');
     progress?.(null);
-    if (/^desert-decoration\/v01[34]\//.test(path) && !loader.meshoptDecoder && bytes.byteLength >= 20) {
+    if (!loader.meshoptDecoder && bytes.byteLength >= 20 &&
+        /^(?:desert-decoration\/v01[345]|world-light\/v001)\//.test(worldAssetPath(path))) {
       // Small uncompressed grass and rocks should draw without waiting for a decoder.
       // The first chunk of a GLB is its UTF-8 JSON manifest.
       const headerSize = Math.min(new DataView(bytes).getUint32(12, true), bytes.byteLength - 20);
@@ -973,7 +977,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   const ready = Promise.race([Promise.all([loading, music?.ready, terrain?.ready, landscapeLoading,bactrianCaravans?.ready,upperLoading,patternLoading,exhibitLoading,guideLoading]),deadline]).then(async ([[courtyard, avatar, [tree, shrub, dunes], [exterior, interior, tower, entry, buddha], towerTreeModels, musicTreeModel, caissonModel],,,landscapeModels,,upperModel,patternModels,exhibit,guideModel]) => {
     if (disposed) return;
     attachLandscape(landscapeModels);
-    const isTripoTraveler = options.travelerPath === TRIPO_TRAVELER_MODEL;
+    const isTripoTraveler = options.travelerPath === TRIPO_TRAVELER_MODEL ||
+      options.travelerPath === TRIPO_TRAVELER_MOBILE_MODEL;
     const travelerClips = isTripoTraveler ? tripoTravelerClips(avatar.animations) : avatar.animations;
     const required: TravelerAction[] = ['Idle', 'Walk', 'Run'];
     if (options.presentationClips) required.push('Greeting', 'HallLookUp');
@@ -1683,6 +1688,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     get musicInstruments() { return musicInstruments; },
     get mogaoExhibit() { return mogaoExhibit; },
     get mogaoHallA() { return mogaoHallA; },
+    get mogaoUpperRoot() { return hallARoot; },
+    get buddhaRoot() { return buddhaSubject; },
     ...(firstGallery ? { updateFirstGalleryStreaming, firstGalleryEntryStatus,
       firstGalleryCourtyardReady: () => stream.courtyard === 'ready', loadGroundDetail: terrain?.loadGroundDetail } : {}),
     ...(scoped ? { updatePreviewStreaming, previewEntryStatus } : {}),

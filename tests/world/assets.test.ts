@@ -3,7 +3,13 @@ import { readAssetFile } from '../../scripts/world-paths';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { worldAssetUrl } from '../../src/content/world/assets';
 import { worldStoryPreview } from '../../src/content/world/stories';
-import sourceManifest from '../../art-source/world/nine-colored-deer/v001/source-manifest.json';
+
+type StoryFile = {
+  runtimeFile: string; runtimeSha256: string; runtimeBytes: number; runtimeWidth: number; runtimeHeight: number;
+  sourceFile: string; sourceSha256: string; sourceBytes: number; sourceWidth: number; sourceHeight: number;
+};
+const sourceManifest: { files: StoryFile[] } =
+  JSON.parse(readAssetFile('art-source/world/nine-colored-deer/v001/source-manifest.json').toString('utf8'));
 
 const root = new URL('../../', import.meta.url);
 const hash = (data: Buffer) => createHash('sha256').update(data).digest('hex');

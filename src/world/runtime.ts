@@ -21,6 +21,7 @@ import { createMusicInteriorCameraSpace, musicInteriorFollowPose, settleMusicInt
 import { MUSIC_INSTRUMENT_DISPLAY_SOLIDS } from '../content/world/music-instrument-display-layout-v001';
 import { getMusicInteriorStairOptions, startMusicInteriorStairAssist, advanceMusicInteriorStairAssistFrame, advanceMusicInteriorWalkAssistFrame, type MusicInteriorStairAssistState, type MusicInteriorWalkAssistState } from './music-interior-stair-assist';
 import { getUpperStairOptions, startUpperStairAssist, advanceUpperStairAssistFrame, isUpperStairAssistArea, type UpperStairAssistState } from './mogao-upper-stair-assist';
+import { createMogaoStairRenderer, isMogaoStairArea } from './mogao-stair-rendering';
 import { createMogaoGroundGuidance } from './mogao-ground-guidance';
 import upperLayout from '../content/world/mogao-upper-v002.json';
 import { moveUpperPlayer, upperFloorHeight } from './mogao-upper-navigation';
@@ -93,6 +94,52 @@ import { CONNECTED_DESERT_VEGETATION } from '../content/world/desert-vegetation'
 import { createDesertDecorationStreaming } from './desert-decoration-streaming';
 import { createDesertOasisStreaming, inOasisRidgeApproach } from './desert-oasis-streaming-v013';
 import type { DiscoveryId, MogaoExhibitHall, WorldCheckpoint, WorldRuntime, WorldRuntimeOptions, WorldSnapshot, WorldView } from './types';
+
+// A non-owning view of the visible meshes for one compile call.
+// Never reparent a mesh, edit its visible flag or substitute any of its materials.
+class OpeningMeshes extends THREE.Object3D {
+  constructor(private readonly entries: THREE.Mesh[]) { super(); }
+  override traverse(visit: (obj: THREE.Object3D) => void) {
+    for (const entry of this.entries) visit(entry);
+  }
+}
+
+function prepareFirstView(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+  const gl = renderer.getContext();
+  if (gl.isContextLost()) return;
+  const compile = renderer.extensions.has('KHR_parallel_shader_compile');
+  const list: THREE.Mesh[] = [];
+  const maps = new Set<THREE.Texture>();
+  const keys = new Set<string>();
+  camera.updateMatrixWorld();
+  scene.updateMatrixWorld();
+  const matrix = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(matrix, camera.coordinateSystem, camera.reversedDepth);
+  scene.traverseVisible(obj => {
+    if (!(obj instanceof THREE.Mesh) || !obj.layers.test(camera.layers)) return;
+    const m = obj.material as (THREE.Material & {map?: THREE.Texture}) | THREE.Material[];
+    if (Array.isArray(m) || !m.visible || (m.transparent && m.side === THREE.DoubleSide)) return;
+    if (obj.frustumCulled && !obj.intersectsFrustum(frustum)) return;
+    if (compile) {
+      const key = [m.id, obj.type, obj instanceof THREE.InstancedMesh, obj instanceof THREE.SkinnedMesh,
+        !!obj.geometry.attributes.color, !!obj.geometry.attributes.tangent].join('/');
+      if (!keys.has(key)) { list.push(obj); keys.add(key); }
+    }
+    // Large, decoded static maps. Render targets, videos, unready images and tiny maps follow Three.
+    const map = m.map;
+    if (map && !map.isRenderTargetTexture && !(map instanceof THREE.VideoTexture)
+        && !renderer.properties.has(map) && map.version > 0) {
+      const image = map.image as {width?:number;height?:number;complete?:boolean}|undefined;
+      if (image && image.complete !== false && (image.width ?? 0) * (image.height ?? 0) >= 512 * 512) maps.add(map);
+    }
+  });
+  if (list.length) {
+    // Queue compilation before uploading pixels. Do not poll readiness or skip shader checks.
+    renderer.compile(new OpeningMeshes(list), camera, scene);
+    gl.flush();
+  }
+  for (const texture of maps) renderer.initTexture(texture);
+}
 
 export function createWorldRuntime(container: HTMLElement, options: WorldRuntimeOptions): WorldRuntime {
   let disposed = false;
@@ -362,6 +409,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     musicGuideScale: travelerId === 'tripo' ? .72 : 1,
     musicInstrumentDisplay: musicInstrumentDisplay ? { mobile: coarsePointer, onChange: () => schedule() } : undefined,
     firstGalleryStart: options.firstGallery ? checkpoint.position : undefined, companion: !!companion, presentationClips: true, sampleNature: true, terrainVersion:options.terrainVersion, environmentVersion:options.environmentVersion, terrainCaissonVersion:options.terrainCaissonVersion, mogao, mogaoVersion:options.mogaoVersion, mogaoUpperVersion:options.mogaoUpperVersion, mogaoSurfaceVersion:options.mogaoSurfaceVersion, mogaoFacadeVersion:options.mogaoFacadeVersion, musicPavilion: musicPreview, musicVersion: options.musicVersion, musicInteriorVersion:musicInterior?'v001':undefined, flyingAwakened: checkpoint.visitedEvents.includes('flying') } : previewLoading);
+  const renderMogaoStairs = upper && options.mogaoExhibit ? createMogaoStairRenderer(renderer, world) : null;
   let mogaoGamePortal = options.mogaoExhibit?.gamePortalUnlocked ? createMogaoGamePortal(world.scene) : null;
   const createMusicGamePortal = () => createGalleryGamePortal(world.scene, 'music-courtyard-game-portal', MUSIC_GAME_PORTAL_CENTER);
   let musicGamePortal = musicInterior && options.musicGamePortal?.unlocked ? createMusicGamePortal() : null;
@@ -505,6 +553,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     : buddhaDominatesView(terrain ? terrainLocalCamera(camera, 'cliff') : camera);
   const input = createWorldInput(canvas, interact, delta => {if(delta&&!director?.state)turnCamera(delta);}, () => { earlyIntent = true; skipCinematic(); }, { onTilt:delta=>{if(delta&&!director?.state)tiltCamera(delta);}, onZoom:zoomCamera });
   input.setEnabled(false);
+  // The ordinary loading cover stays above the warm page background until the full scene has drawn.
+  if (terrain && options.firstGallery) canvas.style.opacity = "0";
   container.appendChild(canvas);
   const musicAudioInScope = previewResources?.mode !== 'cliff' && previewResources?.mode !== 'courtyard';
   const backgroundMusicPreparation = connected && terrain;
@@ -899,7 +949,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     world.restoreMusicGuidePlain?.();
     manualUpperLanding = false;
   }
-  function render(animationFrame = false) {
+  function render(animationFrame = false, opening = false) {
     if (disposed || failed) return;
     canvas.dataset.cameraYaw=checkpoint.cameraYaw.toFixed(4);
     canvas.dataset.cameraPitch=lookIntent.toFixed(4);
@@ -942,7 +992,16 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       guidePlayerOccluding = showcasing && !!guide && musicGuideBlockedByTraveler(renderCamera, traveler, guide);
       if (shownGuideCloseup || guidePlayerOccluding) traveler.visible = false;
       oasis?.cullRidge(renderCamera);
-      try { renderer.render(world.scene, renderCamera); }
+      try {
+        const surface = checkpoint.walkSurface;
+        if (renderMogaoStairs && isMogaoStairArea(surface)) renderMogaoStairs(renderCamera, surface);
+        else {
+          if (opening && terrain && options.firstGallery) {
+            prepareFirstView(renderer, world.scene, renderCamera);
+          }
+          renderer.render(world.scene, renderCamera);
+        }
+      }
       finally {
         traveler.visible = travelerWasVisible;
         if (guide && guideWasVisible !== undefined) guide.visible = guideWasVisible;
@@ -1437,7 +1496,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     if (disposed || !width || !height) return;
     viewportWidth = width;
     viewportHeight = height;
-    renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); render();
+    renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+    // Keep camera and drawing-buffer dimensions current behind the cover. Wait for the complete scene.
+    if (loaded || !terrain || !options.firstGallery) render();
   }
   function turnCamera(delta: number) {
     if (!canControlCamera() || !Number.isFinite(delta)) return;
@@ -1452,6 +1513,10 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }
   function updateDesertDecoration(now: number) {
     if (!desert || !world.desertDecoration) return;
+    if (renderMogaoStairs && isMogaoStairArea(checkpoint.walkSurface)) {
+      pauseDesert();
+      return;
+    }
     const canStream = canControlCamera() && !galleryWindowBlurred;
     if (!canStream && (!overview || paused || document.hidden || galleryWindowBlurred)) {
       pauseDesert();
@@ -1606,8 +1671,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       else director?.skip();
     }
     if (oasis) updateDesertDecoration(performance.now());
-    render();
+    render(false, true);
     if (failed) return;
+    if (terrain && options.firstGallery) canvas.style.removeProperty("opacity");
     emit(); options.onReady?.(); schedule();
     if (world.loadGroundDetail) requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!disposed && !failed) void world.loadGroundDetail?.().then(() => schedule());

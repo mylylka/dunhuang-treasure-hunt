@@ -20,7 +20,7 @@ import { MUSIC_SESSION_OPTIONS_V4 } from '../world/music-pavilion-rules-v004';
 import { FLYING_VOICE_SESSION_KEY } from '../content/world/flying-dialogue';
 import { MUSIC_SESSION_OPTIONS_V2 } from '../world/music-pavilion-rules-v002';
 import { MUSIC_SESSION_OPTIONS_V3 } from '../world/music-pavilion-rules-v003';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { loadWorldSession, saveWorldSession } from '../world/session';
 import { MUSIC_PLAYER_COLLIDERS, MUSIC_SESSION_KEY } from '../world/music-pavilion-rules';
 import type { WorldCheckpoint } from '../world/types';
@@ -59,15 +59,37 @@ import type { GalleryTaskArea, GalleryTaskId } from '../services/gallery-tasks';
 import { useMusicGalleryProgress } from './use-music-gallery-progress';
 import type { ContentCatalog, GameEvent, Level, LevelMetadata, ProgressData, RegionColors, RegionMaterials, ThemeDefinition } from '../types';
 
-const WorldScreen = lazy(async () => {
-  // The mounted screen imports this same module and handles any failure.
-  // Start it beside the UI chunk instead of waiting for the first React effect.
-  void import('../world/runtime').catch(() => {});
-  const galleryStyles = document.getElementById('root')?.dataset.firstGallery === 'v001'
-    ? import('../world/first-gallery-world-styles') : Promise.resolve();
-  const [screen] = await Promise.all([import('./WorldScreen'), import('../styles/world-preview.css'), galleryStyles]);
-  return screen;
-});
+// A single in-flight request is shared between the confirmation event and the mounted screen.
+type LoadedWorld = typeof import('./WorldScreen').default;
+type OpeningProps = import('react').ComponentProps<LoadedWorld> & { waiting: ReactNode };
+let loadedView: LoadedWorld | undefined;
+let preparingView: Promise<LoadedWorld> | undefined;
+function requestView(): Promise<LoadedWorld> {
+  if (!preparingView) {
+    // WorldScreen handles a runtime error itself. Start the engine and the screen together.
+    void import('../world/runtime').catch(() => {});
+    const galleryStyles = document.getElementById('root')?.dataset.firstGallery === 'v001'
+      ? import('../world/first-gallery-world-styles') : Promise.resolve();
+    preparingView = Promise.all([import('./WorldScreen'), import('../styles/world-preview.css'), galleryStyles])
+      .then(([screen]) => (loadedView = screen.default));
+  }
+  return preparingView;
+}
+function WorldScreen({waiting, ...props}: OpeningProps) {
+  const [View, setView] = useState<LoadedWorld | undefined>(() => loadedView);
+  const [failure, setFailure] = useState<{cause:unknown}>();
+  useEffect(() => {
+    if (View) return;
+    let live = true;
+    void requestView().then(
+      screen => { if (live) setView(() => screen); },
+      cause => { if (live) setFailure({cause}); },
+    );
+    return () => { live = false; };
+  }, [View]);
+  if (failure) throw failure.cause;
+  return View ? <View {...props} /> : waiting;
+}
 
 function hasPlaceholder(catalog: ContentCatalog, ids: string[]) {
   return catalog.assets.some((asset) => ids.includes(asset.id) && asset.placeholder);
@@ -647,6 +669,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       if (previewCheckpoint.current) previewCheckpoint.current = start;
     }
     preloadConfirmedTraveler(id, isMobilePhone(), !hasConfirmedTraveler && !inspectingStation);
+    // Initiate code only after a real confirmation. The mounted boundary owns error presentation.
+    void requestView().catch(() => {});
     saveTravelerSelection(id);
     setTravelerId(id);
     setHasConfirmedTraveler(true);
@@ -655,7 +679,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   const unlockedMapGalleries = !connectedGalleries ? undefined :
     previewAllGalleries ? 3 : gallery && isFirstGalleryUnlocked(gallery.data) ? (musicGallery.unlocked ? 3 : 2) : 1;
   const galleryFallback = firstGallery && !connectedGalleries ? enterGalleryCompatibility : undefined;
-  const renderWorld = (suspended: boolean) => <WorldBoundary gameWorldAvailable={gameWorldAvailable} onDirectGameWorld={openGameWorld} onFallback={galleryFallback}><Suspense fallback={<div className="page empty-state"><h1>正在准备探索世界…</h1>{gameWorldAvailable && <a className={previewHome ? 'button button-plain' : 'button button-secondary'} href="#/themes" onClick={openGameWorld}>直接进入游戏世界</a>}</div>}><WorldScreen
+  const waiting = <div className="page empty-state"><h1>正在准备探索世界…</h1>{gameWorldAvailable && <a className={previewHome ? 'button button-plain' : 'button button-secondary'} href="#/themes" onClick={openGameWorld}>直接进入游戏世界</a>}</div>;
+  const renderWorld = (suspended: boolean) => <WorldBoundary gameWorldAvailable={gameWorldAvailable} onDirectGameWorld={openGameWorld} onFallback={galleryFallback}><Suspense fallback={waiting}><WorldScreen waiting={waiting}
     key={worldRevision} initial={previewCheckpoint.current ?? worldCheckpoint.current} saveWarning={worldWarning} reducedMotion={progress.settings.reducedMotion} sound={sound.preferences}
     gameWorldAvailable={gameWorldAvailable}
     onDirectGameWorld={openGameWorld}

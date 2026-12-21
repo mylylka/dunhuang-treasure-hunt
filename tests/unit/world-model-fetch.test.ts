@@ -45,3 +45,19 @@ it('bypasses cached errors and survives unavailable site storage', async () => {
   await rememberWorldModel(url, new Response(), bytes);
   expect(entries.size).toBe(0);
 });
+
+it('stores the approved courtyard under its own URL and never falls back to the old entry', async () => {
+  const { worldAssetPath } = await import('../../src/content/world/assets');
+  const current = worldAssetPath(path);
+  const currentUrl = new URL('/play/assets/world/' + current, url);
+  vi.stubGlobal('__WORLD_GLB_REVISIONS__', { [path]: 'previous', [current]: revision });
+  const { fetchWorldModel, rememberWorldModel } = await import('../../src/services/world-model-fetch');
+  entries.set(url.href, new Response('original', { headers: { 'X-World-Model-Revision': 'previous' } }));
+  const response = await fetchWorldModel(currentUrl, {});
+  expect(network).toHaveBeenCalledTimes(1);
+  expect(network.mock.calls[0][0].href).toBe(currentUrl.href + '?sha=' + revision);
+  await rememberWorldModel(currentUrl, response, bytes);
+  expect(await (await fetchWorldModel(currentUrl, {})).text()).toBe('verified-model');
+  expect(await (await fetchWorldModel(url, {})).text()).toBe('original');
+  expect(network).toHaveBeenCalledTimes(1);
+});

@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
-import { posix, resolve, win32 } from 'node:path';
+import { dirname, posix, resolve, win32 } from 'node:path';
 import { expect, it } from 'vitest';
 import { graphics, memoryLimits } from '../../scripts/world-host';
 import { budget, compare, MiB } from '../../scripts/world-production';
@@ -91,9 +92,14 @@ it('compares entry performance only across matching browser and device profiles'
 it('serves identical media bytes and range headers through the local HTTP server', async () => {
   const preview = '../../scripts/serve-preview.mjs';
   const { createPreviewServer } = await import(preview);
-  const server: Server = createPreviewServer(resolve('public'));
   const file = '/assets/world/music-pavilion-arrival/v001/dunhuang-sizhu.mp3';
-  const source = await readFile('public' + file);
+  const source = createAssetReader(process.cwd())('public' + file);
+  // The reader must validate the sparse entry and shared bytes before the server can use them.
+  const assetsDirectory = existsSync('public' + file) ? undefined : process.env.DUNHUANG_SHARED_PUBLIC
+    ? resolve(process.env.DUNHUANG_SHARED_PUBLIC)
+    : resolve(dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+      { encoding: 'utf8' }).trimEnd()), 'public');
+  const server: Server = createPreviewServer(resolve('public'), { assetsDirectory });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {

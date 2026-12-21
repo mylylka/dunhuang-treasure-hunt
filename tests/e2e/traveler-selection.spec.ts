@@ -195,3 +195,21 @@ test('2D 直达不加载漫游，首次确认旅人后从院门外开始而非�
   expect(fromEntrance.visitedEvents).toEqual(savedCheckpoint.visitedEvents);
   expect(await page.evaluate(key => localStorage.getItem(key), galleryKey)).toBe(progress);
 });
+
+test('林澈的手机版文件不可用时仍使用同一位旅人入场', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only the phone requests the smaller file.');
+  test.setTimeout(90_000);
+  const { models } = watchAssetRequests(page);
+  const mobile = assetPath(travelerModelPath('tripo', true));
+  const original = assetPath(travelerModelPath('tripo', false));
+  await page.route(url => url.pathname === mobile, route => route.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await avatar(page, 'tripo').tap();
+  await expect(modernRadio(page)).toBeChecked();
+  expect([...models]).toHaveLength(0);
+  await enterButton(page).tap();
+  await expectCourtyardEntrance(page);
+  await expect(page.getByTestId('world-host').locator('canvas')).toHaveCSS('opacity', '1');
+  expect(travelerRequests(models)).toEqual([mobile, original]);
+  expect(await pickedTraveler(page)).toBe('tripo');
+});

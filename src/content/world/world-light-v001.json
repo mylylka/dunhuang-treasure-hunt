@@ -1,0 +1,23 @@
+{
+  "courtyard/v007/courtyard.glb": "world-light/v001/courtyard.glb",
+  "caisson-three-hares/v002/three-hares-caisson.glb": "world-light/v001/three-hares-caisson.glb",
+  "pattern-interactives/v003/mural-station.glb": "world-light/v001/mural-station.glb",
+  "pattern-interactives/v002/coloring-station.glb": "world-light/v001/coloring-station.glb",
+  "environment-world/v001/rocks.glb": "world-light/v001/rocks.glb",
+  "bactrian-caravan/v001/bactrian-camel.png": "world-light/v001/bactrian-camel.webp",
+  "desert-decoration/v001/t01.glb": "world-light/v001/t01.glb",
+  "desert-decoration/v001/t02.glb": "world-light/v001/t02.glb",
+  "desert-decoration/v001/c03b.glb": "world-light/v001/c03b.glb",
+  "desert-decoration/v001/s04b.glb": "world-light/v001/s04b.glb",
+  "desert-decoration/v001/g02.glb": "world-light/v001/g02.glb",
+  "desert-decoration/v001/w01b.glb": "world-light/v001/w01b.glb",
+  "desert-decoration/v001/c04.glb": "world-light/v001/c04.glb",
+  "environment-world/v001/ground-gravel-color-id.png": "world-light/v001/ground-gravel-color-id.webp",
+  "environment-world/v001/ground-gravel-surface.png": "world-light/v001/ground-gravel-surface.webp",
+  "environment-world/v001/ground-gobi-color-id.png": "world-light/v001/ground-gobi-color-id.webp",
+  "environment-world/v001/ground-gobi-surface.png": "world-light/v001/ground-gobi-surface.webp",
+  "mogao-upper/v003/upper.glb": "world-light/v001/upper.glb",
+  "mogao-upper/v003/mountain.glb": "world-light/v001/mountain.glb",
+  "mogao-upper/v003/interior.glb": "world-light/v001/interior.glb",
+  "mogao-massing/v003/tower.glb": "world-light/v001/tower.glb"
+}

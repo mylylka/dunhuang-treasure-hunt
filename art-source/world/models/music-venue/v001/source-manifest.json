@@ -1,0 +1,136 @@
+{
+  "version": "music-venue-v001",
+  "accepted": "2026-12-21",
+  "originalName": "dunhuang-music-models.zip",
+  "originalPath": "vault:sha256:61d55a2e32d82813d838a136363777e3c43beb51e710e704b456d2fea3354867",
+  "originalSha256": "61d55a2e32d82813d838a136363777e3c43beb51e710e704b456d2fea3354867",
+  "originalBytes": 2234089,
+  "files": [
+    {
+      "group": "四位乐师与织毯",
+      "member": "assets/world/music-balcony-ensemble/v002/ensemble.glb",
+      "path": "public/assets/world/music-balcony-ensemble/v003/ensemble.glb",
+      "bytes": 1598320,
+      "sha256": "0e35cdbb4941547906101f5e120a5d291b77521aa3d8a0433eb10a2fd61edb67",
+      "triangles": 80359,
+      "previous": {
+        "path": "public/assets/world/music-balcony-ensemble/v002/ensemble.glb",
+        "bytes": 9567572,
+        "sha256": "553e67f394f6236617d326f4bffc8bf524e44fb9f9ef446e956dba144acc50da",
+        "triangles": 209943
+      }
+    },
+    {
+      "group": "二楼乐器展陈",
+      "member": "assets/world/music-instrument-display/v001/strings.glb",
+      "path": "public/assets/world/music-instrument-display/v002/strings.glb",
+      "bytes": 385752,
+      "sha256": "b79c2a5b1ed33d325edfe73f8fca18a8f1bc854492bc7115047547c7735afc3f",
+      "triangles": 18247,
+      "previous": {
+        "path": "public/assets/world/music-instrument-display/v001/strings.glb",
+        "bytes": 3062752,
+        "sha256": "629a127b30291b2c7d828f070609b90daa463a6e30e7e35ca7e0c7fda5b970d6",
+        "triangles": 47444
+      }
+    },
+    {
+      "group": "二楼乐器展陈",
+      "member": "assets/world/music-instrument-display/v001/strings-mobile.glb",
+      "path": "public/assets/world/music-instrument-display/v002/strings-mobile.glb",
+      "bytes": 259816,
+      "sha256": "9d9b8322c0d0eb4de383e8b865267782df66c17bab1412571f4ce9921bbbe878",
+      "triangles": 11776,
+      "previous": {
+        "path": "public/assets/world/music-instrument-display/v001/strings-mobile.glb",
+        "bytes": 2566332,
+        "sha256": "d6d72c2752041295f61be4e0137e4886c7460274425cd2f1840bb80aba59dc94",
+        "triangles": 47444
+      }
+    },
+    {
+      "group": "二楼乐器展陈",
+      "member": "assets/world/music-instrument-display/v001/winds.glb",
+      "path": "public/assets/world/music-instrument-display/v002/winds.glb",
+      "bytes": 422784,
+      "sha256": "762b3cccbc937bdda3a2c3fc794ab7c54bcbac23579f78c21c89998daef1599b",
+      "triangles": 20325,
+      "previous": {
+        "path": "public/assets/world/music-instrument-display/v001/winds.glb",
+        "bytes": 2975384,
+        "sha256": "0c98895dfdc0e885259a9fa524564e17adf186011c6d79bad966877000ad1aac",
+        "triangles": 51195
+      }
+    },
+    {
+      "group": "二楼乐器展陈",
+      "member": "assets/world/music-instrument-display/v001/winds-mobile.glb",
+      "path": "public/assets/world/music-instrument-display/v002/winds-mobile.glb",
+      "bytes": 276096,
+      "sha256": "5800a33fa014eded99b88be181e2cd99ba649d16a4f040b0959894e2d27c0090",
+      "triangles": 13032,
+      "previous": {
+        "path": "public/assets/world/music-instrument-display/v001/winds-mobile.glb",
+        "bytes": 2467040,
+        "sha256": "e28fcc934726d456df6dc665600f842085c7a023da306d1c7da86fbf89dfef70",
+        "triangles": 51195
+      }
+    },
+    {
+      "group": "二楼乐器展陈",
+      "member": "assets/world/music-instrument-display/v001/percussion.glb",
+      "path": "public/assets/world/music-instrument-display/v002/percussion.glb",
+      "bytes": 385880,
+      "sha256": "3c4b80f513657b3dd8f6adb6c4bbe31c5b82578b114cace5471aba3279404fca",
+      "triangles": 19194,
+      "previous": {
+        "path": "public/assets/world/music-instrument-display/v001/percussion.glb",
+        "bytes": 3304052,
+        "sha256": "0e6d0b714ea722d6ece29c259b60c9b3e02ead24c7a5fbf12c6e65c27c5a9221",
+        "triangles": 48302
+      }
+    },
+    {
+      "group": "二楼乐器展陈",
+      "member": "assets/world/music-instrument-display/v001/percussion-mobile.glb",
+      "path": "public/assets/world/music-instrument-display/v002/percussion-mobile.glb",
+      "bytes": 251980,
+      "sha256": "63728632e579b68feca1c1d41d3a0afc0616be4b6f7b9dc819e781677c9f98f8",
+      "triangles": 12208,
+      "previous": {
+        "path": "public/assets/world/music-instrument-display/v001/percussion-mobile.glb",
+        "bytes": 2770356,
+        "sha256": "d6ec3dab24d8be54f56715931bd5dc36d3cb1450527e2ce3039f30d1664372b2",
+        "triangles": 48302
+      }
+    },
+    {
+      "group": "乐舞坊庭院大树",
+      "member": "assets/world/desert-decoration/v013/tree-9.glb",
+      "path": "public/assets/world/desert-decoration/v015/tree-9.glb",
+      "bytes": 191608,
+      "sha256": "10756e59833b8ff601114d5c0ede4068ff61d21b76af132ba93724707ab509c1",
+      "triangles": 25735,
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v013/tree-9.glb",
+        "bytes": 964568,
+        "sha256": "fbdfeecfbb5e2181ab5a7b9fb4f56007366e8f3a6e143bd461a427d3f88969c8",
+        "triangles": 32885
+      }
+    },
+    {
+      "group": "乐舞坊庭院大树",
+      "member": "assets/world/desert-decoration/v013/tree-9-far.glb",
+      "path": "public/assets/world/desert-decoration/v015/tree-9-far.glb",
+      "bytes": 73976,
+      "sha256": "7c27f5636ea3afbd6227e5b17ce1f943487f42acd8741c4bbe210e90e6cea238",
+      "triangles": 9303,
+      "previous": {
+        "path": "public/assets/world/desert-decoration/v013/tree-9-far.glb",
+        "bytes": 309200,
+        "sha256": "87dff5912dac5ecfa687d8930a192694028f9155567ffbc4e06c54fc30602e1b",
+        "triangles": 10506
+      }
+    }
+  ]
+}

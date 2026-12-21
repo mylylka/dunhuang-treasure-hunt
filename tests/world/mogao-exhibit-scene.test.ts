@@ -8,6 +8,10 @@ import { createMogaoExhibitScene, MOGAO_EXHIBIT_WALLS } from '../../src/world/mo
 import { settleUpperCamera } from '../../src/world/mogao-upper-camera';
 import { MOGAO_BUDDHA_GATE, moveUpperPlayer, upperFromWorld, upperToWorld } from '../../src/world/mogao-upper-navigation';
 import { fitMogaoExhibitEntranceMeshes } from '../../src/world/mogao-upper-presentation';
+import { worldAssetPath } from '../../src/content/world/assets';
+
+const originalUpper = 'mogao-upper/v003/upper.glb';
+const upperBuildings = [originalUpper, worldAssetPath(originalUpper)];
 
 function vector(x: number, y: number, z: number) {
   const world = upperToWorld({ x, y, z });
@@ -198,8 +202,8 @@ describe('Mogao B chamber exhibit placement', () => {
     }
   });
 
-  it('mounts flat doorway ink on surfaces visible from each landing and shares one repeatable scrollwork map', async () => {
-    const file = readAssetFile(new URL('../../public/assets/world/mogao-upper/v003/upper.glb', import.meta.url));
+  it.each(upperBuildings)('mounts flat doorway ink on surfaces visible from each landing and shares one repeatable scrollwork map (%s)', async path => {
+    const file = readAssetFile('public/assets/world/' + path);
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '');
     fitMogaoExhibitEntranceMeshes(scene);
     const exhibition = createMogaoExhibitScene(scene);
@@ -249,8 +253,8 @@ describe('Mogao B chamber exhibit placement', () => {
     }
   });
 
-  it('clears the actual entrance meshes of coincident wall faces without moving the walking openings', async () => {
-    const file = readAssetFile(new URL('../../public/assets/world/mogao-upper/v003/upper.glb', import.meta.url));
+  it.each(upperBuildings)('clears the actual entrance meshes of coincident wall faces without moving the walking openings (%s)', async path => {
+    const file = readAssetFile('public/assets/world/' + path);
     const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '');
     const canopy = scene.getObjectByName('stair-top-ceiling') as THREE.Mesh;
     const jamb = scene.getObjectByName('b-south-west-pier') as THREE.Mesh;
