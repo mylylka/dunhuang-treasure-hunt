@@ -1,0 +1,90 @@
+.tutorial-settings .text-link {
+  margin-left: auto;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.page-play .play-tutorial,
+.hidden-object-ready > .hidden-object-tutorial {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 1px solid #cbb08a;
+  border-radius: 5px;
+  background: #fff6e5;
+  color: #704820;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.page-play .play-tutorial { cursor: pointer; }
+.page-play .play-tutorial:hover { background: #ffedc9; }
+.play-tutorial > span:first-child { text-wrap: balance; }
+.play-tutorial > span[aria-hidden] { font-size: 17px; line-height: 1; }
+
+.page-play .spot-instructions:has(.play-tutorial) { flex-shrink: 1; }
+.coloring-stage-tools .play-tutorial { white-space: normal; }
+.puzzle-screen:has(.play-tutorial) .puzzle-instruction { visibility: hidden; }
+.hidden-object-ready > .hidden-object-tutorial {
+  grid-area: 1/1;
+  max-width: calc(100% - 155px);
+  justify-self: start;
+  align-self: center;
+}
+.hidden-object-ready:has(.hidden-object-tutorial) > .hidden-object-ready-meta { grid-area: 1/1; }
+
+@media (max-height: 600px), (max-width: 950px) {
+  .page-play .play-tutorial,
+  .hidden-object-ready > .hidden-object-tutorial {
+    gap: 5px;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Keep the back link and title on one line so the guide and its controls have room. */
+  .narrow-page:is(.page-help, .page-settings:has(.tutorial-settings)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4px 16px;
+    padding-block: 4px;
+  }
+  .narrow-page:is(.page-help, .page-settings:has(.tutorial-settings)) > .text-page-heading { align-self: center; }
+  .narrow-page:is(.page-help, .page-settings:has(.tutorial-settings)) .text-page-heading h1 { margin: 0; font-size: 22px; }
+  .narrow-page > :is(.text-scroll, .text-page-actions, .settings-developer-link) { grid-column: 1 / -1; }
+  .page-settings > .settings-developer-link { justify-self: end; }
+  .page-help .development-note { padding: 8px 0; }
+  .page-help .development-note h2 { margin-bottom: 4px; }
+}
+
+@media (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 600px) {
+  /* The same two-column control rail leaves the painting and draggable pieces unobstructed. */
+  .page-play .spot-instructions:has(.play-tutorial),
+  .puzzle-screen .puzzle-heading .play-tutorial {
+    grid-area: 6/1/7/3;
+    margin: 3px 0 0;
+    width: 100%;
+    height: auto;
+    position: static;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .spot-screen .play-tutorial,
+  .puzzle-screen .play-tutorial {
+    min-height: 44px;
+    padding: 5px;
+    gap: 3px;
+  }
+  .page-play .gallery-sort-controls .play-tutorial { min-height: 44px; }
+  .shadow-match-status:has(.play-tutorial) { padding: 0; border: 0; background: transparent; }
+  .coloring-screen .play-tutorial { flex: none; align-self: center; }
+  .hidden-object-ready > .hidden-object-tutorial { max-width: calc(100% - 125px); }
+}

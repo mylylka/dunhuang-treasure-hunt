@@ -4,6 +4,7 @@ import { getAssetUrl } from '../content';
 import { PhaserPlayer } from '../runtime/PhaserPlayer';
 import { GroupedLevelTitle, LevelAdvanceControl } from './LevelAdvanceControl';
 import '../styles/spot-difference.css';
+import { PlayTip, usePlayTutorial } from './GameTutorial';
 
 interface Props {
   level: SpotDifferenceLevel;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function SpotDifferenceScreen({ level, catalog, reducedMotion, onBack, onEvent }: Props) {
+  const { visible, finish } = usePlayTutorial('spot-difference');
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState(0);
@@ -26,12 +28,15 @@ export function SpotDifferenceScreen({ level, catalog, reducedMotion, onBack, on
   const disabled = !ready || !!error;
   const emit = useCallback((event: GameEvent) => {
     if (event.type === 'ready') { setReady(true); setError(null); }
-    if (event.type === 'progress') { setFound(event.foundIds.length); setMessage(''); }
+    if (event.type === 'progress') {
+      setFound(event.foundIds.length); setMessage('');
+      if (event.foundIds.length) finish();
+    }
     if (event.type === 'hint') setMessage(event.message);
     if (event.type === 'spot-view-change') setZoom(event.zoom);
     if (event.type === 'error') { setError(event.message); setReady(false); }
     onEvent(event);
-  }, [onEvent]);
+  }, [onEvent, finish]);
   const send = (type: 'hint' | 'restart') => {
     if (type === 'restart') { setMessage(''); setFound(0); }
     setCommand({ type, sequence: ++sequence.current });
@@ -84,7 +89,11 @@ export function SpotDifferenceScreen({ level, catalog, reducedMotion, onBack, on
       <button type="button" className="spot-control" aria-label="重新开始" disabled={disabled}
         onClick={() => send('restart')}><img src={getAssetUrl(catalog, 'icon-restart')} alt="" /><span>重来</span></button>
       <LevelAdvanceControl className="spot-control" />
-      <p id="spot-instructions" className="spot-instructions">点击找不同 · 双指缩放 · 拖动查看</p>
+      <div id="spot-instructions" className="spot-instructions">
+        {visible && !disabled && !message
+          ? <PlayTip step="spot-difference" onDismiss={finish}>点不同处，两幅图都能点。</PlayTip>
+          : '点击找不同 · 双指缩放 · 拖动查看'}
+      </div>
     </aside>
   </div>;
 }

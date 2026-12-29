@@ -1,0 +1,111 @@
+.world-tutorial-approach,
+.world-task-tutorial,
+.gallery-tutorial-caisson {
+  padding: 8px 12px;
+  border: 1px solid #b8986b;
+  border-radius: 5px;
+  background: #fff6e5f5;
+  color: #604422;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 4px 16px #46331f20;
+}
+
+.world-tutorial-approach {
+  position: absolute;
+  bottom: 105px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 36px);
+}
+
+.world-screen .world-tutorial-approach button {
+  flex: none;
+  min-height: 40px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.world-tutorial-journey {
+  max-width: min(490px, calc(100% - 56px));
+  text-align: left;
+}
+
+/* The three-gallery entry also loads the narrow keyboard panel of the old cave preview. */
+#root[data-connected-galleries] .world-controls .world-pointer-hint {
+  max-width: none;
+  line-height: 1.4;
+}
+
+@media (pointer: fine) and (max-width: 640px) {
+  .world-pointer-hint .world-pointer-actions { display: none; }
+}
+
+.world-screen:has(.gallery-warning, .mogao-exhibit-save-warning) .world-tutorial-journey,
+.world-hud:has(.world-mini-map-panel, .world-task-panel:not([hidden])) .world-tutorial-approach {
+  display: none;
+}
+
+.world-tutorial-note {
+  color: #ffe2a9;
+  font-size: clamp(12px, 1.55vw, 16px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.world-tutorial-cursor {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid #b8986b;
+  background: #fff6e5f5;
+  color: #604422;
+  font: 13px/1.5 "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.world-task-tutorial {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -3.5rem;
+  width: 13rem;
+  z-index: 2;
+}
+
+.gallery-mural-invite .gallery-tutorial-interaction {
+  font-size: 13px;
+  color: #684d2f;
+}
+
+.gallery-tutorial-caisson {
+  position: absolute;
+  bottom: 152px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 65%;
+  text-align: center;
+}
+
+@media (pointer: fine) {
+  .gallery-mural-invite:has(.gallery-tutorial-interaction) { bottom: clamp(96px, 12dvh, 105px); }
+  .world-hud:has(.world-stair-assist) .world-tutorial-journey { bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-height: 540px) {
+  .gallery-tutorial-caisson { bottom: 115px; }
+}
+
+@media (max-height: 540px) and (pointer: coarse) {
+  .world-tutorial-approach { bottom: 72px; max-width: max(255px, calc(100% - 305px)); }
+  .world-hud:has(.world-stair-assist) .world-tutorial-journey { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .world-screen .world-tutorial-approach button { min-height: 44px; }
+}

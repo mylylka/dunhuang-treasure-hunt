@@ -6,6 +6,7 @@ import type { ContentCatalog, GameEvent, PuzzleLevel } from '../types';
 import { DialogCloseButton } from './DialogCloseButton';
 import { LevelAdvanceControl } from './LevelAdvanceControl';
 import '../styles/gallery-puzzle.css';
+import { PlayTip, usePlayTutorial } from './GameTutorial';
 
 interface Props { level: PuzzleLevel; catalog: ContentCatalog; onEvent: (event: GameEvent) => void; onBack: () => void; backLabel?: string }
 interface Gesture { pointerId: number; pieceId: number; startX: number; lastX: number; startY: number; lastY: number; startScroll: number; kind: string; mode: 'pending' | 'scroll' | 'drag'; timer?: number }
@@ -25,6 +26,7 @@ function Reference({ url, title, onClose }: { url: string; title: string; onClos
 }
 
 export function GalleryPuzzleScreen({ level, catalog, onEvent, onBack, backLabel = '返回拼图关卡' }: Props) {
+  const { visible, finish } = usePlayTutorial('gallery-order');
   const count = level.sliceCount ?? level.columns;
   const url = getAssetUrl(catalog, level.imageAssetId);
   const image = catalog.assets.find(asset => asset.id === level.imageAssetId)!;
@@ -70,6 +72,7 @@ export function GalleryPuzzleScreen({ level, catalog, onEvent, onBack, backLabel
     capturePositions();
     if (gesture.current?.mode === 'drag') landing.current = id;
     const next = moveGalleryItem(orderRef.current, id, insertion);
+    if (next.some((piece, index) => piece !== orderRef.current[index])) finish();
     orderRef.current = next; setOrder(next); setSelected(id); setMessage('');
     if (isGalleryOrderComplete(next) && !completed.current) {
       completed.current = true; event.current({ type: 'completed', levelId: level.id });
@@ -163,7 +166,13 @@ export function GalleryPuzzleScreen({ level, catalog, onEvent, onBack, backLabel
     </aside>
     <section className="gallery-workspace" aria-label="壁画画面排序">
       <div className="gallery-preview-area"><div key={selected} className="gallery-preview" data-testid="gallery-preview" data-piece-id={selected} style={sliceStyle(selected)} role="img" aria-label={`选中的壁画画面，当前第 ${order.indexOf(selected) + 1} 幅`} /></div>
-      <div className="gallery-sort-controls"><button type="button" data-testid="gallery-move-left" disabled={!ready || order.indexOf(selected) <= 0} onClick={() => move(-1)}>向前移</button><span role="status">{message || `第 ${order.indexOf(selected) + 1} / ${count} 幅`}</span><button type="button" data-testid="gallery-move-right" disabled={!ready || order.indexOf(selected) >= count - 1} onClick={() => move(1)}>向后移</button></div>
+      <div className="gallery-sort-controls">
+        <button type="button" data-testid="gallery-move-left" disabled={!ready || order.indexOf(selected) <= 0} onClick={() => move(-1)}>向前移</button>
+        {visible && ready && !message && !reference
+          ? <PlayTip step="gallery-order" onDismiss={finish}>先选一幅，再用两边的按钮调整顺序。</PlayTip>
+          : <span role="status">{message || `第 ${order.indexOf(selected) + 1} / ${count} 幅`}</span>}
+        <button type="button" data-testid="gallery-move-right" disabled={!ready || order.indexOf(selected) >= count - 1} onClick={() => move(1)}>向后移</button>
+      </div>
       <div ref={tray} className="gallery-tray" data-testid="gallery-tray" role="group" aria-label="拖动排列壁画画面"
         onPointerMove={pointerMove} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={() => { if (gesture.current) cancel(); }}>
         {order.filter(id => id !== dragging).map((id) => {

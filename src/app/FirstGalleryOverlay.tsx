@@ -23,6 +23,8 @@ interface Props {
   onInteract(id: GalleryInteraction): void;
   onColor(checkpoint: WorldCheckpoint, artworkId?: string): boolean;
   onOccupied(value: boolean): void;
+  onTutorialInteraction?(): void;
+  onTutorialCaisson?(): void;
   portalPending?: boolean;
   onPortalPresented?(): void;
   onPortalRead(): void;
@@ -257,19 +259,33 @@ export function FirstGalleryOverlay(props: Props) {
   }, [caissonView, blocked, runtime]);
   const muralText = mural?.text;
   const chooseArtwork = selected && catalog.levels.find(item => item.id === selected.levelId);
+  const interactionHelp = props.onTutorialInteraction && <p className="gallery-tutorial-interaction" role="status" data-testid="gallery-tutorial-interaction">
+    <span className="world-desktop-help">{snapshot.mouseLookActive ? '按一下鼠标右键或 Tab 唤出光标，再用左键点选。' : '用鼠标左键点选下方按钮。'}</span>
+    <span className="world-touch-help">轻点下方按钮，开始探索。</span>
+  </p>;
   return <div className="first-gallery-overlay" data-testid="first-gallery-overlay" data-caisson-view={caissonView || undefined}>
     {!muralVisible && !portalPlaying && !occupied && !blocked && cue && <aside className={`gallery-subtitle${cue.narration === 'easel-color-note' ? ' gallery-subtitle-wide' : ''}${cue.narration ? '' : ' gallery-text-cue'}`} role="status" onClick={skipCue}><p>{cue.text}</p></aside>}
     {!muralVisible && !occupied && !blocked && snapshot.gallery?.gate && <p className="gallery-gate gallery-text-cue" role="status">{snapshot.gallery.gate}</p>}
     {!muralVisible && !portalPlaying && !occupied && ready && !blocked && !snapshot.gallery?.cue && nearby && !muralPreparation && (nearby !== 'mural' || muralRestored) &&
       (nearby !== 'easel' || easelReady) &&
       (nearby !== 'caisson' || (!caissonAssist && !caissonReady)) &&
-      <button className="gallery-interact gallery-text-cue" data-testid="gallery-interact" onClick={() => props.onInteract(nearby)}>{nearby === 'caisson' ? '抬头看看' : nearby === 'easel' && displayedArtwork ? '欣赏或更换画作' : nearby === 'mural' ? '重看壁画' : nearby === 'scroll' && unlocked ? '进入游戏世界' : GALLERY_LABELS[nearby]}</button>}
+      <>
+        {nearby === 'caisson' && props.onTutorialCaisson && <p className="gallery-tutorial-caisson" role="status" data-testid="gallery-tutorial-caisson">
+          <span className="world-desktop-help">{snapshot.mouseLookActive ? '向上移动鼠标，找找藻井。也可按 Tab 唤出光标，再点「抬头看看」。' : '向上拖动视角，或点「抬头看看」，找找藻井。'}</span>
+          <span className="world-touch-help">在屏幕右侧向上滑，或点「抬头看看」，找找天花板中央的藻井。</span>
+        </p>}
+        <button className="gallery-interact gallery-text-cue" data-testid="gallery-interact" onClick={() => {
+          if (nearby === 'caisson') props.onTutorialCaisson?.();
+          props.onInteract(nearby);
+        }}>{nearby === 'caisson' ? '抬头看看' : nearby === 'easel' && displayedArtwork ? '欣赏或更换画作' : nearby === 'mural' ? '重看壁画' : nearby === 'scroll' && unlocked ? '进入游戏世界' : GALLERY_LABELS[nearby]}</button>
+      </>}
     {!muralVisible && !portalPlaying && !occupied && ready && !blocked && snapshot.gallery?.easelInvitation &&
       <section className="gallery-mural-hud gallery-mural-invite" data-testid="gallery-easel-invite" aria-label="画架设色邀请">
         <p className="gallery-text-cue">要看看这个画架吗？</p>
+        {interactionHelp}
         <div className="gallery-mural-actions">
-          <button type="button" className="gallery-primary" onClick={() => runtime?.respondToGalleryEasel?.('look')}>看看画架</button>
-          <button type="button" onClick={() => runtime?.respondToGalleryEasel?.('explore')}>自由探索</button>
+          <button type="button" className="gallery-primary" onClick={() => { props.onTutorialInteraction?.(); runtime?.respondToGalleryEasel?.('look'); }}>看看画架</button>
+          <button type="button" onClick={() => { props.onTutorialInteraction?.(); runtime?.respondToGalleryEasel?.('explore'); }}>自由探索</button>
         </div>
       </section>}
     {!blocked && !occupied && muralPreparation && <p className="gallery-gate gallery-text-cue" role="status">{muralPreparation === 'loading' ? '壁画正在准备…' : '壁画暂时未能载入，可以继续探索。'}</p>}
@@ -284,9 +300,10 @@ export function FirstGalleryOverlay(props: Props) {
     </GalleryUnlockNotice>}
     {muralInvited && !blocked && !occupied && <section className="gallery-mural-hud gallery-mural-invite" data-testid="gallery-mural-invite" aria-label="壁画邀请">
       <p className="gallery-text-cue" role="status">{muralText ?? (muralRestored ? '要再看看这面壁画吗？' : '前面有一面壁画，要过去看看吗？')}</p>
+      {interactionHelp}
       <div className="gallery-mural-actions">
-        <button className="gallery-primary" onClick={() => runtime?.startGalleryMural?.()}>{muralRestored ? '再看一遍' : '玩壁画'}</button>
-        <button onClick={() => runtime?.declineGalleryMural?.()}>自由探索</button>
+        <button className="gallery-primary" onClick={() => { props.onTutorialInteraction?.(); runtime?.startGalleryMural?.(); }}>{muralRestored ? '再看一遍' : '玩壁画'}</button>
+        <button onClick={() => { props.onTutorialInteraction?.(); runtime?.declineGalleryMural?.(); }}>自由探索</button>
       </div>
     </section>}
     {!muralInvited && muralActive && !blocked && !occupied && <aside className={`gallery-mural-hud${muralWide ? ' gallery-mural-summary' : ''}`} data-testid="gallery-mural-guide" data-phase={mural?.phase} aria-label="壁画带看">
