@@ -12,7 +12,7 @@ import { GALLERY_INTRO, GALLERY_TARGETS, type GalleryTarget } from '../content/w
 import { createFirstGalleryNarration } from './first-gallery-narration';
 import type { FirstGalleryNarrationId } from '../content/world/first-gallery-narration';
 import { completeGalleryMuralPart, loadFirstGallery, subscribeFirstGallery, isFirstGalleryUnlocked, isFirstGalleryCeremonyReady, isCaissonOnlyMode, markGalleryIntroductionSeen } from '../services/first-gallery';
-import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable } from './caisson-only-scope';
+import { isCaissonOnlyWalkable, isCoWorkOutdoorWalkable } from './caisson-only-scope';
 import { createMusicCompanionV2 } from './companion-follow-v002';
 import { companionPreviewCheckpointV2, musicGuidePreviewCheckpoint, sanitizeMusicCompanionCheckpoint } from './music-companion-session-v002';
 import { createMusicGuideVisit } from './music-guide-visit';
@@ -158,6 +158,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   const connected = threeGalleries || musicSceneryOnly;
   const previewMusicRoute = connected && !!options.previewAllGalleries;
   const previewAll = threeGalleries && previewMusicRoute;
+  // The Co-Work preview opens the approach, never the cave's indoor streaming or exhibit gates.
+  const previewTowerRoute = musicSceneryOnly && previewMusicRoute;
   const desertVariant = new URLSearchParams(window.location.search).get('desertDecoration');
   const desertEnabled = terrain && (connected || caissonOnly) && !!options.environmentVersion && desertVariant !== '0';
   const compactDesertScenery = desertEnabled && caissonOnly && !musicSceneryOnly;
@@ -370,7 +372,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   };
   let checkpoint: WorldCheckpoint = { ...options.initial, position: terrain ? sanitizeTerrainPosition(options.initial.position, !!options.firstGallery, connected, composedCourtyard, caissonOnly) : sanitizePosition(options.initial.position, musicPreview ? regionColliders : undefined, bounds), cameraYaw: yawLimit(options.initial.cameraYaw), visitedEvents: [...options.initial.visitedEvents] };
   if (musicSceneryOnly) {
-    checkpoint = sanitizeCoWorkMusicCheckpoint(options.initial, canVisitMusic(), composedCourtyard);
+    checkpoint = sanitizeCoWorkMusicCheckpoint(options.initial, canVisitMusic(), composedCourtyard, previewTowerRoute);
   } else if (connected) {
     checkpoint = sanitizeConnectedGalleryCheckpoint(options.initial, canVisitMusic(), canVisitCliff(), composedCourtyard);
   } else {
@@ -424,7 +426,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     } : {}),
     previewResources: previewResources ?? (mobileTerrainStreaming ? TERRAIN_RESOURCE_PROFILE : undefined),
     connectedGalleries: connected, previewStart: checkpoint.position, previewStartSurface: checkpoint.walkSurface,
-    musicSceneryOnly, musicUnlockedAtStart: connected && canVisitMusic(),
+    musicSceneryOnly, previewTowerRoute, musicUnlockedAtStart: connected && canVisitMusic(),
     compactConnectedTerrain: (connected || caissonOnly) && coarsePointer,
     connectedDesertOverlook: desertEnabled && connected,
     compactDesertScenery,
@@ -1164,13 +1166,13 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       let next = musicNext?.position ?? (companionV1 ? companionV1.constrainPlayerMove(checkpoint.position,delta) : upperNext?.position ?? (terrain ? moveTerrainPlayer(checkpoint.position,delta,!!options.firstGallery,desertObstacles,connected,composedCourtyard,compactCollisions) : mogaoV8 ? mogaoV8Rules.moveMogaoPlayer(checkpoint.position,delta) : mogaoV7 ? mogaoV7Rules.moveMogaoPlayer(checkpoint.position,delta) : movePlayer(checkpoint.position,delta,colliders,bounds)));
       let nextSurface = (musicNext ?? upperNext)?.surfaceId ?? undefined;
       if (caissonOnly && !isCaissonOnlyWalkable(next) &&
-        !(musicSceneryOnly && canVisitMusic() && (usesMusicSurface(nextSurface) || isCoWorkMusicRouteWalkable(next)))) {
+        !(musicSceneryOnly && canVisitMusic() && (usesMusicSurface(nextSurface) || isCoWorkOutdoorWalkable(next, previewTowerRoute)))) {
         next = checkpoint.position;
         nextSurface = previousSurface;
       }
       const attemptedMove = nextSurface !== previousSurface || Math.hypot(next.x - checkpoint.position.x, next.z - checkpoint.position.z) > .00001;
       const galleryBlock = galleryState && attemptedMove ? connected
-        ? connectedGalleryBlockedRegion(next, canVisitMusic(), canVisitCliff())
+        ? connectedGalleryBlockedRegion(next, canVisitMusic(), previewTowerRoute || canVisitCliff())
         : galleryBlockedRegion(next, firstGalleryUnlocked()) ?? world.firstGalleryEntryStatus?.(next) : null;
       const entryStatus = attemptedMove && !galleryBlock ? previewEntryStatus(next, nextSurface) : null;
       if (galleryBlock) {
@@ -1669,7 +1671,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   let openingScenery: Promise<unknown> | undefined;
   if ((composedCourtyard || compactDesertScenery) && world.desertDecoration) {
     oasis = createDesertOasisStreaming({ scene: world.scene, mobile: coarsePointer || mobileTerrainStreaming,
-      ...world.desertDecoration, musicSceneryOnly,
+      ...world.desertDecoration, musicSceneryOnly: musicSceneryOnly && !previewTowerRoute,
       get firstGalleryVista() { return compactDesertScenery || (musicSceneryOnly && !canVisitMusic()); },
     });
     // The gate and downhill originals share the existing character/courtyard loading time.

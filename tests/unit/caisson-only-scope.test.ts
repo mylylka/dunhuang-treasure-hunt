@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toTerrainPoint, fromTerrainPoint, TERRAIN_ROUTES, TERRAIN_ANCHORS, TERRAIN_SPAWN } from '../../src/content/world/terrain-layout-v001';
+import { toTerrainPoint, fromTerrainPoint, relocateOasisPoint, TERRAIN_ROUTES, TERRAIN_ANCHORS, TERRAIN_SPAWN } from '../../src/content/world/terrain-layout-v001';
 import { MUSIC_INSTRUMENT_DISPLAY_GROUPS } from '../../src/content/world/music-instrument-display-layout-v001';
 import { completeGalleryCaisson, emptyFirstGallery, loadFirstGallery, FIRST_GALLERY_STORAGE_KEY, CAISSON_ONLY_GALLERY_STORAGE_KEY } from '../../src/services/first-gallery';
 import { CAISSON_ONLY_WORLD_SESSION_KEY } from '../../src/services/first-gallery-entry';
 import { galleryNearby } from '../../src/world/first-gallery-events';
-import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable } from '../../src/world/caisson-only-scope';
+import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable, isCoWorkOutdoorWalkable } from '../../src/world/caisson-only-scope';
 import { coWorkMusicSessionOptions, sanitizeCoWorkMusicCheckpoint } from '../../src/world/connected-gallery-session';
 import { defaultWorldCheckpoint, loadWorldSession } from '../../src/world/session';
-import { sanitizeTerrainPosition, TERRAIN_CAISSON_ONLY_PLAYER_COLLIDERS, TERRAIN_FIRST_GALLERY_PLAYER_COLLIDERS } from '../../src/world/terrain-rules-v001';
+import { moveTerrainPlayer, sanitizeTerrainPosition, TERRAIN_CAISSON_ONLY_PLAYER_COLLIDERS, TERRAIN_FIRST_GALLERY_PLAYER_COLLIDERS } from '../../src/world/terrain-rules-v001';
 import { terrainCameraSpace } from '../../src/world/terrain-camera-v001';
 import { PATTERN_STATIONS } from '../../src/world/pattern-interactives';
 
@@ -69,6 +69,31 @@ describe('Co-Work 乐舞坊漫游', () => {
     expect(isCoWorkMusicRouteWalkable(toTerrainPoint('music', { x: 53, z: 45 }))).toBe(false);
     const beyondSharedFork = cliffRoute.points.filter(point => fromTerrainPoint('music', point).z > 17.2);
     expect(beyondSharedFork.some(isCoWorkMusicRouteWalkable)).toBe(false);
+  });
+
+  it('临时解锁后可沿整条石板路走上九层楼外台阶，保留湖岸碰撞与门前边界', () => {
+    const road = TERRAIN_ROUTES.find(({ id }) => id === 'lake-to-cliff')!;
+    const stairs = Array.from({ length: 25 }, (_, i) => toTerrainPoint('cliff', { x: 122, z: -40 - i }));
+    let position = TERRAIN_ANCHORS.musicGate;
+    for (const target of [...road.points, ...stairs]) {
+      const next = moveTerrainPlayer(position, { x: target.x - position.x, z: target.z - position.z }, true, [], true, true);
+      expect(isCoWorkOutdoorWalkable(next, true)).toBe(true);
+      expect(Math.hypot(next.x - target.x, next.z - target.z)).toBeLessThan(.001);
+      position = target;
+    }
+    expect(isCoWorkOutdoorWalkable(relocateOasisPoint({ x: 233, z: 15 }), true)).toBe(false);
+    for (const z of [-65, -68, -75, -83]) {
+      expect(isCoWorkOutdoorWalkable(toTerrainPoint('cliff', { x: 122, z }), true)).toBe(false);
+    }
+  });
+
+  it('临时解锁中从设置返回保留楼前站位，正常档和楼内站位不放行', () => {
+    const position = toTerrainPoint('cliff', { x: 122, z: -63 });
+    const outdoor = defaultWorldCheckpoint({ ...position, heading: .25 });
+    expect(sanitizeCoWorkMusicCheckpoint(outdoor, true, true, true).position).toEqual(outdoor.position);
+    expect(sanitizeCoWorkMusicCheckpoint(outdoor, true).position).toEqual(TERRAIN_SPAWN);
+    const inside = { ...outdoor, position: toTerrainPoint('cliff', { x: 122, z: -82 }), walkSurface: 'hall-a' };
+    expect(sanitizeCoWorkMusicCheckpoint(inside, true, true, true).position).toEqual(TERRAIN_SPAWN);
   });
 
   it('仅 Co-Work 第一馆三项完成后恢复二楼位置，旧收卷和三馆版进度不放行', () => {

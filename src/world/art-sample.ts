@@ -97,6 +97,7 @@ export interface ArtSampleSceneOptions {
   musicBalconyV2?: boolean;
   /** Present the connected pavilion and its finishes without exhibit interactions. */
   musicSceneryOnly?: boolean;
+  previewTowerRoute?: boolean;
   musicUnlockedAtStart?: boolean;
   musicInstrumentDisplay?: { mobile: boolean; onChange(): void };
   musicMuralTextureLimit?: number;
@@ -709,7 +710,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     return loadedModels;
   });
   // Start the critical transfers before generating terrain and paving on the main thread.
-  if (hasTerrain) terrain = createTerrainScene(environment.scene, enhancedEnvironment, firstGallery || scoped, compactConnectedTerrain, musicSceneryOnly);
+  if (hasTerrain) terrain = createTerrainScene(environment.scene, enhancedEnvironment, firstGallery || scoped,
+    compactConnectedTerrain, musicSceneryOnly && !options.previewTowerRoute);
   const deadline = new Promise<never>((_, reject) => {
     timeout = setTimeout(() => reject(new Error('model-loading-timeout')), firstGallery ? 60_000 : 30_000);
   });

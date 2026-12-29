@@ -245,7 +245,7 @@ test('Co-Work 在月牙泉只展示九层楼外观，不加载通道、内墙、
   await expect(page.getByTestId('world-interact')).toHaveCount(0);
 });
 
-test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原站位', async ({ page, isMobile }) => {
+test('Co-Work 在开发者功能临时开放乐舞坊至九层楼外路，恢复后回到原站位', async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await useGalleryInspectionStation(page);
@@ -279,7 +279,7 @@ test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原
   const courtyardZ = async () => fromTerrainPoint('courtyard', await currentPosition()).z;
   const readScope = () => page.evaluate(() => {
     const runtime = Reflect.get(window, '__terrain').inspect();
-    return { cliff: runtime.terrain.scene.streaming.cliffTowerVisible,
+    return { cliff: runtime.terrain.scene.streaming.cliffTowerVisible, routes: runtime.terrain.scene.roadRoutes,
       musicGamePortal: runtime.musicGamePortalNearby, mogaoGamePortal: runtime.mogaoGamePortalNearby };
   });
   const walkOut = async (check: () => Promise<void>) => {
@@ -329,6 +329,7 @@ test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原
   const originalPosition = JSON.parse(original.checkpoint!).position;
   await unlock().click();
   await expect(restore()).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '九层楼门前' })).toBeVisible();
   await worldReturn();
   await ready();
   expect(await currentPosition()).toEqual(originalPosition);
@@ -337,7 +338,9 @@ test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原
   });
   await expect(page.getByTestId('world-mini-map-toggle')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
-  await expect.poll(readScope, { timeout: 35_000 }).toMatchObject({ cliff: true, musicGamePortal: false, mogaoGamePortal: false });
+  await expect.poll(readScope, { timeout: 35_000 }).toMatchObject({
+    cliff: true, routes: ['courtyard-to-valley', 'lake-to-cliff'], musicGamePortal: false, mogaoGamePortal: false,
+  });
   await openDeveloper();
   expect(await stored()).toEqual(original);
   await restore().click();
@@ -345,7 +348,9 @@ test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原
   await worldReturn();
   await ready();
   expect(await currentPosition()).toEqual(originalPosition);
-  expect(await readScope()).toMatchObject({ cliff: false, musicGamePortal: false, mogaoGamePortal: false });
+  expect(await readScope()).toMatchObject({
+    cliff: false, routes: ['courtyard-to-valley'], musicGamePortal: false, mogaoGamePortal: false,
+  });
   await walkOut(async () => {
     await page.waitForTimeout(700);
     expect(await courtyardZ()).toBeLessThanOrEqual(8.01);

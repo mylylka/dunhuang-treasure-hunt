@@ -12,7 +12,7 @@ import { createMusicInteriorNavigation, MUSIC_INTERIOR_LAYOUT, type MusicInterio
 import { MUSIC_INSTRUMENT_DISPLAY_SOLIDS } from '../content/world/music-instrument-display-layout-v001';
 import { defaultWorldCheckpoint, type WorldSessionOptions } from './session';
 import { fromTerrainPoint, isTerrainWalkable, terrainRegionAt, TERRAIN_CAISSON_ONLY_SESSION_OPTIONS, TERRAIN_SPAWN } from './terrain-rules-v001';
-import { isCaissonOnlyWalkable, isCoWorkMusicRouteWalkable } from './caisson-only-scope';
+import { isCaissonOnlyWalkable, isCoWorkOutdoorWalkable } from './caisson-only-scope';
 import type { WorldCheckpoint, WorldPoint } from './types';
 
 export type ConnectedGallery = 'first' | 'music' | 'mogao';
@@ -92,7 +92,7 @@ export const CONNECTED_GALLERY_SESSION_OPTIONS: WorldSessionOptions = {
     isFirstGalleryUnlocked(loadFirstGallery().data), finishedMusicGallery(loadMusicGalleryProgress())),
 };
 
-export function sanitizeCoWorkMusicCheckpoint(checkpoint: WorldCheckpoint, unlocked: boolean, composedCourtyard = true): WorldCheckpoint {
+export function sanitizeCoWorkMusicCheckpoint(checkpoint: WorldCheckpoint, unlocked: boolean, composedCourtyard = true, previewTower = false): WorldCheckpoint {
   const { position, walkSurface } = checkpoint;
   const start = () => ({ ...connectedGalleryStartCheckpoint(), visitedEvents: checkpoint.visitedEvents });
   if (isCaissonOnlyWalkable(position)) {
@@ -113,7 +113,7 @@ export function sanitizeCoWorkMusicCheckpoint(checkpoint: WorldCheckpoint, unloc
       return sanitizeMusicCompanionCheckpoint(checkpoint, navigation, false);
     }
   }
-  if (isCoWorkMusicRouteWalkable(position) && isTerrainWalkable(position, true, undefined, true, composedCourtyard)) {
+  if (isCoWorkOutdoorWalkable(position, previewTower) && isTerrainWalkable(position, true, undefined, true, composedCourtyard)) {
     return { ...checkpoint, walkSurface: undefined };
   }
   return start();
