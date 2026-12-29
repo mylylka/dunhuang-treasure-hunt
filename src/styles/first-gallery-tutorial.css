@@ -53,8 +53,11 @@
   text-align: center;
 }
 
+@media (pointer: fine) {
+  .gallery-mural-invite:has(.gallery-tutorial-interaction) { bottom: clamp(96px, 12dvh, 105px); }
+}
+
 @media (max-height: 540px) {
-  .world-tutorial-approach { bottom: 72px; }
   .gallery-tutorial-caisson { bottom: 115px; }
 }
 
