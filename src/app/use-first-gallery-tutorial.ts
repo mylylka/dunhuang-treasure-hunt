@@ -63,7 +63,7 @@ export function useFirstGalleryTutorial({ enabled, compact, active, inGallery, s
   const gateApproach = Math.abs(x - gate.x) < 4 && z >= gate.z && z < spawn.z + 2;
   const crossedGate = Math.abs(x - gate.x) < 4 && z < gate.z;
   const moved = Math.hypot(x - spawn.x, z - spawn.z) >= .9;
-  const turned = Math.abs(snapshot.manualCameraTurn ?? 0) >= Math.PI / 15;
+  const turned = Math.hypot(snapshot.manualCameraTurn ?? 0, snapshot.caveLook ?? 0) >= Math.PI / 15;
   const visible = guiding && active;
   const walking = !seen.has('walk');
   const looking = !seen.has('look');

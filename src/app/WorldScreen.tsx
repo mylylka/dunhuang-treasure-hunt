@@ -635,8 +635,8 @@ export default function WorldScreen(props: Props) {
           <span className="world-desktop-help">按 WASD 或方向键，沿石板路走向纹彩院。</span>
           <span className="world-touch-help">拖动左下摇杆，沿石板路走向纹彩院。</span>
         </> : <>
-          <span className="world-desktop-help">{snapshot.mouseLookActive ? '移动鼠标看看四周，找到纹彩院的门。' : '按住鼠标左键拖动视角，看看纹彩院的门。'}</span>
-          <span className="world-touch-help">在屏幕右侧滑动看看四周，找到纹彩院的门。</span>
+          <span className="world-desktop-help">{snapshot.mouseLookActive ? '移动鼠标看看四周。按 Tab 唤出光标。' : '按住鼠标左键拖动，看看院门四周。'}</span>
+          <span className="world-touch-help">在屏幕右侧滑动，看看院门四周。</span>
         </>}</p>
         <button type="button" onClick={() => tutorial.remember('skip')}>跳过教程</button>
       </aside>}
@@ -677,7 +677,7 @@ export default function WorldScreen(props: Props) {
         {snapshot.buddhaVoice?.active&&!snapshot.buddhaVoice.ended&&<WorldSubtitle text={buddhaSubtitleAt(exhibitPreview, snapshot.buddhaVoice.currentTime)} onSkip={()=>runtime.current?.skipBuddhaVoice?.()} testId="buddha-subtitle"/>}
         {snapshot.cinematic && <button type="button" className="world-cinematic-skip" data-testid="world-cinematic-skip" onClick={() => runtime.current?.skipCinematic()}>跳过 <kbd>Esc</kbd></button>}
         {showDirection && musicSceneryOnly && ready && !tutorial.approach && <div className="world-direction" data-testid="world-location">
-          {nearCompactFirstGallery ? <>纹彩院 <span aria-hidden="true">↖</span><small>沿路前行，左转入院</small></> : snapshot.location}
+          {nearCompactFirstGallery ? <>纹彩院<small>沿石板路走进院门</small></> : snapshot.location}
         </div>}
         {showDirection && !musicSceneryOnly && <div className="world-direction">{mogao?(inCurrentMogaoRoom(snapshot.checkpoint.position)?(modernCave?(snapshot.nearby==='novice-story'?'沙弥守戒壁画':snapshot.nearby==='story-demo'?'九色鹿壁画':'大佛殿'):'九色鹿壁画'):'莫高窟'):musicV2?(inCurrentMusicCourt(snapshot.checkpoint.position)?'飞天壁画':snapshot.musicAudio?.playing&&snapshot.musicAudio.gain>.015?'乐声来处':'乐舞馆'):musicPreview?(snapshot.checkpoint.position.x>8?'飞天壁画':'乐舞馆'):'纹彩院'} <span aria-hidden="true">{musicV2?(snapshot.musicAudio?.playing&&snapshot.musicAudio.gain>.015?'♪':''):musicPreview?'↗':'↖'}</span><small>{mogao?(inCurrentMogaoRoom(snapshot.checkpoint.position)?((mogaoVersion==='v003'||mogaoVersion==='v006'||mogaoVersion==='v007'||modernCave)?(modernCave?(mogaoVersion==='v009'?'按 R 抬头仰望，沿两侧观赏壁画':'抬头仰望大佛，沿两侧观赏壁画'):'四面通高壁画，可抬头观赏'):'三面通高壁画，可抬头观赏'):'沿石板曲径，前往崖下窟口'):musicV2?(inCurrentMusicCourt(snapshot.checkpoint.position)?'前庭右侧，走近后点击壁画':'沿石板曲径前行'):musicPreview?(snapshot.checkpoint.position.x>8?'前庭右侧，走近后点击壁画':snapshot.checkpoint.position.x< -2&&snapshot.checkpoint.position.z<3?'从院门返回岔路，沿石板支路前行':'沿石板支路，前往右侧馆舍'):'沿路前行，左转入院'}</small></div>}
         {ready && !locked && !exhibitOccupied && mogaoGameNotice && <aside className="world-preview-resource-notice world-mogao-game-notice" role="status" data-testid="mogao-game-unlocked">
