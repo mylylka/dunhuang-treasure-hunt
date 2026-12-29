@@ -6,6 +6,7 @@ import { DialogCloseButton } from './DialogCloseButton';
 import type { ContentCatalog, GameCommand, GameEvent, ShadowMatchLevel } from '../types';
 import type { ShadowCardLayout, ShadowMatchLayout, ShadowMatchSnapshot } from '../games/shadow-match/types';
 import '../styles/shadow-match.css';
+import { PlayTip, usePlayTutorial } from './GameTutorial';
 
 export interface ShadowMatchScreenProps {
   level: ShadowMatchLevel;
@@ -137,6 +138,7 @@ function ShadowComparison({ referenceUrl, optionUrl, label, imageAspectRatio, ca
 }
 
 export function ShadowMatchScreen({ level, catalog, reducedMotion, onEvent, onBack }: ShadowMatchScreenProps) {
+  const { visible, finish } = usePlayTutorial('shadow-match');
   const [snapshot, setSnapshot] = useState<ShadowMatchSnapshot | null>(null);
   const [layout, setLayout] = useState<ShadowMatchLayout | null>(null);
   const [command, setCommand] = useState<GameCommand | null>(null);
@@ -174,11 +176,15 @@ export function ShadowMatchScreen({ level, catalog, reducedMotion, onEvent, onBa
     setComparisonOptionId(null);
   };
   const emit = useCallback((event: GameEvent) => {
-    if (event.type === 'shadow-match-change') { setSnapshot(event.snapshot); return; }
+    if (event.type === 'shadow-match-change') {
+      if (event.snapshot.selectedOptionId) finish();
+      setSnapshot(event.snapshot);
+      return;
+    }
     if (event.type === 'ready') { setReady(true); setError(null); }
     if (event.type === 'error') { setReady(false); setError(event.message); }
     eventRef.current(event);
-  }, []);
+  }, [finish]);
   const send = (value: { type: 'hint' | 'restart' } | { type: 'shadow-select'; optionId: string }) => {
     setCommand({ ...value, sequence: ++sequence.current });
   };
@@ -229,7 +235,11 @@ export function ShadowMatchScreen({ level, catalog, reducedMotion, onEvent, onBa
         </div> : !ready && <div className="shadow-match-load" role="status">正在准备参照和剪影…</div>}
       </div>
     </section>
-    <div className="shadow-match-status" data-testid="shadow-match-status" role="status">{snapshot?.message ?? ''}</div>
+    <div className="shadow-match-status" data-testid="shadow-match-status" role="status">
+      {visible && playable && !snapshot?.message && !comparison
+        ? <PlayTip step="shadow-match" onDismiss={finish}>点出和参照图轮廓相同的影子。看不清就点「放大对照」。</PlayTip>
+        : snapshot?.message}
+    </div>
     <footer className="shadow-match-actions">
       <div className="shadow-match-rail-heading">
         <button type="button" className="shadow-match-back" aria-label="返回影子配对关卡" onClick={onBack}>

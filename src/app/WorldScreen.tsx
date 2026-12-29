@@ -40,8 +40,12 @@ import { useMogaoExhibit } from './use-mogao-exhibit';
 import { useMogaoHallNarration } from './use-mogao-hall-narration';
 import { useMusicInstrument } from './use-music-instrument';
 import { useMusicGuideVoice } from './use-music-guide-voice';
+import { useFirstGalleryTutorial } from './use-first-gallery-tutorial';
+import { useGameTutorial } from './GameTutorial';
+import { JourneyReview, JourneyTutorial, useJourneyTutorial } from './JourneyTutorial';
 import type { MusicGalleryExploration } from './use-music-gallery-progress';
 import '../styles/world.css';
+import '../styles/first-gallery-tutorial.css';
 
 const PORTRAIT_QUERY = '(orientation: portrait)';
 const MogaoExhibitOverlay = lazy(() => import('./MogaoExhibitOverlay').then(module => ({ default: module.MogaoExhibitOverlay })));
@@ -601,6 +605,27 @@ export default function WorldScreen(props: Props) {
   const showDirection = !(globalLook || (mogaoV10 && inCurrentMogaoRoom(snapshot.checkpoint.position)))
     && (!caissonOnly || (!portal && connectedGalleryAt(snapshot.checkpoint) !== 'first'));
   const taskGallery = musicSceneryOnly ? showFirstGalleryOverlay ? 'first' : null : currentGallery;
+  const guide = useGameTutorial();
+  const tutorialEnabled = (musicSceneryOnly || connectedGalleries) && !previewAllGalleries && rootData?.firstGalleryPreviewStation !== 'v001';
+  const guiding = tutorialEnabled && guide.enabled;
+  const tutorialActive = ready && !worldPaused && !galleryOccupied && !arrivalActive && !portal &&
+    view === 'follow' && !snapshot.overview && !snapshot.cinematic && !snapshot.gallery?.mural?.active;
+  const tutorial = useFirstGalleryTutorial({ enabled: tutorialEnabled, snapshot,
+    inGallery: taskGallery === 'first', active: tutorialActive,
+  });
+  const journey = useJourneyTutorial({
+    enabled: tutorialEnabled, compact: musicSceneryOnly, snapshot,
+    firstComplete: tutorial.firstComplete, music: musicGallery?.progress, musicComplete: !!musicGallery?.unlocked,
+    murals: exhibit.muralProgress, viewedExhibits: exhibit.exhibitProgress.viewed.length,
+    active: tutorialActive && !tutorial.approach && !tutorial.tasks && !revisitIntro && !mogaoGameNotice &&
+      !props.saveWarning && !musicGallery?.saveFailed && !guide.saveFailed,
+    interaction: instrument.instrument ? 'instrument' : flyingHistoryActive ? 'flying'
+      : exhibitGroundStory ? 'ground-story' : hallStory ? 'mural-story' : exhibit.panelId ? 'exhibit' : null,
+  });
+  const cursorHelp = guiding && tutorialActive && snapshot.mouseLookActive && !journey && !guideBusy &&
+    <span className="world-tutorial-cursor" data-testid="world-tutorial-cursor" aria-hidden="true">按 Tab 唤出光标</span>;
+  const showEras = guiding && !guide.seen.has('flying-eras');
+  const showOutfit = guiding && !guide.seen.has('outfit');
   return <div ref={screen} className={`world-screen${inMogaoGallery?' has-mogao-exhibit':''}${inMusicGallery?' has-music-interior':''}${globalLook||mogao&&inCurrentMogaoRoom(snapshot.checkpoint.position)?' has-cave-look':''}${choosing?' has-culture-choice':''}${view === 'story' || hallStory ? ' is-story' : view === 'flying' ? ' is-flying' : ''}${flyingHistoryActive?' is-flying-history':''}`} data-testid="world-screen" data-view={view} data-current-gallery={currentGallery ?? undefined} data-mural-tour={snapshot.gallery?.mural?.active || undefined} data-portal-tour={portalPlaying || undefined} data-mogao-arrival={arrival?.phase}
     onPointerDownCapture={revisitIntro && !locked ? startIntroTap : undefined}
     onPointerMoveCapture={revisitIntro && !locked ? trackIntroTap : undefined}
@@ -623,10 +648,22 @@ export default function WorldScreen(props: Props) {
           {gameWorldAvailable && <a href="#/themes" inert={portalPlaying || arrivalActive} onClick={persist}>游戏世界</a>}
           <button type="button" className="world-compact-button" ref={guideButton} inert={portalPlaying || arrivalActive} onClick={openGuide} data-testid="mogao-reward-guide-button">图鉴</button>
           {(connectedGalleries || taskGallery) && <GalleryTasks gallery={taskGallery} disabled={portalPlaying || arrivalActive || galleryOccupied || exhibitOccupied}
+            onTutorialOpened={tutorial.tasks ? () => guide.remember('tasks') : undefined}
             musicProgress={musicGallery?.progress} muralProgress={exhibit.muralProgress} exhibitProgress={exhibit.exhibitProgress} />}
           <a href="#/settings" inert={portalPlaying || arrivalActive} onClick={persist}>设置</a>
         </nav>
       </header>
+      {tutorial.approach && <aside className="world-tutorial-approach" data-testid="world-tutorial-approach" data-step={tutorial.approach}>
+        <p role="status">{tutorial.approach === 'walk' ? <>
+          <span className="world-desktop-help">按 WASD 或方向键，沿石板路走向纹彩院。</span>
+          <span className="world-touch-help">拖动左下摇杆，沿石板路走向纹彩院。</span>
+        </> : <>
+          <span className="world-desktop-help">{snapshot.mouseLookActive ? '移动鼠标看看四周。按 Tab 唤出光标。' : '按住鼠标左键拖动，看看院门四周。'}</span>
+          <span className="world-touch-help">在屏幕右侧滑动，看看院门四周。</span>
+        </>}</p>
+        <button type="button" onClick={() => guide.remember('skip')}>跳过教程</button>
+      </aside>}
+      {journey && <JourneyTutorial step={journey} mouseLook={snapshot.mouseLookActive} />}
       {view === 'follow' && !snapshot.overview && <>
         {companionPreview && !musicSceneryOnly && !musicGuidePreview && ready && snapshot.companion && <aside className="world-companion-panel" aria-label="同行者原型">
           <strong>临时导览者</strong>
@@ -650,6 +687,7 @@ export default function WorldScreen(props: Props) {
         </Suspense>}
         {(upperPreview||musicInteriorPreview) && (!musicSceneryOnly || inMusicGallery) && ready && !arrivalActive && snapshot.stairAssist && (snapshot.stairAssist.up || snapshot.stairAssist.down || snapshot.stairAssist.active) && <nav className="world-stair-assist" aria-label="楼梯辅助">
           {snapshot.stairAssist.active ? <><span>前往{snapshot.stairAssist.active}</span><button type="button" onClick={()=>runtime.current?.setStairAssist?.(null)}>停止</button></> : <>
+            {!snapshot.nearby && !snapshot.musicGamePortalNearby && !snapshot.mogaoGamePortalNearby && cursorHelp}
             <button type="button" disabled={!snapshot.stairAssist.up} onClick={()=>runtime.current?.setStairAssist?.('up')}>上楼</button>
             <button type="button" disabled={!snapshot.stairAssist.down} onClick={()=>runtime.current?.setStairAssist?.('down')}>下楼</button>
           </>}
@@ -667,8 +705,8 @@ export default function WorldScreen(props: Props) {
           && <WorldSubtitle text={snapshot.encounter.text} onSkip={()=>runtime.current?.skipEncounter?.()} testId="world-encounter"/>}
         {snapshot.buddhaVoice?.active&&!snapshot.buddhaVoice.ended&&<WorldSubtitle text={buddhaSubtitleAt(exhibitPreview, snapshot.buddhaVoice.currentTime)} onSkip={()=>runtime.current?.skipBuddhaVoice?.()} testId="buddha-subtitle"/>}
         {snapshot.cinematic && <button type="button" className="world-cinematic-skip" data-testid="world-cinematic-skip" onClick={() => runtime.current?.skipCinematic()}>跳过 <kbd>Esc</kbd></button>}
-        {showDirection && musicSceneryOnly && ready && <div className="world-direction" data-testid="world-location">
-          {nearCompactFirstGallery ? <>纹彩院 <span aria-hidden="true">↖</span><small>沿路前行，左转入院</small></> : snapshot.location}
+        {showDirection && musicSceneryOnly && ready && !tutorial.approach && !journey && <div className="world-direction" data-testid="world-location">
+          {nearCompactFirstGallery ? <>纹彩院<small>沿石板路走进院门</small></> : snapshot.location}
         </div>}
         {showDirection && !musicSceneryOnly && <div className="world-direction">{mogao?(inCurrentMogaoRoom(snapshot.checkpoint.position)?(modernCave?(snapshot.nearby==='novice-story'?'沙弥守戒壁画':snapshot.nearby==='story-demo'?'九色鹿壁画':'大佛殿'):'九色鹿壁画'):'莫高窟'):musicV2?(inCurrentMusicCourt(snapshot.checkpoint.position)?'飞天壁画':snapshot.musicAudio?.playing&&snapshot.musicAudio.gain>.015?'乐声来处':'乐舞馆'):musicPreview?(snapshot.checkpoint.position.x>8?'飞天壁画':'乐舞馆'):'纹彩院'} <span aria-hidden="true">{musicV2?(snapshot.musicAudio?.playing&&snapshot.musicAudio.gain>.015?'♪':''):musicPreview?'↗':'↖'}</span><small>{mogao?(inCurrentMogaoRoom(snapshot.checkpoint.position)?((mogaoVersion==='v003'||mogaoVersion==='v006'||mogaoVersion==='v007'||modernCave)?(modernCave?(mogaoVersion==='v009'?'按 R 抬头仰望，沿两侧观赏壁画':'抬头仰望大佛，沿两侧观赏壁画'):'四面通高壁画，可抬头观赏'):'三面通高壁画，可抬头观赏'):'沿石板曲径，前往崖下窟口'):musicV2?(inCurrentMusicCourt(snapshot.checkpoint.position)?'前庭右侧，走近后点击壁画':'沿石板曲径前行'):musicPreview?(snapshot.checkpoint.position.x>8?'前庭右侧，走近后点击壁画':snapshot.checkpoint.position.x< -2&&snapshot.checkpoint.position.z<3?'从院门返回岔路，沿石板支路前行':'沿石板支路，前往右侧馆舍'):'沿路前行，左转入院'}</small></div>}
         {ready && !locked && !exhibitOccupied && mogaoGameNotice && <aside className="world-preview-resource-notice world-mogao-game-notice" role="status" data-testid="mogao-game-unlocked">
@@ -676,10 +714,13 @@ export default function WorldScreen(props: Props) {
           <button type="button" onClick={() => setMogaoGameNotice(false)}>知道了</button>
         </aside>}
         {ready && !locked && !exhibitOccupied && snapshot.mogaoGamePortalNearby && <button type="button"
-          className="world-discovery world-primary" data-testid="mogao-game-portal" onClick={openMogaoGames}>进入壁画小游戏</button>}
+          className="world-discovery world-primary" data-testid="mogao-game-portal" onClick={openMogaoGames}>{cursorHelp}进入壁画小游戏</button>}
         {ready && !locked && !exhibitOccupied && snapshot.musicGamePortalNearby && <button type="button"
-          className="world-discovery world-primary" data-testid="music-game-portal" onClick={openMusicGames}>进入游戏世界</button>}
-        {ready && !snapshot.mogaoGamePortalNearby && !snapshot.musicGamePortalNearby && snapshot.nearby && !exhibitRoom && !muralRoom && <button type="button" className="world-discovery world-primary" data-testid="world-interact" onClick={startInteraction}>{snapshot.nearby === 'caisson' ? '抬头看看' : snapshot.nearby === 'flying' ? snapshot.flying?.awakened && !musicV2 ? '再看飞天壁画' : '唤醒飞天壁画' : snapshot.nearby==='novice-story'?'观看沙弥故事': mogao ? '观看九色鹿故事' : '试看九色鹿故事'}</button>}
+          className="world-discovery world-primary" data-testid="music-game-portal" onClick={openMusicGames}>{cursorHelp}进入游戏世界</button>}
+        {ready && !snapshot.mogaoGamePortalNearby && !snapshot.musicGamePortalNearby && snapshot.nearby && !exhibitRoom && !muralRoom && <button type="button" className="world-discovery world-primary" data-testid="world-interact" onClick={startInteraction}>
+          {cursorHelp}
+          {snapshot.nearby === 'caisson' ? '抬头看看' : snapshot.nearby === 'flying' ? snapshot.flying?.awakened && !musicV2 ? '再看飞天壁画' : '唤醒飞天壁画' : snapshot.nearby==='novice-story'?'观看沙弥故事': mogao ? '观看九色鹿故事' : '试看九色鹿故事'}
+        </button>}
         {!arrivalActive && <><div className="world-controls world-controls-pointer">
           <div className="world-keyboard-hint world-pointer-hint" aria-label="WASD或方向键行走，Shift跑步。移动鼠标转向，滚轮缩放，右键切换光标后可点击互动。">
             <div className="world-movement-hint">
@@ -703,9 +744,12 @@ export default function WorldScreen(props: Props) {
     {flyingHistoryActive && !error && snapshot.flyingHistory && <Suspense fallback={<div className="world-cover" inert={locked}>
       <p role="status">正在准备飞天讲解…</p><button type="button" onClick={finishEvent}>返回漫游</button>
     </div>}>
-      <WorldFlyingHistory state={snapshot.flyingHistory} blocked={locked}
+      <WorldFlyingHistory state={snapshot.flyingHistory} blocked={locked} showTutorial={showEras}
         onCaptionPresented={onFlyingCaptionPresented}
-        onControl={action => runtime.current?.controlFlyingHistory?.(action)} onReturn={finishEvent} />
+        onControl={action => {
+          if (showEras && action.type === 'start') guide.remember('flying-eras');
+          runtime.current?.controlFlyingHistory?.(action);
+        }} onReturn={finishEvent} />
     </Suspense>}
     {exhibitPreview && <Suspense fallback={null}><MogaoExhibitOverlay intro={revisitIntro} arrivalIntro={arrivalIntro} introReady={introReady} panelId={exhibit.panelId} wallId={exhibit.wallId}
       blocked={locked || choosing || !!hallStory || !!rewardOverlay || view !== 'follow' || !ready} reducedMotion={props.reducedMotion || systemReduced}
@@ -720,8 +764,11 @@ export default function WorldScreen(props: Props) {
       <p role="status">正在打开装扮…</p><button type="button" onClick={closeMusicGuideWardrobe}>关闭装扮</button>
     </div>}>
       <MusicGuideWardrobe worn={musicGuide?.outfit ?? 'plain'} blocked={locked || choosing} reducedMotion={props.reducedMotion || systemReduced}
-        onClose={closeMusicGuideWardrobe} onApplied={id => {
-          if (id !== 'plain') musicGallery?.record({ type: 'outfit' });
+        showTutorial={showOutfit} onClose={closeMusicGuideWardrobe} onApplied={id => {
+          if (id !== 'plain') {
+            if (showOutfit) guide.remember('outfit');
+            musicGallery?.record({ type: 'outfit' });
+          }
           setWardrobeOpen(false);
         }}
         onSelect={(id, progress, signal) => runtime.current?.selectMusicGuideOutfit?.(id, progress, signal) ?? Promise.resolve(false)} />
@@ -732,6 +779,8 @@ export default function WorldScreen(props: Props) {
     {ready && !locked && !exhibitOccupied && !showFirstGalleryOverlay && snapshot.galleryGate && <aside className="world-preview-resource-notice" role="status">{snapshot.galleryGate}</aside>}
     {showFirstGalleryOverlay && props.catalog && <FirstGalleryOverlay runtime={runtime.current} snapshot={snapshot} catalog={props.catalog} ready={ready}
       blocked={locked || (rewardOverlay?.kind === 'paper' && rewardOverlay.id === 'first-gallery')}
+      onTutorialInteraction={tutorial.interaction ? () => guide.remember('interact') : undefined}
+      onTutorialCaisson={tutorial.caisson ? () => guide.remember('caisson') : undefined}
       reducedMotion={props.reducedMotion || systemReduced} request={galleryRequest}
       onInteract={requestGallery} onOccupied={setGalleryOccupied}
       onColor={(at, artworkId) => {
@@ -750,9 +799,9 @@ export default function WorldScreen(props: Props) {
         enter(at);
       }} />}
     {musicV2 && !connectedGalleries && !musicSceneryOnly && snapshot.musicAudio?.status==='error' && <aside className="world-audio-warning" role="status">乐声暂未加载。<button type="button" onClick={()=>runtime.current?.retrySound?.()}>重试乐声</button></aside>}
-    {(props.saveWarning || musicGallery?.saveFailed) && <div className="world-save-warning" role="status">
-      <p>{props.saveWarning || '乐舞馆的探索记录暂未保存。'}</p>
-      <button type="button" onClick={() => { if (props.saveWarning) persist(); if (musicGallery?.saveFailed) musicGallery.retry(); }}>重试保存</button>
+   {(props.saveWarning || musicGallery?.saveFailed || guide.saveFailed) && <div className="world-save-warning" role="status">
+     <p>{props.saveWarning || (musicGallery?.saveFailed ? '乐舞馆的探索记录暂未保存。' : '新手提示的记录暂未保存。')}</p>
+     <button type="button" onClick={() => { if (props.saveWarning) persist(); if (musicGallery?.saveFailed) musicGallery.retry(); if (guide.saveFailed) guide.retrySave(); }}>重试保存</button>
     </div>}
     {!ready && !error && <div className="world-cover" role="status" onKeyDown={trapCoverFocus} tabIndex={-1}><h2>{props.galleryReturningFromColoring ? '作品已保存，正在返回院内画架…' : '正在准备探索世界…'}</h2>{showFirstGalleryOverlay && <span>第一馆探索正在准备</span>}{directGameWorld}</div>}
     {error && <div className="world-cover" role="alertdialog" aria-modal="true" aria-labelledby="world-error-title" onKeyDown={trapCoverFocus} tabIndex={-1} data-testid="world-error"><h2 id="world-error-title">3D画面暂未打开</h2><p>{error}</p><div><button type="button" className="world-primary" onClick={() => { dispatch({ type: 'exit' }); setAttempt(value => value + 1); }} data-testid="world-retry">重新加载</button>{props.onChooseTraveler && <button type="button" onClick={props.onChooseTraveler}>重新选人</button>}{directGameWorld}{!gameWorldAvailable && props.onGalleryFallback && <button type="button" onClick={props.onGalleryFallback}>兼容游玩 · 纹样小游戏</button>}</div></div>}
@@ -787,6 +836,12 @@ export default function WorldScreen(props: Props) {
     </GalleryUnlockNotice>}
     {choosing && !error && <WorldCultureChoice blocked={locked} onReturn={finishEvent} onReplay={event.id==='story-demo'||event.id==='novice-story'?()=>{setStoryReplay(n=>n+1);dispatch({type:'replay'});}:undefined}/>}
     {portraitBlocked && !error && <div className="world-cover world-rotate" data-testid="world-rotate" role="dialog" aria-modal="true" aria-labelledby="world-rotate-title" onKeyDown={trapCoverFocus} tabIndex={-1}><span aria-hidden="true">▭ ↻</span><h2 id="world-rotate-title">横过手机，开始探索</h2><p>请将手机横过来，继续探索和观看故事。</p>{directGameWorld}</div>}
-    {paused && !portraitBlocked && !error && ready && <div className="world-cover world-pause-cover" role="dialog" aria-modal="true" aria-labelledby="world-pause-title" onKeyDown={trapCoverFocus} tabIndex={-1}><h2 id="world-pause-title">探索已暂停</h2><p className="world-desktop-help">WASD 或方向键行走，Shift 跑步。移动鼠标转向，滚轮缩放。右键切换光标。松开右键或按 Tab 唤出光标，再用左键互动。</p><p className="world-touch-help">左下摇杆行走，右侧滑动观察；直接点击物品互动，点击“镜头回正”恢复视角。</p><div><button type="button" className="world-primary" data-testid="world-resume" onClick={() => setPaused(false)}>继续探索</button>{!galleryOccupied && (!connectedGalleries || currentGallery) && <button type="button" data-testid="world-reset" onClick={() => { dispatch({ type: 'exit' }); closeHallStory(); instrument.closeInstrument(); stopGuideVoice(); setWardrobeOpen(false); setRewardOverlay(null); runtime.current?.resetToStart(); setPaused(false); persist(); }}>回到起点</button>}{gameWorldAvailable && <a href="#/themes" onClick={persist}>游戏世界</a>}</div></div>}
+   {paused && !portraitBlocked && !error && ready && <div className="world-cover world-pause-cover" role="dialog" aria-modal="true" aria-labelledby="world-pause-title" onKeyDown={trapCoverFocus} tabIndex={-1}>
+     <h2 id="world-pause-title">探索已暂停</h2>
+     <p className="world-desktop-help">WASD 或方向键行走，Shift 跑步。移动鼠标转向，滚轮缩放。右键切换光标。松开右键或按 Tab 唤出光标，再用左键互动。</p>
+     <p className="world-touch-help">用左下摇杆行走，在屏幕右侧滑动观察。轻点物品互动，点「镜头回正」恢复视角。</p>
+     {tutorialEnabled && <JourneyReview gallery={currentGallery} compact={musicSceneryOnly} firstComplete={tutorial.firstComplete} />}
+     <div><button type="button" className="world-primary" data-testid="world-resume" onClick={() => setPaused(false)}>继续探索</button>{!galleryOccupied && (!connectedGalleries || currentGallery) && <button type="button" data-testid="world-reset" onClick={() => { dispatch({ type: 'exit' }); closeHallStory(); instrument.closeInstrument(); stopGuideVoice(); setWardrobeOpen(false); setRewardOverlay(null); runtime.current?.resetToStart(); setPaused(false); persist(); }}>回到起点</button>}{gameWorldAvailable && <a href="#/themes" onClick={persist}>游戏世界</a>}</div>
+   </div>}
   </div>;
 }

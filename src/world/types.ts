@@ -25,12 +25,16 @@ export interface WorldSnapshot {
   nearby: DiscoveryId | null;
   location: string;
   moving: boolean;
+  mouseLookActive?: boolean;
+  /** Horizontal camera rotation applied by the player, in radians. */
+  manualCameraTurn?: number;
   overview?: boolean;
   upper?: { surface: string; label: string; height: number };
   stairAssist?: { up: boolean; down: boolean; active: string | null };
   previewEntry?: 'loading' | 'failed';
   companion?: import('./companion-follow').MusicCompanionState & { speech: ReturnType<ReturnType<typeof import('./companion-speech').createCompanionSpeech>['inspect']> };
   musicGuide?: import('./music-guide-visit').MusicGuideSnapshot;
+  musicInstrumentsReady?: boolean;
   observationTime?:number;
   caveLook?: number;
   buddhaVoice?: import('./flying-voice').FlyingVoiceState;
