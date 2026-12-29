@@ -31,7 +31,7 @@ export function isCoWorkMusicRouteWalkable(point: WorldPoint): boolean {
   return isCoWorkOutdoorWalkable(point, false);
 }
 
-/** The temporary route includes the sand on both sides of the road, up to the closed facade. */
+/** Outdoor travel ends at the landing. The student room owns the doorway and interior. */
 export function isCoWorkOutdoorWalkable(point: WorldPoint, previewTower: boolean): boolean {
   const music = fromTerrainPoint('music', point);
   if (music.x >= musicCourt.minX && music.x <= musicCourt.maxX && music.z >= musicCourt.minZ && music.z < musicCourt.maxZ - .001) return false;

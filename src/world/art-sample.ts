@@ -48,6 +48,8 @@ import {applyTerrainSandstoneMaterial} from './terrain-rock-material-v001';
 import {groundConnectedCliffFlank,hideConnectedCliffSandFoot} from './terrain-cliff-sand-v001';
 import {createBactrianCaravans} from './terrain-bactrian-caravans-v001';
 import {createTerrainScene} from './terrain-scene-v001';
+import { usesStudentCamera } from './student-room/camera';
+import { isStudentRoomPosition } from './student-room/layout';
 import {applyFirstGalleryCourtyardPaving,applyFirstGalleryHallPaving,applyTerrainCourtyardExpansion} from './terrain-courtyard-v003';
 import {refineCourtyardRocks} from './courtyard-rock-refinement-v001';
 import {isReplacedCourtyardRock} from '../content/world/courtyard-rock-refinement-v001';
@@ -275,6 +277,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   const firstGallery = !!options.firstGalleryStart && enhancedEnvironment;
   const caissonOnly = firstGallery && isCaissonOnlyMode();
   const musicSceneryOnly = caissonOnly && !!options.musicSceneryOnly;
+  const studentRoomEnabled = musicSceneryOnly && !!options.previewTowerRoute;
   const connectedGalleries = firstGallery && (!caissonOnly || musicSceneryOnly) && !!options.connectedGalleries;
   const compactDesertScenery = caissonOnly && !musicSceneryOnly && !!options.compactDesertScenery;
   const sharedDesertScenery = connectedGalleries || compactDesertScenery;
@@ -283,6 +286,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   const compactConnectedTerrain = currentFirstGalleryVisuals && !!options.compactConnectedTerrain;
   const finishedMusicInterior = musicSceneryOnly || !!options.musicInstrumentDisplay;
   const initialRegion = firstGalleryStreamRegion(options.firstGalleryStart ?? { x: 0, z: 0 });
+  const studentAtStart = studentRoomEnabled && initialRegion === 'cliff';
   const initialGroups: readonly PreviewResourceGroup[] = connectedGalleries
     ? connectedGalleryEntryGroups(options.firstGalleryStart!, options.previewStartSurface) : [initialRegion ?? 'courtyard'];
   const firstGalleryInitialGroups = musicSceneryOnly
@@ -442,6 +446,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   let cliffMountainAsset: string | undefined;
   let connectedCliffUnlocked = !!options.cliffUnlockedAtStart;
   let connectedCliffTower: THREE.Object3D | null = null;
+  type StudentRoomModule = typeof import('./student-room/scene');
+  let studentRoom: ReturnType<StudentRoomModule['createStudentRoom']> | undefined;
   const cliffTreeDistance = (p: WorldPoint) => Math.hypot(p.x - TERRAIN_ANCHORS.cliffStairFoot.x,
     p.z - TERRAIN_ANCHORS.cliffStairFoot.z);
   let cliffTreesNearby = options.firstGalleryStart ? cliffTreeDistance(options.firstGalleryStart) < 85 : false;
@@ -671,10 +677,14 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   }
   const cliffAtStart = firstGalleryInitialGroups.includes('cliff');
   const distantCliffPath = 'mogao-upper/v003/mountain-distant-v001.glb';
+  // The full entry also contains a tunnel, interior walls and a screen.
+  const exteriorTower = 'mogao-massing/v003/tower.glb';
+  const exteriorSteps = 'mogao-exterior/v001/steps.glb';
   if (compactConnectedTerrain && cliffPaths[0]) cliffPaths[0] = distantCliffPath;
   const cliffTowerAtStart = connectedGalleries && connectedCliffUnlocked && (cliffAtStart ||
     firstGalleryInitialGroups.includes('music') || firstGalleryStreamRegion(options.firstGalleryStart!, true) === 'music');
-  const firstCliffPaths = connectedGalleries ? cliffPaths.map((path, index) => {
+  const firstCliffPaths = studentAtStart ? [distantCliffPath, undefined, exteriorTower, exteriorSteps]
+    : connectedGalleries ? cliffPaths.map((path, index) => {
     if (index === 1 || index === 4) return firstGalleryInitialGroups.includes('cliff-interior') ? path : undefined;
     if (index === 2 || index === 3) return cliffTowerAtStart ? path : undefined;
     if (cliffAtStart) return path;
@@ -699,6 +709,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     Promise.all(hasTerrain && !connectedGalleries && (scoped ? initialGroup === 'cliff' : !firstGallery || firstGalleryInitialGroups.includes('cliff')) ? TERRAIN_TOWER_TREES.map(tree => loadModel(tree.assetPath)) : []),
     hasTerrain && includeVegetation && (scoped ? initialGroup === 'music' : !firstGallery || firstGalleryInitialGroups.includes('music')) ? loadModel(MUSIC_COURTYARD_TREE.assetPath) : undefined,
     caissonAtStart ? loadModel(TERRAIN_CAISSON_CONFIG.asset) : undefined,
+    studentAtStart ? import('./student-room/scene') : undefined,
   ] as const);
   const centerTextureLoading=caissonAtStart?loadCaissonCenterTexture(new URL(worldAssetUrl(TERRAIN_CAISSON_CONFIG.centerPanel.texture),document.baseURI),controller.signal).then(texture=>{
     if(disposed){releaseCaissonTexture(texture);throw new Error('caisson-image-load-cancelled');}
@@ -760,13 +771,18 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (v8 && (kind === 'interior' || kind === 'entry')) registerCavePart(model.scene, kind);
     if (v8 && kind === 'buddha') caveLighting?.addCave(model.scene);
   }
-  function attachConnectedCliffTower(tower: GLTF, entry: GLTF) {
+  function attachConnectedCliffTower(tower: GLTF, entry: GLTF, studentModule?: StudentRoomModule) {
     attachCliffModel(tower, 'tower');
     attachCliffModel(entry, 'entry');
     const building = new THREE.Group();
     building.name = 'connected-cliff-building';
     building.visible = canShowTower();
     building.add(tower.scene, entry.scene);
+    if (studentModule) {
+      studentRoom = studentModule.createStudentRoom();
+      building.add(studentRoom.root);
+      models.push(studentRoom.root);
+    }
     terrain?.attachRegionObject('cliff', building);
     connectedCliffTower = building;
     if (towerTrees && options.connectedDesertOverlook) towerTrees.root.visible = building.visible && cliffTreesNearby;
@@ -1003,7 +1019,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   // Fail promptly if either model fails; release/abort its sibling immediately.
   const guidePath = `${MUSIC_GUIDE_DIRECTORY}/plain.glb`;
   const guideLoading = options.musicGuide && (!connectedGalleries || firstGalleryInitialGroups.includes('music')) ? loadModel(guidePath) : undefined;
-  const ready = Promise.race([Promise.all([loading, music?.ready, terrain?.ready, landscapeLoading,bactrianCaravans?.ready,upperLoading,patternLoading,exhibitLoading,guideLoading]),deadline]).then(async ([[courtyard, avatar, [tree, shrub, dunes], [exterior, interior, tower, entry, buddha], towerTreeModels, musicTreeModel, caissonModel],,,landscapeModels,,upperModel,patternModels,exhibit,guideModel]) => {
+  const ready = Promise.race([Promise.all([loading, music?.ready, terrain?.ready, landscapeLoading,bactrianCaravans?.ready,upperLoading,patternLoading,exhibitLoading,guideLoading]),deadline]).then(async ([[courtyard, avatar, [tree, shrub, dunes], [exterior, interior, tower, entry, buddha], towerTreeModels, musicTreeModel, caissonModel, studentModule],,,landscapeModels,,upperModel,patternModels,exhibit,guideModel]) => {
     if (disposed) return;
     attachLandscape(landscapeModels);
     const isTripoTraveler = options.travelerPath === TRIPO_TRAVELER_MODEL ||
@@ -1071,7 +1087,13 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     }
     if (courtyard) attachCourtyard(courtyard, patternModels, caissonModel);
     if(options.mogao&&!terrain){const road=createPreviewPaving(MOGAO_ROAD,true);models.push(road);environment.scene.add(road);}
-    if(options.mogao){
+    if (studentModule && exterior && tower && entry) {
+      // Returning from settings must restore the shell and landing before the first frame.
+      attachCliffModel(exterior, 'exterior');
+      attachConnectedCliffTower(tower, entry, studentModule);
+      cliffMountainAsset = distantCliffPath;
+      stream['cliff-landscape'] = stream['cliff-tower'] = 'ready';
+    } else if(options.mogao){
       const distant = firstGallery && !cliffAtStart;
       if (exterior) {
         attachCliffModel(exterior, 'exterior', connectedGalleries || !distant);
@@ -1153,6 +1175,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
 
   const sceneryDeferred = Symbol('defer-scenery-for-venue');
   function beginStream(group: StreamGroup, backgroundMountain = false) {
+    if (musicSceneryOnly && (group === 'cliff' || group === 'cliff-interior' || group === 'cliff-galleries')) return;
     const abort = new AbortController();
     stream[group] = 'loading'; streamControllers.set(group, abort);
     const deadline = setTimeout(() => abort.abort(), 60_000);
@@ -1273,12 +1296,13 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         attachCliffModel(mountain, 'exterior'); attachCliffModel(tower, 'tower'); attachCliffModel(entry, 'entry'); attachTowerTrees(trees);
         if (lowMountain) lowMountain.visible = false;
       } else if (group === 'cliff-tower') {
-        // The full entry also contains a tunnel, interior walls and a screen.
-        const [tower, entry] = await Promise.all(musicSceneryOnly
-          ? [load('mogao-massing/v003/tower.glb'), load('mogao-exterior/v001/steps.glb')]
-          : [load(cliffPaths[2]), load(cliffPaths[3])]);
+        const [tower, entry, studentModule] = await Promise.all([
+          load(musicSceneryOnly ? exteriorTower : cliffPaths[2]),
+          load(musicSceneryOnly ? exteriorSteps : cliffPaths[3]),
+          studentRoomEnabled ? import('./student-room/scene') : undefined,
+        ]);
         assertLive();
-        attachConnectedCliffTower(tower, entry);
+        attachConnectedCliffTower(tower, entry, studentModule);
       } else if (group === 'cliff' || group === 'cliff-interior') {
         const kinds = ['exterior', 'interior', 'tower', 'entry', 'buddha'] as const;
         const selected = cliffPaths.flatMap((path, index) => {
@@ -1376,6 +1400,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (caissonOnly && !musicSceneryOnly) return;
     if (connectedGalleries) {
       const couldShowTower = canShowTower();
+      if (musicSceneryOnly) cliffUnlocked = false;
       connectedMusicUnlocked = musicUnlocked;
       const prepareMusic = musicUnlocked && (!musicSceneryOnly || !isCaissonOnlyWalkable(position));
       connectedCliffUnlocked = cliffUnlocked;
@@ -1457,6 +1482,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   function firstGalleryEntryStatus(position: WorldPoint, surfaceId?: string | null,
     musicUnlocked = true, cliffUnlocked = true) {
     if (caissonOnly && !musicSceneryOnly) return null;
+    if (studentRoomEnabled && isStudentRoomPosition(position)) return checkPreviewEntry(['cliff-tower']);
+    if (musicSceneryOnly) cliffUnlocked = false;
     if (connectedGalleries) return checkPreviewEntry(connectedGalleryEntryGroups(position, surfaceId).flatMap(group => {
       if (group === 'cliff' && cliffUnlocked) return ['cliff', 'cliff-tower'] as const;
       return group === 'courtyard' || (group === 'music' ? musicUnlocked : cliffUnlocked) ? [group] : [];
@@ -1466,6 +1493,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     return stream[region] === 'failed' ? 'failed' as const : 'loading' as const;
   }
   function previewGroupEnabled(group: StreamGroup) {
+    if (group === 'cliff-tower' && studentRoomEnabled) return true;
     if (group === 'music') return !!options.musicPavilion;
     if (group === 'cliff' || group === 'cliff-interior' || group === 'cliff-galleries' || group === 'cliff-tower') return !!options.mogao;
     if (group === 'scenery') return enhancedEnvironment;
@@ -1477,7 +1505,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     const group = queue.find(item => previewGroupEnabled(item) && stream[item] === 'idle');
     if (!group) return;
     if (group === 'cliff-tower') {
-      if (connectedCliffUnlocked) beginStream(group);
+      if (canShowTower()) beginStream(group);
       return;
     }
     if (streamControllers.size > Number(streamControllers.has('cliff-tower'))) {
@@ -1898,11 +1926,16 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         }
       }
     }:undefined,
-    updateTerrain:dt=>{environmentLighting?.updateTraveler(traveler.position);musicInteriorLighting?.update(traveler.position,dt);},
+    updateTerrain(dt) {
+      environmentLighting?.updateTraveler(traveler.position);
+      musicInteriorLighting?.update(traveler.position, dt);
+      studentRoom?.updateTraveler(traveler.position);
+    },
     inspectTerrain:()=>terrain?{...terrain.inspect(),lighting:environmentLighting?.inspect(),rockFinish:rockFinish?.inspect(),bactrianCaravans:bactrianCaravans?.inspect(),towerTrees:towerTrees?.inspect(),courtyardExpansion,courtyardShadows,caisson,squareHall,upper:upper?{version:'v002',hiddenRailings:hiddenUpperRailings}:undefined,musicTree:musicTree?.inspect(),musicFurniture:musicFurniture?.inspect(),musicDecoration:musicDecoration?.inspect(),musicInteriorLighting:musicInteriorLighting?.inspect(),musicThreeWallMural:musicThreeWallMural?.inspect(),musicGroundFloor:{walls:musicGroundWalls?.inspect(),ceiling:musicGroundCeiling?.inspect()},musicUpperRelief:musicUpperWalls?{...musicUpperWalls.inspect(),ceiling:!!musicUpperCeiling,transition:musicTransitionTrim?.inspect(),connectedCeiling:!!musicTransitionCeiling}:undefined,streaming:firstGallery||scoped?{
       ...stream, initialRegion: initialStreamRegion, musicSilhouetteVisible: !!musicSilhouette?.visible,
       musicBuildingVisible: connectedGalleries ? decorationVenueVisibility().music : !!music, timing: { ...streamTimings },
       cliffMountainAsset, cliffTowerVisible: !!connectedCliffTower?.visible,
+      studentRoom: !!studentRoom,
     }:undefined}:undefined,
     buddhaVisibleAtCenter(camera, point){
       if(!buddhaSubject)return false;
@@ -1955,6 +1988,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       // A wall may shorten the arm to eye distance. Use a clear first-person
       // sightline there, rather than seeing through the avatar's layered meshes.
       if(v8)traveler.visible=distance>(stairCamera?(traveler.visible?1.1:1.35):(traveler.visible?2.35:2.65));
+      else if (studentRoomEnabled) traveler.visible = !usesStudentCamera(target) || distance > (traveler.visible ? 1.1 : 1.35);
       const ray = new THREE.Ray(target, direction.normalize());
       const hit = new THREE.Vector3();
       for (const canopy of canopies) {

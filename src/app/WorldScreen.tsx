@@ -93,8 +93,8 @@ export default function WorldScreen(props: Props) {
   const connectedGalleries = !caissonOnly && !!props.connectedGalleries;
   const { travelerId, previewAllGalleries } = props;
   const terrain=document.getElementById('root')?.dataset.terrain==='v001';
-  const upperPreview=connectedGalleries || document.getElementById('root')?.dataset.mogaoUpper==='v002';
-  const exhibitPreview=connectedGalleries || document.getElementById('root')?.dataset.mogaoExhibit==='v001';
+  const upperPreview = !musicSceneryOnly && (connectedGalleries || rootData?.mogaoUpper === 'v002');
+  const exhibitPreview = !musicSceneryOnly && (connectedGalleries || rootData?.mogaoExhibit === 'v001');
   const companionVersion=connectedGalleries || musicSceneryOnly ? 'v002' : rootData?.musicCompanion;
   const companionPreview=companionVersion==='v001'||companionVersion==='v002';
   const musicInteriorPreview=companionVersion==='v002';
@@ -109,7 +109,7 @@ export default function WorldScreen(props: Props) {
   const flyingVoicePreview=document.getElementById('root')?.dataset.flyingVoice==='v001';
   const flyingHistoryPreview = connectedGalleries || musicSceneryOnly || (musicInteriorPreview && rootData?.flyingHistory === 'v001');
   const musicVersion = musicSceneryOnly ? 'v006' : rootData?.musicPavilion;
-  const mogaoVersion = document.getElementById('root')?.dataset.mogao;
+  const mogaoVersion = musicSceneryOnly ? undefined : rootData?.mogao;
   const globalLook=mogaoVersion==='v011'||mogaoVersion==='v012';
   const mogaoV10=globalLook||mogaoVersion==='v010';
   const modernCave=mogaoV10||mogaoVersion==='v008'||mogaoVersion==='v009';

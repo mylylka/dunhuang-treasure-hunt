@@ -13,6 +13,8 @@ import { createFirstGalleryNarration } from './first-gallery-narration';
 import type { FirstGalleryNarrationId } from '../content/world/first-gallery-narration';
 import { completeGalleryMuralPart, loadFirstGallery, subscribeFirstGallery, isFirstGalleryUnlocked, isFirstGalleryCeremonyReady, isCaissonOnlyMode, markGalleryIntroductionSeen } from '../services/first-gallery';
 import { isCaissonOnlyWalkable, isCoWorkOutdoorWalkable } from './caisson-only-scope';
+import { isStudentRoomPosition, moveInStudentRoom, roomWorldOrigin } from './student-room/layout';
+import { clearStudentLintel, createStudentCameraSpace, studentFollowPose, studentLookTarget, usesStudentCamera } from './student-room/camera';
 import { createMusicCompanionV2 } from './companion-follow-v002';
 import { companionPreviewCheckpointV2, musicGuidePreviewCheckpoint, sanitizeMusicCompanionCheckpoint } from './music-companion-session-v002';
 import { createMusicGuideVisit } from './music-guide-visit';
@@ -158,8 +160,13 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   const connected = threeGalleries || musicSceneryOnly;
   const previewMusicRoute = connected && !!options.previewAllGalleries;
   const previewAll = threeGalleries && previewMusicRoute;
-  // The Co-Work preview opens the approach, never the cave's indoor streaming or exhibit gates.
+  // Opening the student room must never unlock a cave surface, even with mixed preview flags.
   const previewTowerRoute = musicSceneryOnly && previewMusicRoute;
+  if (musicSceneryOnly) {
+    options = { ...options, mogao: false, mogaoVersion: undefined, mogaoUpperVersion: undefined,
+      mogaoFacadeVersion: undefined, mogaoSurfaceVersion: undefined, mogaoExhibit: undefined };
+  }
+  const inStudentRoom = (position: WorldPoint) => previewTowerRoute && isStudentRoomPosition(position);
   const desertVariant = new URLSearchParams(window.location.search).get('desertDecoration');
   const desertEnabled = terrain && (connected || caissonOnly) && !!options.environmentVersion && desertVariant !== '0';
   const compactDesertScenery = desertEnabled && caissonOnly && !musicSceneryOnly;
@@ -285,7 +292,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   const visualTarget=new THREE.Vector3();
   const {MOGAO_LAYOUT,MOGAO_PLAYER_COLLIDERS,mogaoSurfaceHeight,nearDeerWall,mogaoLocation,inMogaoRoom:legacyInMogaoRoom}=mogaoV11?mogaoV11Rules:mogaoV8?mogaoV8Rules:mogaoV7?mogaoV7Rules:mogaoV6?mogaoV6Rules:mogaoV3?mogaoV3Rules:mogaoV2?mogaoV2Rules:mogaoV1Rules;
   const localPoint=(region:'courtyard'|'music'|'cliff',p:{x:number;z:number})=>terrain?fromTerrainPoint(region,p):p;
-  const inMogaoRoom=(p:{x:number;z:number})=>legacyInMogaoRoom(localPoint('cliff',p));
+  const inMogaoRoom=(p:{x:number;z:number})=>!musicSceneryOnly && legacyInMogaoRoom(localPoint('cliff',p));
   const musicPreview=!!options.musicPavilion;
   const musicV6=musicPreview&&options.musicVersion==='v006';
   const musicV5=musicPreview&&(options.musicVersion==='v005'||musicV6);
@@ -326,12 +333,16 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   // The compact courtyard retains its own rocks and other collision geometry.
   const compactCourtyardSpace = terrain && musicSceneryOnly
     ? terrainCameraSpace(includeCaissonCamera, true, false, false, false, true) : undefined;
-  const cameraSpaceAt = (position: WorldPoint) => compactCourtyardSpace && isCaissonOnlyWalkable(position)
-    ? compactCourtyardSpace : baseCameraSpace;
+  const studentCamera = previewTowerRoute ? createStudentCameraSpace() : undefined;
+  function cameraSpaceAt(position: WorldPoint) {
+    if (studentCamera && usesStudentCamera(position)) return studentCamera;
+    return compactCourtyardSpace && isCaissonOnlyWalkable(position) ? compactCourtyardSpace : baseCameraSpace;
+  }
   const baseCameraCylinders = baseCameraSpace?.cylinders ?? [];
   const usesMusicSurface = (surface?: string) => musicInterior && !!surface && (!connected || isMusicWalkSurface(surface));
   const usesUpperSurface = (surface?: string) => upper && !!surface && (!connected || isMogaoWalkSurface(surface));
   function heightAt(p: WorldCheckpoint['position']) {
+    if (inStudentRoom(p)) return roomWorldOrigin.y;
     const surface = checkpoint.walkSurface;
     if (musicInterior && (!connected || usesMusicSurface(surface))) {
       return interiorNavigation.musicInteriorHeight({ position: p, surfaceId: surface ?? null });
@@ -358,6 +369,13 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       return pose;
     }
     const cameraSpace = cameraSpaceAt({ x, z });
+    if (studentCamera && cameraSpace === studentCamera) {
+      const pose = zoomFollowPose(studentFollowPose(x, y, z, yaw), zoomOffset);
+      clearStudentLintel(pose.position, pose.target, lookIntent);
+      const subject = new THREE.Vector3(x, y + studentCamera.subjectHeight!, z);
+      pose.position = settleFollowCamera(pose.target, pose.position, pose.position, studentCamera, subject);
+      return pose;
+    }
     const original = terrain && cameraSpace
       ? cameraSpace === compactCourtyardSpace
         ? terrainFollowPose(x, y, z, yaw, cameraSpace, true, false, false, false, true)
@@ -371,12 +389,13 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       :settleFollowCamera(pose.target,pose.position,pose.position,cameraSpace,subject);
     return pose;
   };
-  let checkpoint: WorldCheckpoint = { ...options.initial, position: terrain ? sanitizeTerrainPosition(options.initial.position, !!options.firstGallery, connected, composedCourtyard, caissonOnly) : sanitizePosition(options.initial.position, musicPreview ? regionColliders : undefined, bounds), cameraYaw: yawLimit(options.initial.cameraYaw), visitedEvents: [...options.initial.visitedEvents] };
+  let checkpoint: WorldCheckpoint;
   if (musicSceneryOnly) {
     checkpoint = sanitizeCoWorkMusicCheckpoint(options.initial, canVisitMusic(), composedCourtyard, previewTowerRoute);
   } else if (connected) {
     checkpoint = sanitizeConnectedGalleryCheckpoint(options.initial, canVisitMusic(), canVisitCliff(), composedCourtyard);
   } else {
+    checkpoint = { ...options.initial, position: terrain ? sanitizeTerrainPosition(options.initial.position, !!options.firstGallery, connected, composedCourtyard, caissonOnly) : sanitizePosition(options.initial.position, musicPreview ? regionColliders : undefined, bounds), cameraYaw: yawLimit(options.initial.cameraYaw), visitedEvents: [...options.initial.visitedEvents] };
     if (caissonOnly && !isCaissonOnlyWalkable(checkpoint.position)) checkpoint = { ...checkpoint, position: { ...TERRAIN_SPAWN }, heading: TERRAIN_REGIONS.courtyard.yaw, cameraYaw: TERRAIN_REGIONS.courtyard.yaw, walkSurface: undefined };
     if (galleryState && galleryBlockedRegion(checkpoint.position, firstGalleryUnlocked())) checkpoint = { ...checkpoint, position: { ...TERRAIN_SPAWN }, heading: TERRAIN_REGIONS.courtyard.yaw, cameraYaw: TERRAIN_REGIONS.courtyard.yaw };
     if(musicInterior)checkpoint=sanitizeMusicCompanionCheckpoint(options.initial,interiorNavigation,!!guideVisit);
@@ -792,7 +811,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     const p = checkpoint.position;
     const terrainLocation = terrain ? inMogaoRoom(p)?'石窟内':terrainRegionAt(p)==='courtyard'?'纹彩院 · 山腰':terrainRegionAt(p)==='music'?'月牙泉 · 乐舞坊':terrainRegionAt(p)==='cliff'?'崖前古道':p.x<92?'沙丘坡脊':p.x<160?'下坡古道':'月牙谷地' : null;
     const musicSurface=musicInterior?MUSIC_INTERIOR_LAYOUT.surfaces.find(surface=>surface.id===checkpoint.walkSurface):undefined;
-    const location = musicSurface?.label ?? terrainLocation ?? (mogao?mogaoLocation(p):null) ?? (p.x < -2 && p.x > -22 && p.z < 2 && p.z > -24
+    const location = inStudentRoom(p) ? '九层楼' : musicSurface?.label ?? terrainLocation ?? (mogao?mogaoLocation(p):null) ?? (p.x < -2 && p.x > -22 && p.z < 2 && p.z > -24
       ? p.z < -12.3 ? '藻井观赏厅' : '纹彩院'
       : musicPreview && (musicV4?inMusicCourtV4(p):musicV3?inMusicCourtV3(p):musicV2?inMusicCourtV2(p):p.x>8 && p.x<28 && p.z< -2 && p.z> -23) ? '乐舞馆' : p.z < -25 ? '洞窟远景 · 待制作' : !musicPreview && p.x > 10 && p.z < -8 ? '乐舞馆远景 · 待制作' : '沙漠道路');
     const upperSurface=upper?upperLayout.surfaces.find(surface=>surface.id===checkpoint.walkSurface):undefined;
@@ -1168,10 +1187,11 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       const upperNext = assisted?.walk ?? (upperNavigation ? moveUpperPlayer(walk, delta, exhibitGateBlocks(), hallAGateBlocks(), !!options.mogaoExhibit) : null);
       const musicNext = guideWalk?.walk ?? musicAssisted?.walk ?? (musicNavigation ? moveInMusicPavilion(walk, delta) : null);
       const compactCollisions = caissonOnly && (!musicSceneryOnly || isCaissonOnlyWalkable(checkpoint.position));
-      let next = musicNext?.position ?? (companionV1 ? companionV1.constrainPlayerMove(checkpoint.position,delta) : upperNext?.position ?? (terrain ? moveTerrainPlayer(checkpoint.position,delta,!!options.firstGallery,desertObstacles,connected,composedCourtyard,compactCollisions) : mogaoV8 ? mogaoV8Rules.moveMogaoPlayer(checkpoint.position,delta) : mogaoV7 ? mogaoV7Rules.moveMogaoPlayer(checkpoint.position,delta) : movePlayer(checkpoint.position,delta,colliders,bounds)));
+      const studentNext = previewTowerRoute && region === 'cliff' ? moveInStudentRoom(checkpoint.position, delta) : undefined;
+      let next = studentNext ?? musicNext?.position ?? (companionV1 ? companionV1.constrainPlayerMove(checkpoint.position,delta) : upperNext?.position ?? (terrain ? moveTerrainPlayer(checkpoint.position,delta,!!options.firstGallery,desertObstacles,connected,composedCourtyard,compactCollisions) : mogaoV8 ? mogaoV8Rules.moveMogaoPlayer(checkpoint.position,delta) : mogaoV7 ? mogaoV7Rules.moveMogaoPlayer(checkpoint.position,delta) : movePlayer(checkpoint.position,delta,colliders,bounds)));
       let nextSurface = (musicNext ?? upperNext)?.surfaceId ?? undefined;
       if (caissonOnly && !isCaissonOnlyWalkable(next) &&
-        !(musicSceneryOnly && canVisitMusic() && (usesMusicSurface(nextSurface) || isCoWorkOutdoorWalkable(next, previewTowerRoute)))) {
+        !(musicSceneryOnly && canVisitMusic() && (usesMusicSurface(nextSurface) || inStudentRoom(next) || isCoWorkOutdoorWalkable(next, previewTowerRoute)))) {
         next = checkpoint.position;
         nextSurface = previousSurface;
       }
@@ -1482,6 +1502,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
         ?settleMusicInteriorCamera(cameraTarget,camera.position,interiorCameraSpace)
         :usesUpperSurface(checkpoint.walkSurface)
         ?settleUpperCamera(cameraTarget,camera.position,exhibitGateBlocks(),!!options.mogaoExhibit,hallAGateBlocks())
+        :studentCamera && cameraSpace === studentCamera
+        ?settleFollowCamera(cameraTarget, camera.position, desiredPose.position, studentCamera, subject)
         :terrain&&cameraSpace&&subject
         ?settleTerrainCamera(cameraTarget,camera.position,desiredPose.position,cameraSpace,subject,terrainRegionAt(checkpoint.position)==='cliff')
         :mogaoV11&&cameraSpace&&subject
@@ -1531,7 +1553,8 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     if (Math.abs(camera.fov - fov) > .001) { camera.fov = fov; camera.updateProjectionMatrix(); }
     world.updateCameraVisibility(cameraTarget, camera.position, dt, reduced,upper&&isUpperStairSurface(checkpoint.walkSurface));
     lookPitch=THREE.MathUtils.lerp(lookPitch,lookIntent,reduced?1:1-Math.exp(-dt*7));
-    visualTarget.copy(!galleryPose&&!overview&&view==='follow'?explorationLookTarget(camera.position,cameraTarget,lookPitch):cameraTarget);
+    const lookTarget = studentCamera && cameraSpace === studentCamera ? studentLookTarget : explorationLookTarget;
+    visualTarget.copy(!galleryPose&&!overview&&view==='follow'?lookTarget(camera.position,cameraTarget,lookPitch):cameraTarget);
     if (portalPrelude) {
       const { turn, reveal, walk } = GALLERY_PORTAL_PRELUDE;
       const weight = THREE.MathUtils.smoothstep(portalPrelude.time, turn, reveal - .35) *

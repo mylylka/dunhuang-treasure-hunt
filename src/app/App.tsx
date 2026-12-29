@@ -697,7 +697,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
 
   function renderDeveloperSettings() {
     const routePreviewStatus = coWorkMusicScenery
-      ? (previewAllGalleries ? '沿乐舞坊外的石板路可走到九层楼门前。楼内暂未开放。' : '临时开放乐舞坊两层及通往九层楼门前的路线，刷新页面后恢复。')
+      ? (previewAllGalleries ? '沿乐舞坊外的石板路上台阶，进入九层楼空塔后，向上拖动视角可看藻井。' : '临时开放乐舞坊两层和九层楼空塔，刷新页面后恢复。')
       : (previewAllGalleries ? '三馆路线已开放。返回漫游可直接前往任意场馆。' : '临时开放三馆路线及总览地图，刷新页面后恢复。');
     return <div className="page narrow-page page-settings">
       <Breadcrumb catalog={catalog} items={[{ label: '设置', href: '#/settings' }, { label: '开发者功能' }]} />

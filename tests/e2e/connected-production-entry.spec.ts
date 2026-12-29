@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fromTerrainPoint, TERRAIN_REGIONS, TERRAIN_SPAWN, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
 import { worldAssetPath } from '../../src/content/world/assets';
-import { unlockCompactGamesForTest, unlockPatternsForTest, useGalleryInspectionStation } from './gallery-unlock-fixtures';
+import { unlockCompactGamesForTest, unlockMusicForTest, unlockPatternsForTest, useGalleryInspectionStation } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dunhuang:traveler-selection:v1', 'classic'));
@@ -207,6 +207,31 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '1');
 });
 
+test('独立三馆入口的原洞窟、展厅与楼层保持独立', async ({ page }) => {
+  test.setTimeout(100_000);
+  await useGalleryInspectionStation(page);
+  await unlockPatternsForTest(page);
+  await unlockMusicForTest(page);
+  const { x, z } = toTerrainPoint('cliff', { x: 122, z: -78 });
+  const heading = TERRAIN_REGIONS.cliff.yaw;
+  await page.addInitScript(checkpoint => {
+    sessionStorage.setItem('dunhuang:first-gallery-world:v1', JSON.stringify(checkpoint));
+  }, { version: 1, position: { x, z }, heading, cameraYaw: heading, walkSurface: 'ground', visitedEvents: [] });
+  await page.goto('/first-gallery-v001.html');
+  await page.getByRole('button', { name: '开启敦煌之旅' }).click();
+  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 75_000 });
+  const state = await page.evaluate(() => {
+    const runtime = Reflect.get(window, '__terrain').inspect();
+    return {
+      surface: runtime.checkpoint.walkSurface, hall: !!runtime.terrain.scene.upper,
+      room: !!runtime.terrain.scene.streaming.studentRoom,
+      interior: runtime.terrain.scene.streaming['cliff-interior'],
+      galleries: runtime.terrain.scene.streaming['cliff-galleries'],
+    };
+  });
+  expect(state).toEqual({ surface: 'ground', hall: true, room: false, interior: 'ready', galleries: 'ready' });
+});
+
 test('Co-Work 在月牙泉只展示九层楼外观，不加载通道、内墙、大佛和展厅', async ({ page, isMobile }) => {
   test.setTimeout(110_000);
   await useGalleryInspectionStation(page);
@@ -235,7 +260,7 @@ test('Co-Work 在月牙泉只展示九层楼外观，不加载通道、内墙、
   });
   await expect.poll(state, { timeout: 35_000 }).toMatchObject({
     position, portal: false, exhibits: false, nearby: null,
-    streaming: { cliffTowerVisible: true, 'cliff-landscape': 'ready', 'cliff-tower': 'ready',
+    streaming: { cliffTowerVisible: true, studentRoom: false, 'cliff-landscape': 'ready', 'cliff-tower': 'ready',
       'cliff-interior': 'idle', 'cliff-galleries': 'idle' },
   });
   expect(requests.has(worldAssetPath('mogao-massing/v003/tower.glb'))).toBe(true);
@@ -245,11 +270,17 @@ test('Co-Work 在月牙泉只展示九层楼外观，不加载通道、内墙、
   await expect(page.getByTestId('world-interact')).toHaveCount(0);
 });
 
-test('Co-Work 在开发者功能临时开放乐舞坊至九层楼外路，恢复后回到原站位', async ({ page, isMobile }) => {
+test('Co-Work 在开发者功能临时开放乐舞坊至九层楼空塔，恢复后回到原站位', async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await useGalleryInspectionStation(page);
   await unlockPatternsForTest(page);
+  // Even accidentally copied attributes from the full entry must not mount its rooms or interaction.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    Object.assign(document.getElementById('root')!.dataset, {
+      connectedGalleries: 'v001', mogao: 'v012', mogaoUpper: 'v002', mogaoExhibit: 'v001',
+    });
+  }, { once: true }));
   const progressKey = 'dunhuang:first-gallery-caisson:v1';
   const checkpointKey = 'dunhuang:first-gallery-caisson-world:v1';
   const fullProgress = 'dunhuang:first-gallery:v1';
@@ -279,7 +310,10 @@ test('Co-Work 在开发者功能临时开放乐舞坊至九层楼外路，恢复
   const courtyardZ = async () => fromTerrainPoint('courtyard', await currentPosition()).z;
   const readScope = () => page.evaluate(() => {
     const runtime = Reflect.get(window, '__terrain').inspect();
-    return { cliff: runtime.terrain.scene.streaming.cliffTowerVisible, routes: runtime.terrain.scene.roadRoutes,
+    const stream = runtime.terrain.scene.streaming;
+    return { cliff: stream.cliffTowerVisible, routes: runtime.terrain.scene.roadRoutes, studentRoom: stream.studentRoom,
+      oldIndoor: !!(runtime.exhibit || runtime.hallA || runtime.terrain.scene.upper || runtime.buddhaGaze ||
+        stream['cliff-interior'] !== 'idle' || stream['cliff-galleries'] !== 'idle'),
       musicGamePortal: runtime.musicGamePortalNearby, mogaoGamePortal: runtime.mogaoGamePortalNearby };
   });
   const walkOut = async (check: () => Promise<void>) => {
@@ -329,7 +363,7 @@ test('Co-Work 在开发者功能临时开放乐舞坊至九层楼外路，恢复
   const originalPosition = JSON.parse(original.checkpoint!).position;
   await unlock().click();
   await expect(restore()).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: '九层楼门前' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '九层楼空塔' })).toContainText('向上拖动视角可看藻井');
   await worldReturn();
   await ready();
   expect(await currentPosition()).toEqual(originalPosition);
@@ -339,7 +373,8 @@ test('Co-Work 在开发者功能临时开放乐舞坊至九层楼外路，恢复
   await expect(page.getByTestId('world-mini-map-toggle')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
   await expect.poll(readScope, { timeout: 35_000 }).toMatchObject({
-    cliff: true, routes: ['courtyard-to-valley', 'lake-to-cliff'], musicGamePortal: false, mogaoGamePortal: false,
+    cliff: true, studentRoom: true, oldIndoor: false,
+    routes: ['courtyard-to-valley', 'lake-to-cliff'], musicGamePortal: false, mogaoGamePortal: false,
   });
   await openDeveloper();
   expect(await stored()).toEqual(original);
@@ -349,7 +384,8 @@ test('Co-Work 在开发者功能临时开放乐舞坊至九层楼外路，恢复
   await ready();
   expect(await currentPosition()).toEqual(originalPosition);
   expect(await readScope()).toMatchObject({
-    cliff: false, routes: ['courtyard-to-valley'], musicGamePortal: false, mogaoGamePortal: false,
+    cliff: false, studentRoom: false, oldIndoor: false,
+    routes: ['courtyard-to-valley'], musicGamePortal: false, mogaoGamePortal: false,
   });
   await walkOut(async () => {
     await page.waitForTimeout(700);

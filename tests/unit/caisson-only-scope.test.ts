@@ -87,7 +87,7 @@ describe('Co-Work 乐舞坊漫游', () => {
     }
   });
 
-  it('临时解锁中从设置返回保留楼前站位，正常档和楼内站位不放行', () => {
+  it('临时解锁中从设置返回保留楼前站位，正常档和旧展厅站位不放行', () => {
     const position = toTerrainPoint('cliff', { x: 122, z: -63 });
     const outdoor = defaultWorldCheckpoint({ ...position, heading: .25 });
     expect(sanitizeCoWorkMusicCheckpoint(outdoor, true, true, true).position).toEqual(outdoor.position);

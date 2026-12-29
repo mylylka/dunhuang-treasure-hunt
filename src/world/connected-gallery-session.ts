@@ -1,5 +1,6 @@
 import { OASIS_OBSTACLES } from './desert-oasis-obstacles-v013';
 import { PLAYER_RADIUS } from './movement';
+import { isStudentRoomPosition } from './student-room/layout';
 import { TERRAIN_COURTYARD_EXPANSION, TERRAIN_REGIONS } from '../content/world/terrain-layout-v001';
 import { CAISSON_ONLY_WORLD_SESSION_KEY, FIRST_GALLERY_WORLD_SESSION_KEY } from '../services/first-gallery-entry';
 import { isFirstGalleryUnlocked, loadFirstGallery } from '../services/first-gallery';
@@ -99,6 +100,9 @@ export function sanitizeCoWorkMusicCheckpoint(checkpoint: WorldCheckpoint, unloc
     return isTerrainWalkable(position, true, undefined, false, false, true) ? { ...checkpoint, walkSurface: undefined } : start();
   }
   if (!unlocked) return start();
+  // Only this visit's preview can resume here. Never reinterpret a saved cave
+  // surface (including a gallery on another storey) as the student's floor.
+  if (previewTower && !walkSurface && isStudentRoomPosition(position)) return { ...checkpoint };
 
   if (isMusicWalkSurface(walkSurface)) {
     const navigation = coWorkMusicNavigation.get(composedCourtyard)
