@@ -599,7 +599,26 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
   }
 
   function renderHelp() {
-    return <div className="page narrow-page page-help"><Breadcrumb catalog={catalog} items={[{ label: '探索首页', href: '#/' }, { label: '游玩指南' }]} /><div className="text-page-heading"><h1>游玩指南</h1></div><div className="text-scroll" tabIndex={0} aria-label="游玩指南正文"><div className="guide-list"><article><span>01</span><div><h2>每次只做一件事</h2><p>解锁后可进入游戏世界，选择主题、玩法和关卡。一关只有一种玩法。</p></div></article><article><span>02</span><div><h2>卡住了，就用提示</h2><p>提示和重试都不限次数，也不会扣分。找不同可以点击任一幅图；已经找到的位置会在两幅图上标出。</p></div></article><article><span>03</span><div><h2>完成之后，再看一眼</h2><p>活动结束会给出简短解释和文化参考。完成表示参与过这次观察，不等于已经学会所有相关知识。</p></div></article><article><span>04</span><div><h2>记住探索的边界</h2><p>完成记录保存在当前设备、当前浏览器里。换浏览器、清除网站数据或使用无痕模式，可能无法保留记录。填色作品会自动保存，找不同不保存中途进度。</p></div></article></div><section className="development-note"><h2>图像说明</h2><p>AI教学示意图用于学习与游戏，不是原壁画照片或历史原貌复原。文化参考见完成后的发现回顾。</p></section></div><div className="text-page-actions"><a className="button button-secondary" href="#/">回到探索首页</a></div></div>;
+    return <div className="page narrow-page page-help">
+      <Breadcrumb catalog={catalog} items={[{ label: '探索首页', href: '#/' }, { label: '游玩指南' }]} />
+      <div className="text-page-heading"><h1>游玩指南</h1></div>
+      <div className="text-scroll" tabIndex={0} aria-label="游玩指南正文">
+        {firstGallery && <section className="development-note">
+          <h2>漫游操作</h2>
+          <p>电脑用 WASD 或方向键行走，移动鼠标转向。按一下右键或 Tab 唤出光标，再用左键点选。</p>
+          <p>手机横屏时用左下摇杆行走，在右侧滑动观察，轻点物品或按钮互动。</p>
+          <p>走到藻井下可以点「抬头看看」。打开右上角的「任务」，可以查看当前展馆还有哪些探索。</p>
+        </section>}
+        <div className="guide-list">
+          <article><span>01</span><div><h2>每次只做一件事</h2><p>解锁后可进入游戏世界，选择主题、玩法和关卡。一关只有一种玩法。</p></div></article>
+          <article><span>02</span><div><h2>卡住了，就用提示</h2><p>提示和重试都不限次数，也不会扣分。找不同可以点击任一幅图；已经找到的位置会在两幅图上标出。</p></div></article>
+          <article><span>03</span><div><h2>完成之后，再看一眼</h2><p>活动结束会给出简短解释和文化参考。完成表示参与过这次观察，不等于已经学会所有相关知识。</p></div></article>
+          <article><span>04</span><div><h2>记住探索的边界</h2><p>完成记录保存在当前设备、当前浏览器里。换浏览器、清除网站数据或使用无痕模式，可能无法保留记录。填色作品会自动保存，找不同不保存中途进度。</p></div></article>
+        </div>
+        <section className="development-note"><h2>图像说明</h2><p>AI教学示意图用于学习与游戏，不是原壁画照片或历史原貌复原。文化参考见完成后的发现回顾。</p></section>
+      </div>
+      <div className="text-page-actions"><a className="button button-secondary" href="#/">回到探索首页</a></div>
+    </div>;
   }
 
   function renderSettings() {
