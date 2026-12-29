@@ -5,6 +5,7 @@ import { PhaserPlayer } from '../runtime/PhaserPlayer';
 import { GroupedLevelTitle, LevelAdvanceControl } from './LevelAdvanceControl';
 import type { ContentCatalog, GameCommand, GameEvent, HiddenObjectLevel, HiddenObjectSnapshot } from '../types';
 import '../styles/hidden-object.css';
+import { usePlayTutorial } from './GameTutorial';
 
 export interface HiddenObjectScreenProps {
   level: HiddenObjectLevel;
@@ -41,6 +42,7 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
   const overlayAction = useRef<HTMLButtonElement>(null);
   const scrollbar = useRef<HTMLDivElement>(null);
   const overlayHeading = useId();
+  const { visible, finish } = usePlayTutorial('hidden-object');
   eventRef.current = onEvent;
   snapshotRef.current = snapshot;
 
@@ -50,6 +52,7 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
 
   const emit = useCallback((event: GameEvent) => {
     if (event.type === 'hidden-object-change') {
+      if (event.snapshot.status === 'running' && snapshotRef.current?.status === 'ready') finish();
       snapshotRef.current = event.snapshot;
       setSnapshot(event.snapshot);
       if (event.snapshot.status === 'timeout') setMessage('');
@@ -59,7 +62,7 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
     if (event.type === 'error') { setReady(false); setError(event.message); }
     if (event.type === 'hint') setMessage(event.message);
     eventRef.current(event);
-  }, []);
+  }, [finish]);
 
   useEffect(() => {
     const pause = () => {
@@ -215,6 +218,9 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
           </div> : !ready && !snapshot ? <div className="hidden-object-overlay hidden-object-loading" role="status"><p>正在布置寻宝物件…</p></div>
             : status === 'ready' ? <div className="hidden-object-overlay hidden-object-ready" data-testid="hidden-object-ready" role="dialog" aria-labelledby={overlayHeading}>
               <h2 id={overlayHeading} className="visually-hidden">本局寻找</h2>
+              {visible && <span className="hidden-object-tutorial" role="status" data-testid="play-tutorial" data-step="hidden-object">
+                记住目标和数量。开始后上下拖动画面，点出目标。
+              </span>}
               <p className="hidden-object-ready-meta"><span>{level.timeLimitSeconds}秒</span><span aria-hidden="true">·</span><span>共{taskCount}件</span></p>
               <div className="hidden-object-ready-targets" role="list" aria-label="本局目标图片与数量" data-task-count={taskGroups}>
                 {snapshot?.tasks.map(task => {

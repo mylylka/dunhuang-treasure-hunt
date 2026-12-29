@@ -62,6 +62,7 @@ export function MusicGuideDialogue({ line, invitation, nearby, actionLabel, onCa
 
 interface MusicGuideWardrobeProps {
   worn: MusicGuideOutfitId;
+  showTutorial?: boolean;
   blocked: boolean;
   reducedMotion: boolean;
   onClose(): void;
@@ -75,7 +76,7 @@ function CostumePrototype({ item }: { item: typeof MUSIC_GUIDE_OUTFITS[number] }
     src={worldAssetUrl(item.imagePath)} alt={`${item.title}的壁画原型`} decoding="async" draggable={false} onError={() => setFailed(true)} />;
 }
 
-export function MusicGuideWardrobe({ worn, blocked, reducedMotion, onClose, onApplied, onSelect }: MusicGuideWardrobeProps) {
+export function MusicGuideWardrobe({ worn, blocked, reducedMotion, showTutorial, onClose, onApplied, onSelect }: MusicGuideWardrobeProps) {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -206,6 +207,9 @@ export function MusicGuideWardrobe({ worn, blocked, reducedMotion, onClose, onAp
           <p>{item.description}</p>
           {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer">查看出处</a>}
         </div>
+        {showTutorial && !failed && !dressing && <p className="world-tutorial-note" role="status" data-testid="outfit-tutorial">
+          用左右箭头挑衣裳，点「选这个」给小导游换装。
+        </p>}
         {failed && <p className="music-guide-wardrobe-error" role="status">这套衣裳暂未加载，点原按钮可以重试。</p>}
         <footer className="music-guide-wardrobe-actions">
           {dressing ? <div className="music-guide-dressing" data-testid="music-guide-dressing">

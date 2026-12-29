@@ -9,6 +9,7 @@ import { FloatingColorPalette } from './FloatingColorPalette';
 import { DialogCloseButton } from './DialogCloseButton';
 import { GroupedLevelTitle, LevelAdvanceControl } from './LevelAdvanceControl';
 import '../styles/coloring.css';
+import { PlayTip, usePlayTutorial } from './GameTutorial';
 
 export interface ColoringScreenProps {
   level: ColoringLevel;
@@ -57,6 +58,7 @@ export function ColoringScreen({ level, catalog, initialColors, initialMaterials
   const [command, setCommand] = useState<GameCommand | null>(null);
   const sequence = useRef(0);
   const [initialState] = useState(() => createColoringState(initialColors, undefined, initialMaterials));
+  const { visible, finish: finishTutorial } = usePlayTutorial('coloring');
   const [selected, setSelected] = useState<string | null>(level.palette[0]?.color ?? '#b34d35');
   const [selectedMaterial, setSelectedMaterial] = useState<ColoringMaterialId | null>(null);
   const [lastSolidColor, setLastSolidColor] = useState(level.palette[0]?.color ?? '#b34d35');
@@ -96,6 +98,7 @@ export function ColoringScreen({ level, catalog, initialColors, initialMaterials
       setPaintedCount(event.paintedCount); setCanUndo(event.canUndo); setZoom(event.zoom);
       const materials = event.materials ?? {};
       if (!colorsEqual(colorsRef.current, event.colors) || !materialsEqual(materialsRef.current, materials)) {
+        if (event.paintedCount > 0) finishTutorial();
         if (finishStatus.current === 'finished' && saveFrame.current === null) finishStatus.current = 'idle';
         colorsRef.current = event.colors;
         materialsRef.current = materials;
@@ -114,7 +117,7 @@ export function ColoringScreen({ level, catalog, initialColors, initialMaterials
         });
       });
     }
-  }, []);
+  }, [finishTutorial]);
   useEffect(() => {
     const unsubscribe = subscribeMobileLandscape(() => {
       if (!getMobileLandscapeBlocked() || finishStatus.current !== 'requested') return;
@@ -167,6 +170,8 @@ export function ColoringScreen({ level, catalog, initialColors, initialMaterials
     .map(labels => level.palette.find(item => labels.includes(item.label)))
     .filter((item): item is ColoringLevel['palette'][number] => Boolean(item));
   const shortTitle = level.title.split(/[：:]/)[0];
+  const tip = visible && ready && !error && !saving && !message && !referenceOpen && !paletteOpen &&
+    <PlayTip step="coloring" onDismiss={finishTutorial}>先选颜色，再点画里的区域。</PlayTip>;
   const line = catalog.assets.find(asset => asset.id === level.lineAssetId)!;
   return <div className="page page-play coloring-screen" data-mobile-studio={mobileStudio} data-gallery-entry={galleryEntry || undefined}>
     <header className="coloring-heading">
@@ -178,7 +183,10 @@ export function ColoringScreen({ level, catalog, initialColors, initialMaterials
     <section className="game-stage coloring-stage" aria-label="填色画布">
       <div className="coloring-workspace">
         <div className="coloring-canvas-zone">
-          {!mobileStudio && <div className="coloring-stage-tools"><span className={galleryEntry ? 'coloring-easel-hint' : undefined}>选色后点区域，放大可拖动</span>{zoomControls}</div>}
+          {!mobileStudio && <div className="coloring-stage-tools">
+            {tip || <span className={galleryEntry ? 'coloring-easel-hint' : undefined}>选色后点区域，放大可拖动</span>}
+            {zoomControls}
+          </div>}
           <PhaserPlayer key={`${level.id}-${playerRun}`} level={level} lineImageUrl={getAssetUrl(catalog, level.lineAssetId)}
             regionMapImageUrl={getAssetUrl(catalog, level.regionMapAssetId)} initialColors={colorsRef.current} initialMaterials={materialsRef.current}
             imageAspectRatio={line.width / line.height} reducedMotion={reducedMotion} onEvent={emit} command={command} />
@@ -192,7 +200,7 @@ export function ColoringScreen({ level, catalog, initialColors, initialMaterials
           </button>
           {mobileStudio && <>
             {zoomControls}
-            {galleryEntry && <small className="coloring-easel-hint">选色后点区域，放大可拖动</small>}
+            {tip || (galleryEntry && <small className="coloring-easel-hint">选色后点区域，放大可拖动</small>)}
             <div className="coloring-common-palette" data-testid="coloring-palette" role="group" aria-label="常用填色颜色">
               {swatches(commonColors)}
               <div className="coloring-common-tools">

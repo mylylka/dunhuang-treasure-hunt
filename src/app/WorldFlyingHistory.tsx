@@ -9,6 +9,7 @@ import '../styles/world-flying-history.css';
 interface Props {
   state: FlyingHistorySnapshot;
   blocked: boolean;
+  showTutorial?: boolean;
   onCaptionPresented(phase: FlyingHistorySnapshot['phase'], chapter: number | null, presented: boolean): void;
   onControl(action: FlyingHistoryAction): void;
   onReturn(): void;
@@ -24,7 +25,7 @@ interface Press {
 
 const controls = 'button, a, input, select, textarea, [contenteditable=true]';
 
-export function WorldFlyingHistory({ state, blocked, onCaptionPresented, onControl, onReturn }: Props) {
+export function WorldFlyingHistory({ state, blocked, showTutorial, onCaptionPresented, onControl, onReturn }: Props) {
   const panel = useRef<HTMLElement>(null);
   const menu = useRef<HTMLElement>(null);
   const caption = useRef<HTMLDivElement>(null);
@@ -182,6 +183,9 @@ export function WorldFlyingHistory({ state, blocked, onCaptionPresented, onContr
         <p><span className="flying-history__speaker">{speaker === 'flying' ? '飞天' : '小导游'}</span>{subtitle}</p>
       </div>}
       {phase === 'invite' && <div className="flying-history__actions" aria-label="飞天的邀请">
+        {showTutorial && <span className="world-tutorial-note" role="status" data-testid="flying-eras-tutorial">
+          共 {titles.length} 个年代，开始后可点「年代」选看。
+        </span>}
         <button type="button" className="world-primary" data-testid="flying-history-start"
           onClick={() => { onControl({ type: 'start' }); focusStage(); }}>看看变化</button>
         <button type="button" onClick={onReturn}>返回漫游</button>
