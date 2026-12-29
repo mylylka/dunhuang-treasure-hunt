@@ -270,6 +270,7 @@ export function createFlyingHistory(display: Display, sound: SoundPreferences, o
       opening = { controller, track: audioRequest(audio.opening, controller.signal) };
     },
     leave,
+    get active() { return active; },
     get closeup() { return !!shown; },
     get holdsVideo() { return active && halted(); },
     get speaking() { return !!voice?.node && context?.state === 'running'; },

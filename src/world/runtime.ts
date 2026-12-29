@@ -647,7 +647,9 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       voice?.inspect().playing || encounterSpeaking ||
       buddhaVoice?.inspect()?.playing || galleryNarration?.inspect()?.playing
     );
-    audio?.setDucked(speaking, musicQuestionSpeaking ? connectedMusicQuestion.backgroundLevel : undefined);
+    // Keep the same music level across silent holds, transitions and the image viewer.
+    if (history?.active) audio?.setDucked(true);
+    else audio?.setDucked(speaking, musicQuestionSpeaking ? connectedMusicQuestion.backgroundLevel : undefined);
     soundPlayer.setGalleryCuesDucked(speaking);
   }
   function syncMusicPlayback() {
@@ -1647,11 +1649,12 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   function contextLost(event: Event) { event.preventDefault(); fail('浏览器暂停了3D画面。请重新加载。'); }
   const blur = () => {
     stopFirstGallerySounds();
-    pauseDesert(); galleryWindowBlurred = true; galleryNarration?.setBlocked(true); history?.setBlocked(true); setFlyingBlocked(true); cancelStairAssists(); stopCompanion(); buddhaVoice?.setBlocked(true); blockEncounterVoices(true); skipCinematic(); input.clear(); travelCamera?.reset(); voice?.setBlocked(true); audio?.setDucked(false); audio?.setBlocked(true);
+    pauseDesert(); galleryWindowBlurred = true; galleryNarration?.setBlocked(true); history?.setBlocked(true); setFlyingBlocked(true); cancelStairAssists(); stopCompanion(); buddhaVoice?.setBlocked(true); blockEncounterVoices(true); skipCinematic(); input.clear(); travelCamera?.reset(); voice?.setBlocked(true); audio?.setBlocked(true);
   };
   const focusWorld = () => {
     galleryWindowBlurred = false;
     galleryNarration?.setBlocked(document.hidden || paused || view !== 'follow' || overview);
+    syncMusicDucking();
     syncMusicPlayback();
     schedule();
   };

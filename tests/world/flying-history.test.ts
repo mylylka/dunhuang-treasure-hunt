@@ -39,6 +39,22 @@ function fixture(failFirst = false, waitForCaption = false) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('flying mural history', () => {
+  it('stays active through the silent interval between chapters until leaving', async () => {
+    const { history, tick, waitFor, start } = fixture();
+    expect(history.active).toBe(false);
+    start();
+    await waitFor('chapter');
+    tick(100);
+    expect(history.snapshot()).toMatchObject({ phase: 'hold', chapter: 0 });
+    expect(history.speaking).toBe(false);
+    expect(history.active).toBe(true);
+    tick(1);
+    expect(history.snapshot()).toMatchObject({ phase: 'loading', chapter: 1 });
+    expect(history.active).toBe(true);
+    history.leave();
+    expect(history.active).toBe(false);
+  });
+
   it('waits for the current caption before advancing either narration clock', async () => {
     const { history, tick, waitFor } = fixture(false, true);
     history.enter(false);
