@@ -446,8 +446,10 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
   let cliffTreesNearby = options.firstGalleryStart ? cliffTreeDistance(options.firstGalleryStart) < 85 : false;
   let connectedMusicCourtyard: THREE.Object3D | null = null;
   let connectedMusicUnlocked = !!options.musicUnlockedAtStart;
+  // A distant facade is scenery in Co-Work. It never grants access to the cliff.
+  const canShowTower = () => musicSceneryOnly ? connectedMusicUnlocked : connectedCliffUnlocked;
   const backgroundGroups = musicSceneryOnly
-    ? ['music-exterior', 'cliff-landscape', 'cliff-rocks'] as const
+    ? ['music-exterior', 'cliff-landscape', 'cliff-tower', 'cliff-rocks'] as const
     : ['music-exterior', 'cliff-rocks', 'cliff-trees', 'scenery'] as const;
   function decorationVenueVisibility() {
     return {
@@ -739,7 +741,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (v10 && kind === 'buddha') buddhaSubject = model.scene;
     if (v10 && (kind === 'interior' || kind === 'entry')) buddhaOccluders.push(model.scene);
     model.scene.position.set(...MOGAO_LAYOUT.origin as [number, number, number]);
-    if ((modern || distantLandscape) && kind !== 'interior' && kind !== 'buddha') model.scene.position.y = 0;
+    if ((modern || distantLandscape || musicSceneryOnly) && kind !== 'interior' && kind !== 'buddha') model.scene.position.y = 0;
     model.scene.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
       object.castShadow = true; object.receiveShadow = true;
@@ -761,7 +763,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     attachCliffModel(entry, 'entry');
     const building = new THREE.Group();
     building.name = 'connected-cliff-building';
-    building.visible = connectedCliffUnlocked;
+    building.visible = canShowTower();
     building.add(tower.scene, entry.scene);
     terrain?.attachRegionObject('cliff', building);
     connectedCliffTower = building;
@@ -1157,7 +1159,8 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     let incomingCaravans: ReturnType<typeof createBactrianCaravans> | null = null;
     let incomingCaissonTexture: THREE.Texture | null = null;
     const load = async (path: string) => {
-      const lowPriority = backgroundMountain || group === 'cliff-landscape' || ((compactDesertScenery || musicSceneryOnly) && group === 'cliff-rocks');
+      const lowPriority = backgroundMountain || group === 'cliff-landscape' || (musicSceneryOnly && group === 'cliff-tower')
+        || ((compactDesertScenery || musicSceneryOnly) && group === 'cliff-rocks');
       const model = lowPriority ? await loadSelectedModel(path, abort.signal, undefined, 'low') : await loadModel(path, abort.signal);
       incoming.push(model.scene);
       return model;
@@ -1268,7 +1271,10 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
         attachCliffModel(mountain, 'exterior'); attachCliffModel(tower, 'tower'); attachCliffModel(entry, 'entry'); attachTowerTrees(trees);
         if (lowMountain) lowMountain.visible = false;
       } else if (group === 'cliff-tower') {
-        const [tower, entry] = await Promise.all([load(cliffPaths[2]), load(cliffPaths[3])]);
+        // The full entry also contains a tunnel, interior walls and a screen.
+        const [tower, entry] = await Promise.all(musicSceneryOnly
+          ? [load('mogao-massing/v003/tower.glb'), load('mogao-exterior/v001/steps.glb')]
+          : [load(cliffPaths[2]), load(cliffPaths[3])]);
         assertLive();
         attachConnectedCliffTower(tower, entry);
       } else if (group === 'cliff' || group === 'cliff-interior') {
@@ -1367,15 +1373,16 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
     if (!streamReady || disposed) return;
     if (caissonOnly && !musicSceneryOnly) return;
     if (connectedGalleries) {
+      const couldShowTower = canShowTower();
       connectedMusicUnlocked = musicUnlocked;
       const prepareMusic = musicUnlocked && (!musicSceneryOnly || !isCaissonOnlyWalkable(position));
-      if (connectedCliffUnlocked !== cliffUnlocked) {
-        connectedCliffUnlocked = cliffUnlocked;
+      connectedCliffUnlocked = cliffUnlocked;
+      if (couldShowTower !== canShowTower()) {
         if (connectedCliffTower) {
-          connectedCliffTower.visible = cliffUnlocked;
+          connectedCliffTower.visible = canShowTower();
           if (lightingRenderer) environmentLighting?.refresh(lightingRenderer);
         }
-        if (!cliffUnlocked) streamControllers.get('cliff-tower')?.abort(sceneryDeferred);
+        if (!canShowTower()) streamControllers.get('cliff-tower')?.abort(sceneryDeferred);
       }
       // Keep the coarse trees visible with the tower. The two full meshes
       // only compete for bandwidth as the traveler approaches the cliff.
@@ -1428,6 +1435,7 @@ export function createArtSampleScene(options: ArtSampleSceneOptions = {}): ArtSa
       if (!streamControllers.size || (preparingMusicLights && streamControllers.size === 1 && streamControllers.has('music'))) {
         for (const group of backgroundGroups) {
           if (group === 'music-exterior' && (!prepareMusic || !options.musicPavilion || music)) continue;
+          if (group === 'cliff-tower' && !prepareMusic) continue;
           if (group === 'cliff-trees' && (!includeVegetation
             || (options.connectedDesertOverlook && (!cliffUnlocked || !cliffTreesNearby)))) continue;
           if (stream[group] === 'failed' && performance.now() >= (sceneryRetryAt[group] ?? Infinity)) stream[group] = 'idle';

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fromTerrainPoint, TERRAIN_REGIONS, TERRAIN_SPAWN, toTerrainPoint } from '../../src/content/world/terrain-layout-v001';
-import { unlockPatternsForTest, useGalleryInspectionStation } from './gallery-unlock-fixtures';
+import { worldAssetPath } from '../../src/content/world/assets';
+import { unlockCompactGamesForTest, unlockPatternsForTest, useGalleryInspectionStation } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dunhuang:traveler-selection:v1', 'classic'));
@@ -206,6 +207,44 @@ test('试玩解锁只开放本次地图和路线，并可恢复原门禁和站�
   await expect(page.getByTestId('world-mini-map-panel')).toHaveAttribute('data-unlocked-galleries', '1');
 });
 
+test('Co-Work 在月牙泉只展示九层楼外观，不加载通道、内墙、大佛和展厅', async ({ page, isMobile }) => {
+  test.setTimeout(110_000);
+  await useGalleryInspectionStation(page);
+  await unlockCompactGamesForTest(page);
+  const position = { x: 197.55, z: 4.34 };
+  const tower = TERRAIN_REGIONS.cliff.target;
+  const heading = Math.atan2(position.x - tower.x, position.z - tower.z);
+  await page.addInitScript(({ position, heading }) => {
+    sessionStorage.setItem('dunhuang:first-gallery-caisson-world:v1', JSON.stringify({
+      version: 1, position, heading, cameraYaw: heading, visitedEvents: [],
+    }));
+  }, { position, heading });
+  const requests = new Set<string>();
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname.split('/assets/world/')[1];
+    if (path) requests.add(path);
+  });
+  await page.goto('/');
+  const start = page.getByRole('button', { name: '开启敦煌之旅' });
+  if (isMobile) await start.tap(); else await start.click();
+  await expect(page.getByTestId('world-host')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  const state = () => page.evaluate(() => {
+    const w = Reflect.get(window, '__terrain').inspect();
+    return { streaming: w.terrain.scene.streaming, position: w.checkpoint.position, portal: w.mogaoGamePortalNearby,
+      exhibits: !!(w.exhibit || w.hallA || w.terrain.scene.upper || w.buddhaVoice), nearby: w.nearby };
+  });
+  await expect.poll(state, { timeout: 35_000 }).toMatchObject({
+    position, portal: false, exhibits: false, nearby: null,
+    streaming: { cliffTowerVisible: true, 'cliff-landscape': 'ready', 'cliff-tower': 'ready',
+      'cliff-interior': 'idle', 'cliff-galleries': 'idle' },
+  });
+  expect(requests.has(worldAssetPath('mogao-massing/v003/tower.glb'))).toBe(true);
+  expect(requests.has('mogao-exterior/v001/steps.glb')).toBe(true);
+  expect([...requests].filter(path => /^(?:mogao\/|mogao-(?:exhibit|hall|mural|narration)|buddha-)/.test(path)
+    || /^(?:world-light|mogao-upper)\/[^/]+\/(?:upper|interior(?:-mobile)?|buddha)\.glb$/.test(path))).toEqual([]);
+  await expect(page.getByTestId('world-interact')).toHaveCount(0);
+});
+
 test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原站位', async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -298,7 +337,7 @@ test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原
   });
   await expect(page.getByTestId('world-mini-map-toggle')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '游戏世界', exact: true })).toHaveCount(0);
-  expect(await readScope()).toMatchObject({ cliff: false, musicGamePortal: false, mogaoGamePortal: false });
+  await expect.poll(readScope, { timeout: 35_000 }).toMatchObject({ cliff: true, musicGamePortal: false, mogaoGamePortal: false });
   await openDeveloper();
   expect(await stored()).toEqual(original);
   await restore().click();
@@ -306,6 +345,7 @@ test('Co-Work 在开发者功能临时开放乐舞坊路线，恢复后回到原
   await worldReturn();
   await ready();
   expect(await currentPosition()).toEqual(originalPosition);
+  expect(await readScope()).toMatchObject({ cliff: false, musicGamePortal: false, mogaoGamePortal: false });
   await walkOut(async () => {
     await page.waitForTimeout(700);
     expect(await courtyardZ()).toBeLessThanOrEqual(8.01);

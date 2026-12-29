@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "recipe": "build-co-work-tower-steps-v001.py",
+  "nodes": [
+    "central-ceremonial-stairs-v011",
+    "raised-plinth"
+  ],
+  "source": {
+    "path": "public/assets/world/mogao/v011/entry.glb",
+    "bytes": 20280,
+    "sha256": "d2ffe5ede4135a0657e49dfab6b896880026ff030889d1f1603b7d869117af31"
+  },
+  "exterior": {
+    "path": "public/assets/world/mogao-exterior/v001/steps.glb",
+    "bytes": 13448,
+    "sha256": "1d61f91398e36036a853a4c4c4c6e870c7faa718cbc31063af41a100ea878f34"
+  },
+  "tower": {
+    "path": "public/assets/world/world-light/v001/tower.glb",
+    "bytes": 1069428,
+    "sha256": "b0d7a9782285455064c92c2e2060134c1b79f8aaa3c644bfea0a3332629ca8cf"
+  }
+}

@@ -1,5 +1,11 @@
 # 《敦煌寻宝记》工作约定
 
+## 2026-12-29 Co-Work 九层楼外观与发布
+
+- 按婧婧要求，在 Co-Work 原本可走的沙坡、湖边和乐舞坊一带展示九层楼外观。沿用原山体、原楼身与屋檐、外台基和正面台阶及原摆位。保持纹彩院通关条件和临时放行范围，第三馆道路、进门、内墙、通道、屏风、楼内空间、大佛、展厅、灯光、讲解和互动均不开放。独立三馆入口仍按原门禁工作。
+- 唯一的新增模型取自现有 v011 入口。筛选脚本放 `scripts/`，外台基和台阶合存 `public/assets/world/mogao-exterior/v001/steps.glb`，来源、节点名和摘要记在 `art-source/world/mogao-exterior/v001/manifest.json`。隔离档检查两种屏幕下的门禁、实际站位与资源请求。任务编号 `2026-12-29-co-work-nine-story-exterior`，本次报告、发布辅助程序和截图分存 `work/qa/reports/` 和 `work/qa/screenshots/` 下的同名目录。
+- 婧婧已明确授权完成后直接推送 Co-Work 源码并部署。随本次发布带上飞天墙及全程低音量、游戏世界图片与找物反馈、影子配对结果调整。按 `docs/deployment.md` 和 `docs/project-file-layout.md` 独立取已提交输入，发布目录命名为 `work/releases/co-work-<完整提交>-20261229-01/`。只更新源码仓 `co-work` 及独立发布仓 `mylylka/dunhuang-co-work` 的 `main`，保留历史静态地址、存档和其他工作区改动，核对正式版本及入口。
+
 ## 2026-12-29 Co-Work 飞天墙音乐
 
 - 婧婧要求从唤醒飞天墙到返回漫游，全程按现有讲解音量压低乐舞坊背景乐，包括对白空隙、年代切换、看图和结束等候。保留音量设置、静音、暂停和原有漫游环境混音。共用逻辑留在 `src/world/runtime.ts`，沿用 `tests/e2e/music-flying-wall.spec.ts` 的隔离档，核查本地两入口及手机横屏。证据沿用 `work/qa/reports/2026-12-29-co-work-flying-mix/`，本地提交，不发布。
