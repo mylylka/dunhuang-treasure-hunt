@@ -62,7 +62,7 @@ export async function verifyShadowMatchProduction(page, baseUrl) {
     const baseline = await stored();
     const initial = await candidatePaths();
     expect(new Set(initial).size).toBe(4);
-    const correct = initial.findIndex(path => path.endsWith('/shadow-intact.png'));
+    const correct = initial.findIndex(path => path.endsWith('/shadow-apsara-intact.webp'));
     expect(correct).toBeGreaterThanOrEqual(0);
     const wrong = (correct + 1) % 4;
     await options.nth(wrong).click();

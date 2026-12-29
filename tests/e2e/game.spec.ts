@@ -2,6 +2,7 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, Level, SpotDifferenceLevel } from '../../src/types';
 import { patternLesson } from '../../src/content/lessons/patterns';
+import { getGameImagePath } from '../../src/content/game-images';
 import { compactPlayableViewport, desktopNarrowViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport, supportedResizeViewports } from './supported-viewports';
 import { dragSpotView, expectSpotSynchronized, readSpotView, setSpotZoom } from './spot-view-controls';
 import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
@@ -11,7 +12,7 @@ const allLevels = readdirSync('src/content/levels').filter(name => name.endsWith
 const availableDifferenceCount = allLevels.filter(item => item.gameType === 'spot-difference').length;
 const assets = JSON.parse(readFileSync('src/content/assets.json', 'utf8')) as AssetDefinition[];
 const editedAsset = assets.find(asset => asset.id === level.editedAssetId)!;
-const editedAssetRoute = `**${editedAsset.path}*`;
+const editedAssetRoute = `**${getGameImagePath(editedAsset.path, 'overlay')}*`;
 const progressKey = 'dunhuang:progress:v1';
 const learningKey = 'dunhuang:learning:v1';
 const gamesUrl = '/#/theme/patterns/games';
@@ -178,7 +179,7 @@ async function inspectTeachingSources(page: Page) {
   await opener.press('Enter');
   const dialog = page.getByRole('dialog', { name: '教学资料' });
   await expectInsideViewport(page, dialog);
-  await expect(dialog).toHaveCSS('border-image-source', /panel-v001\.png/);
+  await expect(dialog).toHaveCSS('border-image-source', /game-images\/v001\/panel\.webp/);
   const surface = page.getByTestId('lesson-source-surface');
   await expectInsideSurface(page, surface, dialog.getByRole('button', { name: '关闭教学资料' }));
   await expectInsideSurface(page, surface, dialog.getByRole('button', { name: '返回教学', exact: true }));
@@ -904,7 +905,7 @@ test('忍冬卷草圆润红瓣：变化图的主区域与附加区域都渲染B'
   expect(petal.additionalRegions).toHaveLength(3);
   const sourcePoints = [{ x: 516, y: 353 }, { x: 360, y: 515 }, { x: 890, y: 730 }, { x: 740, y: 885 }];
   const outsidePoint = { x: 1060, y: 150 };
-  const assetRoute = `**${changedAsset.path}*`;
+  const assetRoute = `**${getGameImagePath(changedAsset.path, 'overlay')}*`;
   // The real level keeps its five IDs and regions. A temporary solid B makes
   // omitted extra crops visible even when the phone renders the petals small.
   await page.route(assetRoute, async route => {
@@ -939,7 +940,7 @@ test('忍冬卷草圆润红瓣：四边首次点击共用第五处且中央独�
   expect(changedAsset.path).toMatch(/patterns-scrolls-b-v002\.png$/);
   const sourcePoints = [{ x: 516, y: 353 }, { x: 360, y: 515 }, { x: 890, y: 730 }, { x: 740, y: 885 }];
   await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({ version: 1, completed: {}, settings: { reducedMotion: true } })), progressKey);
-  const actualImage = page.waitForResponse(response => new URL(response.url()).pathname === changedAsset.path && response.status() === 200);
+  const actualImage = page.waitForResponse(response => new URL(response.url()).pathname === getGameImagePath(changedAsset.path, 'overlay') && response.status() === 200);
   await page.goto(`/#/play/${scrolls.id}`);
   await actualImage;
   await expect(page.getByRole('button', { name: '给我提示' })).toBeEnabled({ timeout: imageLoadTimeout });

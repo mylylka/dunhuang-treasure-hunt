@@ -49,12 +49,11 @@
 .shadow-match-inspector-footer { display: flex; justify-content: center; flex: none; }
 .shadow-match-inspector-footer .button { min-height: 44px; }
 
-.shadow-result-screen .result-review { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.shadow-result-screen .result-review { grid-template: minmax(0, 1fr) / minmax(0, 1fr); align-items: stretch; }
 .shadow-result-screen .shadow-result-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 14px; min-width: 0; min-height: 0; height: 100%; }
 .shadow-result-images figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-width: 0; min-height: 0; margin: 0; }
 .shadow-result-images figure img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
 .shadow-result-images figcaption { color: #80593e; text-align: center; font-size: 13px; line-height: 1.5; }
-.shadow-result-screen .result-summary { display: flex; flex-direction: column; grid-template-columns: minmax(0, 1fr); align-items: stretch; justify-content: center; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 
 @media (max-width: 680px) and (min-height: 561px) {
   .shadow-match-screen { gap: 6px; }
@@ -74,7 +73,6 @@
   .shadow-match-inspector-tools { flex-direction: column; gap: 4px; }
   .shadow-match-inspector-pair { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .shadow-match-inspector-pair figcaption { font-size: 12px; }
-  .shadow-result-screen .result-review { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.1fr) minmax(0, .9fr); gap: 12px; }
   .shadow-result-screen .shadow-result-images { gap: 10px; }
   .shadow-result-images figure { gap: 5px; }
   .shadow-result-images figcaption { font-size: 11px; }
@@ -100,7 +98,6 @@
   .shadow-match-inspector-tools button { font-size: 11px; }
   .shadow-match-inspector-pair { gap: 12px; }
   .shadow-match-inspector-pair figcaption { font-size: 11px; }
-  .shadow-result-screen .result-review { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 18px; }
   .shadow-result-images figure { gap: 4px; }
   .shadow-result-images figcaption { font-size: 10px; }
 }

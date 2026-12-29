@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceSession, createHiddenObjectRound, createSession, findItem, getHintItem,
+  advanceSession, createHiddenObjectRound, createSession, finalSeconds, findItem, getHintItem, isRemainingTarget,
   pauseSession, restartSession, resumeSession, rotatedItemBounds, startSession,
 } from '../../src/games/hidden-object/rules';
 import type { HiddenObjectPool, HiddenObjectRecipe, HiddenObjectSprite } from '../../src/games/hidden-object/types';
@@ -27,6 +27,26 @@ const pool: HiddenObjectPool = {
 };
 
 describe('找物程序抽样与连续散放', () => {
+  it('最后十秒只保留未收齐的同图目标，暂停、重试和时间到时结束辅助', () => {
+    const initial = startSession(createSession(createHiddenObjectRound(recipe, pool, 37), 50_000));
+    expect(finalSeconds(advanceSession(initial, 39_999))).toBe(false);
+    const ten = advanceSession(initial, 40_000);
+    expect(finalSeconds(ten)).toBe(true);
+    expect(finalSeconds(advanceSession(ten, 9_999))).toBe(true);
+    const target = getHintItem(ten)!;
+    expect(isRemainingTarget(ten, target)).toBe(true);
+    expect(isRemainingTarget(ten, { ...target, spriteId: 'other-art' })).toBe(false);
+    expect(isRemainingTarget(ten, { ...target, groupId: undefined })).toBe(false);
+    const found = findItem(ten, target.id);
+    expect(isRemainingTarget(found, target)).toBe(false);
+    expect(isRemainingTarget(found, getHintItem(found, target.groupId)!)).toBe(true);
+    const paused = pauseSession(found);
+    expect(finalSeconds(paused)).toBe(false);
+    expect(finalSeconds(resumeSession(advanceSession(paused, 50_000)))).toBe(true);
+    expect(finalSeconds(advanceSession(found, 10_000))).toBe(false);
+    expect(finalSeconds(startSession(restartSession(found)))).toBe(false);
+  });
+
   it('多个种子满足60件配额、6个精确同图目标，只有同一任务的目标素材可以重复', () => {
     const before = JSON.stringify({ recipe, pool });
     const sprites = new Map(pool.sprites.map(sprite => [sprite.id, sprite]));

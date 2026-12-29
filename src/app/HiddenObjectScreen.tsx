@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { getAssetUrl } from '../content';
 import { hiddenObjectPool, hiddenObjectSpriteUrl } from '../content/hidden-object';
 import { PhaserPlayer } from '../runtime/PhaserPlayer';
+import { soundPlayer } from '../services/sound';
 import { GroupedLevelTitle, LevelAdvanceControl } from './LevelAdvanceControl';
 import type { ContentCatalog, GameCommand, GameEvent, HiddenObjectLevel, HiddenObjectSnapshot } from '../types';
 import '../styles/hidden-object.css';
@@ -50,6 +51,15 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
 
   const emit = useCallback((event: GameEvent) => {
     if (event.type === 'hidden-object-change') {
+      const previous = snapshotRef.current;
+      if (previous?.status === 'running' && event.snapshot.foundCount > previous.foundCount && !document.hidden) {
+        try { navigator.vibrate?.(18); } catch { /* Haptics are optional on embedded browsers. */ }
+      }
+      if (event.snapshot.status === 'running' && previous?.status !== 'running') {
+        void soundPlayer.prepare('hidden-timeout');
+        void soundPlayer.prepare('hidden-celebrate');
+      }
+      if (previous?.status === 'timeout' && event.snapshot.status !== 'timeout') soundPlayer.stopCue('hidden-timeout');
       snapshotRef.current = event.snapshot;
       setSnapshot(event.snapshot);
       if (event.snapshot.status === 'timeout') setMessage('');
@@ -71,6 +81,7 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
     return () => {
       window.removeEventListener('blur', pause);
       document.removeEventListener('visibilitychange', visibility);
+      soundPlayer.stopCue('hidden-timeout');
     };
   }, [send]);
 
@@ -115,6 +126,7 @@ export function HiddenObjectScreen({ level, catalog, reducedMotion, onEvent, onB
   }, [ready, error, status]);
 
   const newRound = () => {
+    soundPlayer.stopCue('hidden-timeout');
     setReady(false);
     setError(null);
     setMessage('');

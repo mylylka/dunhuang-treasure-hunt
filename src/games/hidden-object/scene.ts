@@ -3,7 +3,7 @@ import type { GameCommand, GameEvent, HiddenObjectLevel, HiddenObjectSnapshot } 
 import type { Viewport } from '../../runtime/geometry';
 import { getHiddenObjectRuntimeImagePath } from '../../content/hidden-object/runtime-images';
 import type { HiddenObjectItem, HiddenObjectPool, HiddenObjectSession, HiddenObjectSprite } from './types';
-import { advanceSession, createHiddenObjectRound, createSession, findItem, getHintItem, pauseSession, restartSession, resumeSession, rotatedItemBounds, startSession } from './rules';
+import { advanceSession, createHiddenObjectRound, createSession, finalSeconds, findItem, getHintItem, isRemainingTarget, pauseSession, restartSession, resumeSession, rotatedItemBounds, startSession } from './rules';
 
 type PhaserModule = typeof import('phaser');
 interface Options {
@@ -38,6 +38,7 @@ export function createHiddenObjectScene(Phaser: PhaserModule, options: Options) 
     private lastTime = 0;
     private lastPublish = 0;
     private completed = false;
+    private reducedMotion = options.reducedMotion;
     private suspended = document.hidden;
     private highlight: string | null = null;
     private highlightUntil = 0;
@@ -184,13 +185,17 @@ export function createHiddenObjectScene(Phaser: PhaserModule, options: Options) 
       else this.frame.fillStyle(0xfaf1df, 0.96).fillRect(0, 0, this.viewport.width, this.viewport.height);
       this.frame.lineStyle(1, 0xc3a774, 0.7).strokeRect(1, 1, this.viewport.width - 2, this.viewport.height - 2);
       const found = new Set(this.state.foundIds);
+      const assist = finalSeconds(this.state);
       const published = this.state.round.items.map(item => {
         const bounds = rotatedItemBounds(item);
         const rect = { x: t.x + bounds.x * t.scale, y: t.y + bounds.y * t.scale, width: bounds.width * t.scale, height: bounds.height * t.scale };
-        this.images.get(item.id)?.setPosition(t.x + (item.x + item.width / 2) * t.scale, t.y + (item.y + item.height / 2) * t.scale)
-          .setDisplaySize(item.width * t.scale, item.height * t.scale).setRotation(item.rotation).setVisible(!found.has(item.id));
+        const image = this.images.get(item.id)!;
+        image.setPosition(t.x + (item.x + item.width / 2) * t.scale, t.y + (item.y + item.height / 2) * t.scale)
+          .setDisplaySize(item.width * t.scale, item.height * t.scale).setRotation(item.rotation).setVisible(!found.has(item.id))
+          .setAlpha(assist && !isRemainingTarget(this.state, item) ? .7 : 1);
         const point = this.itemPoint(item, this.sprites.get(item.spriteId)!.hitPoint);
-        return { ...item, found: found.has(item.id), displayRect: rect, hitPoint: { x: t.x + point.x * t.scale, y: t.y + point.y * t.scale } };
+        return { ...item, found: found.has(item.id), opacity: image.alpha, displayRect: rect,
+          hitPoint: { x: t.x + point.x * t.scale, y: t.y + point.y * t.scale } };
       });
       const highlighted = published.find(item => item.id === this.highlight && !item.found);
       this.frame.setDepth(-1);
@@ -201,7 +206,7 @@ export function createHiddenObjectScene(Phaser: PhaserModule, options: Options) 
       if (this.state.status === 'timeout') {
         const circles = this.add.graphics().setName('timeout-outlines').setDepth(3).lineStyle(3, 0xb13f2b, 1);
         for (const item of published) {
-          if (!item.found && item.groupId && this.state.tasks.some(task => task.id === item.groupId && task.previewSpriteId === item.spriteId)) {
+          if (isRemainingTarget(this.state, item)) {
             revealedIds.push(item.id);
             const rect = item.displayRect;
             circles.strokeEllipse(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width + 14, rect.height + 14);
@@ -228,11 +233,17 @@ export function createHiddenObjectScene(Phaser: PhaserModule, options: Options) 
     }
     private advance(now = performance.now()) {
       if (this.blocked) { this.lastTime = now; return; }
-      const previous = this.state.status;
+      const previous = this.state;
       this.state = advanceSession(this.state, Math.max(0, now - this.lastTime));
       this.lastTime = now;
-      if (previous !== this.state.status) {
+      if (previous.status !== this.state.status) {
         this.gesture = null; this.render(); this.publish();
+        if (this.state.status === 'timeout' && !this.suspended && !document.hidden) {
+          options.emit({ type: 'feedback', cue: 'hidden-timeout' });
+        }
+      } else if (finalSeconds(previous) !== finalSeconds(this.state)) {
+        // A stationary board also needs the cue, without disturbing a tap in progress.
+        this.render(); this.publish();
       }
     }
     update() {
@@ -356,6 +367,12 @@ export function createHiddenObjectScene(Phaser: PhaserModule, options: Options) 
       const next = findItem(this.state, item.id);
       if (next === this.state) { options.emit({ type: 'feedback', cue: 'error' }); return; }
       this.state = next; this.highlight = null;
+      if (!this.reducedMotion && next.status !== 'won') {
+        const pulse = this.add.circle(position.x, position.y, 18, 0xffdfa0, .24)
+          .setStrokeStyle(2, 0xb86a24, .9).setScale(.6).setDepth(4);
+        this.tweens.add({ targets: pulse, scale: 1.5, alpha: 0, duration: 190,
+          ease: 'Quad.easeOut', onComplete: () => pulse.destroy() });
+      }
       if (next.tasks.find(task => task.id === this.selectedTaskId)?.found === next.tasks.find(task => task.id === this.selectedTaskId)?.required) {
         this.selectedTaskId = next.tasks.find(task => task.found < task.required)?.id ?? this.selectedTaskId;
       }
@@ -384,7 +401,7 @@ export function createHiddenObjectScene(Phaser: PhaserModule, options: Options) 
       // Unblocking leaves paused games paused; only an explicit resume starts the timer.
       if (this.initialized) { this.render(); this.publish(); }
     }
-    setReducedMotion(_reducedMotion: boolean) { /* This mode uses no decorative animation. */ }
+    setReducedMotion(reducedMotion: boolean) { this.reducedMotion = reducedMotion; }
     dispose() {
       if (this.disposed) return;
       this.disposed = true; this.initialized = false; this.gesture = null; this.pending = [];

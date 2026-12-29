@@ -199,7 +199,7 @@ export function PhaserPlayer(props: PhaserPlayerProps) {
       if (event.type === 'feedback') soundPlayer.play(event.cue);
       if (event.type === 'completed' && !completedSoundRef.current) {
         completedSoundRef.current = true;
-        soundPlayer.play('complete');
+        soundPlayer.play(level.gameType === 'hidden-object' ? 'hidden-celebrate' : 'complete');
       }
       if (event.type === 'error') failedRef.current = true;
       eventRef.current(event);

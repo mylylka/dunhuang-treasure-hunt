@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "author": "PixelArtVFX",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sourcePage": "https://pixelartvfx.com/free-assets/sounds/ui/",
+  "sourceCategory": "UI Hybrid",
+  "format": "PCM signed 16-bit, 24000 Hz, mono",
+  "tool": "ffmpeg version 7.1.1",
+  "sources": [
+    {
+      "title": "Ui Click Crystal Tink",
+      "sourceUrl": "https://pixelartvfx.com/sfx-vault/gacha-card/ui-click-crystal-tink.wav",
+      "originalPath": "vault:sha256:1224266deea75a77c94a4b0aca0d5717472d19515bd8d8989d44dc5569d54c6e",
+      "originalSha256": "1224266deea75a77c94a4b0aca0d5717472d19515bd8d8989d44dc5569d54c6e",
+      "originalBytes": 109398,
+      "ffmpegArgs": [
+        "-map_metadata",
+        "-1",
+        "-filter_complex",
+        "[0:a]asplit=2[a][b];[a]asetrate=27800,aresample=24000,lowpass=f=1280,afade=t=in:d=0.022,afade=t=out:st=0.08:d=0.31[x];[b]asetrate=20700,aresample=24000,lowpass=f=1150,afade=t=in:d=0.016,adelay=155:all=1[y];[x][y]amix=normalize=0,atrim=end=1.02,afade=t=out:st=0.57:d=0.45,volume=-5.35dB",
+        "-ar",
+        "24000",
+        "-ac",
+        "1",
+        "-c:a",
+        "pcm_s16le",
+        "-bitexact"
+      ],
+      "output": "public/assets/shared/audio/hidden-object/v002/timeout.wav",
+      "bytes": 49004,
+      "sha256": "fe57b5114f0c638cbf460dee0c00a0e2c6cc150097b91020bfbf6247494506dc",
+      "durationSeconds": 1.02,
+      "peakDbfs": -10,
+      "rmsDbfs": -25.76
+    }
+  ]
+}

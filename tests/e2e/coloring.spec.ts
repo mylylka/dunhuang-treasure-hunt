@@ -4,6 +4,7 @@ import type { AssetDefinition, ColoringLevel, Level, SpotDifferenceLevel } from 
 import { isMobileProject, mobileLandscapeViewport, mobilePortraitViewport, supportedResizeViewports } from './supported-viewports';
 import { dragSpotView, expectSpotSynchronized, readSpotView, setSpotZoom } from './spot-view-controls';
 import { getLevelChoices } from '../../src/content/level-roadmap';
+import { getGameImagePath } from '../../src/content/game-images';
 import { unlockCompactGamesForTest, unlockPatternsForTest } from './gallery-unlock-fixtures';
 
 const levels = readdirSync('src/content/levels').filter(name => name.endsWith('.json'))
@@ -64,7 +65,7 @@ async function startColoring(page: Page, level: ColoringLevel, entry = '/') {
   await expect(page.getByRole('button', { name: '1×', exact: true })).toBeEnabled({ timeout: imageLoadTimeout });
   await expect(page.getByTestId('phaser-player')).toHaveAttribute('data-game-type', 'coloring');
   const reference = assets.find(asset => asset.id === level.referenceAssetId)!;
-  const referenceUrl = new URL(reference.path, page.url()); referenceUrl.searchParams.set('v', reference.version);
+  const referenceUrl = new URL(getGameImagePath(reference.path), page.url()); referenceUrl.searchParams.set('v', reference.version);
   await expect(page.getByTestId('coloring-inline-reference').locator('img')).toHaveAttribute('src', referenceUrl.href);
 }
 

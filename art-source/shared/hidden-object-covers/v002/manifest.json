@@ -1,0 +1,451 @@
+{
+  "version": 2,
+  "created": "2026-12-29",
+  "generator": "OpenAI image_gen (built-in)",
+  "use": "计时找物的选关封面与通关插画，AI 教学示意。",
+  "recipe": "scripts/build-hidden-object-covers-v001.ts",
+  "encoder": "cwebp 1.5.0",
+  "entries": [
+    {
+      "assetId": "hidden-object-cover-pipa-dance",
+      "sourceVersion": "v001",
+      "prompt": "风格转绘。将参考图中《敦煌寻宝记》游戏的原有主题壁画，转绘为同一款游戏的另一幅独立关卡插画。完整替换图中主体和故事，只沿用原图的敦煌壁画画法、配色和质感。画幅必须为横向宽幅 3:2，满版到四边。画面主题为反弹琵琶的飞天乐伎与铜铃。以一位高髻成年乐伎和一把怀抱斜向上方的梨形四弦琵琶为大主体，半身动态，双手位置自然，一手扶琴颈一手轻拨弦，古典唐风长袖衣裙完整、金冠手镯，长长的石绿与朱砂披帛在左右画出流畅的弧，一侧点缀一对小铜铃。人物身后为半朵赭金色莲花藻井，石青地和奶白祥云。焦点在脸与琵琶，生动明快。 以原画的平面设色、圆润劲细的深赭线描、矿物颜料的斑驳颗粒与暖色壁面为准，有细微岁月剥蚀，同时保持主形清晰。大主体占约 65% 画幅，中心有明确视觉焦点，缩到巴掌大的游戏缩略图也能辨认，左上角和右下角只放陪衬纹样。避免细碎堆砌。只出一张完整的手绘壁画插图，不要边框、拼贴、文字、题款、印章、水印、UI、图标、摄影、3D、现代卡通、过强光影或现代物品。",
+      "levelId": "music-hidden-objects-intro",
+      "title": "乐舞寻宝",
+      "subject": "反弹琵琶的飞天乐伎与铜铃。以一位高髻成年乐伎和一把怀抱斜向上方的梨形四弦琵琶为大主体，半身动态，双手位置自然，一手扶琴颈一手轻拨弦，古典唐风长袖衣裙完整、金冠手镯，长长的石绿与朱砂披帛在左右画出流畅的弧，一侧点缀一对小铜铃。人物身后为半朵赭金色莲花藻井，石青地和奶白祥云。焦点在脸与琵琶，生动明快。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:a84fb94a2ce9be073684f52a1798c4ffd1f8b412be2f3613609e8a12ad57de60",
+      "originalSha256": "a84fb94a2ce9be073684f52a1798c4ffd1f8b412be2f3613609e8a12ad57de60",
+      "originalBytes": 3742205,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/pipa-dance-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 41612,
+        "sha256": "f711d70647239a0848167d47d70b2fd390a4618ae637bfb3977cb4aacefe70fa"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/pipa-dance.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 234150,
+        "sha256": "03b2f89ee8735c4f9ee4756ed57c7267d2b37967695766e947421163126160e4"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-silk-robe",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。衣饰寻踪。主色是极浅的温润象牙白与浅青瓷色，至少一半为明净的象牙白壁面。画面中央一件醒目、大而完整的葡萄紫与绛紫色唐代广袖舞衣平展悬挂在细木横杆上，衣袖展开呈弧形宽大的 T 字剪影，奶白交领、青玉腰带、细致的浅金小团花刺绣与垂落的红紫丝绦。袖口呼应式菱形宝纹，地面几朵很浅的青瓷色小祥云，衬托出轮廓。重点是服饰本身，无任何人物、无人体与人头、无佛像、无乐器、无衣架脚。绝不使用大面积橘红色、赭红色和深色背景。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch1-02",
+      "title": "衣饰寻踪",
+      "subject": "衣饰寻踪。主色是极浅的温润象牙白与浅青瓷色，至少一半为明净的象牙白壁面。画面中央一件醒目、大而完整的葡萄紫与绛紫色唐代广袖舞衣平展悬挂在细木横杆上，衣袖展开呈弧形宽大的 T 字剪影，奶白交领、青玉腰带、细致的浅金小团花刺绣与垂落的红紫丝绦。袖口呼应式菱形宝纹，地面几朵很浅的青瓷色小祥云，衬托出轮廓。重点是服饰本身，无任何人物、无人体与人头、无佛像、无乐器、无衣架脚。绝不使用大面积橘红色、赭红色和深色背景。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:c5afecfe906133073882d9b0c41e6e0163c3b97da5684553f2ec5755811f7262",
+      "originalSha256": "c5afecfe906133073882d9b0c41e6e0163c3b97da5684553f2ec5755811f7262",
+      "originalBytes": 3244375,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/silk-robe-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 20014,
+        "sha256": "0eba129bd110d331a014e43538d17b9423c6c0de5532450b70a858a1f8a93963"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/silk-robe.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 127624,
+        "sha256": "68340a89a7cc887b15ad36682447014c81e9465cec670e97d443aa5287a8c58a"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-night-crown",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。冠带寻踪。深夜亮金配色，画面三分之二是深沉近黑的靛蓝、群青夜空，星星只是星点。正中偏右一顶极明亮的古代敦煌金色镂空莲花宝冠，皇冠高耸尖锐如莲花盛开，金光闪闪，中央一颗硕大朱红宝石，两侧垂着长长的白色珍珠流苏，一条钴蓝色和金色的绶带从后方划出新月弧线，下缘隐约浮起深蓝色卷云。大块深蓝色留白和耀眼黄金形成极强剪影对比，高贵安静。只有头冠本身，禁止人物、头或脸、白色天光、浅色地、红色底、大花盘、西式王冠。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch1-03",
+      "title": "冠带寻踪",
+      "subject": "冠带寻踪。深夜亮金配色，画面三分之二是深沉近黑的靛蓝、群青夜空，星星只是星点。正中偏右一顶极明亮的古代敦煌金色镂空莲花宝冠，皇冠高耸尖锐如莲花盛开，金光闪闪，中央一颗硕大朱红宝石，两侧垂着长长的白色珍珠流苏，一条钴蓝色和金色的绶带从后方划出新月弧线，下缘隐约浮起深蓝色卷云。大块深蓝色留白和耀眼黄金形成极强剪影对比，高贵安静。只有头冠本身，禁止人物、头或脸、白色天光、浅色地、红色底、大花盘、西式王冠。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:a6e99372f5c95a1f561eacef30e8a0910a6cd54a56536b691f20aed39e55f4ad",
+      "originalSha256": "a6e99372f5c95a1f561eacef30e8a0910a6cd54a56536b691f20aed39e55f4ad",
+      "originalBytes": 2853504,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/night-crown-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 21316,
+        "sha256": "fd4057318626fbbafcf1de8e35522934dd6881ce748bc49bbe95e9addada03a5"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/night-crown.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 105164,
+        "sha256": "0bbc13fd8e9f78a3585b2a1838a6c778bb286be4fa599d0e2c6d9f94c83dc9d4"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-deer-and-lotus",
+      "sourceVersion": "v001",
+      "prompt": "风格转绘。将参考图中《敦煌寻宝记》游戏的原有主题壁画，转绘为同一款游戏的另一幅独立关卡插画。完整替换图中主体和故事，只沿用原图的敦煌壁画画法、配色和质感。画幅必须为横向宽幅 3:2，满版到四边。画面主题为一只优雅的象牙白花鹿回首立在荷花丛中。鹿有自然修长的小鹿角、细长脖子、碧色与朱砂细斑，四条腿，侧身朝右、回首向左，白鹿主体很大，完整居中，在其鼻尖一朵朱红莲花盛放，一只小白兔悄悄探出，右侧舒展青莲叶和一支莲蓬。背后为深青绿水面、横向绕行的赭色流云和轻淡的乳白花枝。柔和秀美，古代敦煌故事画。不要人物建筑。 以原画的平面设色、圆润劲细的深赭线描、矿物颜料的斑驳颗粒与暖色壁面为准，有细微岁月剥蚀，同时保持主形清晰。大主体占约 65% 画幅，中心有明确视觉焦点，缩到巴掌大的游戏缩略图也能辨认，左上角和右下角只放陪衬纹样。避免细碎堆砌。只出一张完整的手绘壁画插图，不要边框、拼贴、文字、题款、印章、水印、UI、图标、摄影、3D、现代卡通、过强光影或现代物品。",
+      "levelId": "music-hidden-objects-ch2-01",
+      "title": "花间寻踪",
+      "subject": "一只优雅的象牙白花鹿回首立在荷花丛中。鹿有自然修长的小鹿角、细长脖子、碧色与朱砂细斑，四条腿，侧身朝右、回首向左，白鹿主体很大，完整居中，在其鼻尖一朵朱红莲花盛放，一只小白兔悄悄探出，右侧舒展青莲叶和一支莲蓬。背后为深青绿水面、横向绕行的赭色流云和轻淡的乳白花枝。柔和秀美，古代敦煌故事画。不要人物建筑。",
+      "reference": "public/assets/themes/game-images/v001/cover-stories-card.webp",
+      "referenceSha256": "017050b72679e53b7a0dec0231cb8c58cf4f1bd005d41ea5dbcbe770e306d18b",
+      "originalPath": "vault:sha256:e70314aad9d92a0b61bf34c622b99ddba1dc20ad4fe5505946ca7ab067334a3d",
+      "originalSha256": "e70314aad9d92a0b61bf34c622b99ddba1dc20ad4fe5505946ca7ab067334a3d",
+      "originalBytes": 3620088,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/deer-and-lotus-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 34966,
+        "sha256": "8497e2499363f9503485c70df6bbc69f07e1dd938cfa97d80520febecefe95ad"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/deer-and-lotus.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 210112,
+        "sha256": "c04a66251ed01bf58e874e41aa335c2204a1790d2a8efeb54b63e13b2cde21a7"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-golden-caravan",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。生灵寻踪。一眼就是金黄色的丝路沙漠！辽阔横向风景，明亮姜黄、土黄和浓重金黄沙丘占整幅的百分之七十，层层弧线如金色波浪。一轮巨大的淡乳白色圆日低悬偏左，在画面中部右侧逆光形成一只极醒目的深棕黑色双峰驼完整剪影，两个驼峰清楚，驮着青蓝色鞍毯和货包，仰首朝左，四条细长的腿，左后方驼队两只小小的黑驼沿着斜坡远去，极少的沙漠绿洲草叶在边角。轮廓简单干净，特别亮的日光。不要人物、鹿、马、红色底、莲花和装饰边，不要复杂云纹。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch2-02",
+      "title": "生灵寻踪",
+      "subject": "生灵寻踪。一眼就是金黄色的丝路沙漠！辽阔横向风景，明亮姜黄、土黄和浓重金黄沙丘占整幅的百分之七十，层层弧线如金色波浪。一轮巨大的淡乳白色圆日低悬偏左，在画面中部右侧逆光形成一只极醒目的深棕黑色双峰驼完整剪影，两个驼峰清楚，驮着青蓝色鞍毯和货包，仰首朝左，四条细长的腿，左后方驼队两只小小的黑驼沿着斜坡远去，极少的沙漠绿洲草叶在边角。轮廓简单干净，特别亮的日光。不要人物、鹿、马、红色底、莲花和装饰边，不要复杂云纹。",
+      "reference": "public/assets/themes/game-images/v001/cover-stories-card.webp",
+      "referenceSha256": "017050b72679e53b7a0dec0231cb8c58cf4f1bd005d41ea5dbcbe770e306d18b",
+      "originalPath": "vault:sha256:0a03c0d0704b647e2d0580d5c02e1841781ede9d3dcffd3625e329c51e2e9e42",
+      "originalSha256": "0a03c0d0704b647e2d0580d5c02e1841781ede9d3dcffd3625e329c51e2e9e42",
+      "originalBytes": 3156975,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/golden-caravan-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 18020,
+        "sha256": "58ac83aca7b04af5272862787074937092927499e4165e160ce730ba37dbf61d"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/golden-caravan.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 132770,
+        "sha256": "ec85e3d4adf5ef011e016ad9fc0ac8b3f299bce89654487b18b2722e75bcfb57"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-jade-lotus",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。花叶寻踪。绿色的荷塘特写，鲜亮孔雀绿、翡翠绿和深石绿层层晕开彩绘水面布满画面七成，巨幅舒展的碧绿荷叶自左下方向右上方斜伸，有细描放射状叶脉。主角是偏右的巨大粉白色半开放莲花，侧视仰起，花瓣从乳白渐到粉红，带一枝小莲蓬与左下角一尾朱红锦鲤绕过水纹。画面简洁雅致，焦点是粉白色莲花的侧影。拒绝蓝天、赭红底、正面圆花盘、对称章纹与白鹿。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch2-03",
+      "title": "花叶寻踪",
+      "subject": "花叶寻踪。绿色的荷塘特写，鲜亮孔雀绿、翡翠绿和深石绿层层晕开彩绘水面布满画面七成，巨幅舒展的碧绿荷叶自左下方向右上方斜伸，有细描放射状叶脉。主角是偏右的巨大粉白色半开放莲花，侧视仰起，花瓣从乳白渐到粉红，带一枝小莲蓬与左下角一尾朱红锦鲤绕过水纹。画面简洁雅致，焦点是粉白色莲花的侧影。拒绝蓝天、赭红底、正面圆花盘、对称章纹与白鹿。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:b63b6efaf5bbdb58bcbbc805450a1113460db12b9f66cd894406d3c3c818d5bd",
+      "originalSha256": "b63b6efaf5bbdb58bcbbc805450a1113460db12b9f66cd894406d3c3c818d5bd",
+      "originalBytes": 3249266,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/jade-lotus-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 26254,
+        "sha256": "995f20ab564645248a63201291828bb064830ec9faadea589335ae96a9378283"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/jade-lotus.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 152574,
+        "sha256": "57336b558952ba2bc1b19c0296a72f9b6b63706eafff2f9696e188db81422d15"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-lapis-caisson",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。纹样百宝。完全俯视的敦煌洞窟藻井几何画。底色是鲜丽饱和的明石青、钴蓝、宝蓝色，不是深夜、不是墨绿，群青石蓝色占画幅的百分之六十。中央一枚巨大明亮白色的八角星菱形藻井，方形套菱形，带成排的青白三角和金色联珠纹，小朵金色宝相花做花心，华丽工整，左右为延伸到画外的浅蓝联珠与细细的阶梯连缀菱纹，斜线几何感很强。整张图是平铺壁画近景。主形一定是棱角鲜明的白色八角星和斜方形，用直线！禁圆形大花盘、飞天、动物、飞鸟、红底、天空和大块红橙色。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch3-01",
+      "title": "纹样百宝",
+      "subject": "纹样百宝。完全俯视的敦煌洞窟藻井几何画。底色是鲜丽饱和的明石青、钴蓝、宝蓝色，不是深夜、不是墨绿，群青石蓝色占画幅的百分之六十。中央一枚巨大明亮白色的八角星菱形藻井，方形套菱形，带成排的青白三角和金色联珠纹，小朵金色宝相花做花心，华丽工整，左右为延伸到画外的浅蓝联珠与细细的阶梯连缀菱纹，斜线几何感很强。整张图是平铺壁画近景。主形一定是棱角鲜明的白色八角星和斜方形，用直线！禁圆形大花盘、飞天、动物、飞鸟、红底、天空和大块红橙色。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:d599b0b618da37641346f2ae47e448db5556df3842d7feed8b44f2806b86fb7e",
+      "originalSha256": "d599b0b618da37641346f2ae47e448db5556df3842d7feed8b44f2806b86fb7e",
+      "originalBytes": 3338955,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/lapis-caisson-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 36130,
+        "sha256": "4915a39ab809d5d19f274b90becfaed92d8909e571a39bba48d9a7aff4de6dea"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/lapis-caisson.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 181966,
+        "sha256": "7f437dd6f41e07150278a0ef4e5678590752c27e62966f50e62d78e3b960ed88"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-peacock-scroll",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。器物寻踪。春日青瓷色底的古代器物画，整幅过半是干净、明亮、很浅的薄荷色青瓷底和少许浅淡的水纹。一卷硕大的象牙白绢本画卷沿左下到右上斜向舒展，露出宽大的卷首木轴、朱红丝穗，上面只有一朵绛红团花，绝无文字。一只鲜艳蓝绿的孔雀从画卷左侧探出头来，细长弯曲的孔雀颈呈S形，冠羽清晰，艳绿翎羽横贯底部，和淡色画卷组合成一大一小两件清楚的图形。少量小块红色印花作为点缀。不要烛灯、火焰、宝碗、圆日、厚重花纹、深色底与赭色底，不要题字。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch3-02",
+      "title": "器物寻踪",
+      "subject": "器物寻踪。春日青瓷色底的古代器物画，整幅过半是干净、明亮、很浅的薄荷色青瓷底和少许浅淡的水纹。一卷硕大的象牙白绢本画卷沿左下到右上斜向舒展，露出宽大的卷首木轴、朱红丝穗，上面只有一朵绛红团花，绝无文字。一只鲜艳蓝绿的孔雀从画卷左侧探出头来，细长弯曲的孔雀颈呈S形，冠羽清晰，艳绿翎羽横贯底部，和淡色画卷组合成一大一小两件清楚的图形。少量小块红色印花作为点缀。不要烛灯、火焰、宝碗、圆日、厚重花纹、深色底与赭色底，不要题字。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:e1357ab5354108119ac98f3cf2382c107cc1dcf95b15eeec961e373d3b7ed41f",
+      "originalSha256": "e1357ab5354108119ac98f3cf2382c107cc1dcf95b15eeec961e373d3b7ed41f",
+      "originalBytes": 3147403,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/peacock-scroll-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 22020,
+        "sha256": "341ab2650b22e9f4e3a4e1053c6524e7e79d468b8b0dfd0efb20169b033ae737"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/peacock-scroll.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 129844,
+        "sha256": "322977c8af634753a8d8f247046dcdb449a00745cfea79c56f314eb94e7377a0"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-flaming-pearls",
+      "sourceVersion": "v002",
+      "prompt": "为中国风中学生游戏《敦煌寻宝记》制作一张独立的横幅插图。横向3:2、1536×1024、铺满画面。原主题壁画参考图只提供勾线与矿物颜料的壁面纹理，彻底替换主体与配色。严格按下面新指示的唯一主色来画。万象寻宝。这件终章宝物是巨大的金色莲瓣宝碗，鲜艳的深胭脂红与葡萄酒红色整片底色占近六成。画面下半部中央一只夸张的明金色深腹碗正面，嵌着红宝石，碗内一条白色大珍珠串从碗沿流泻，一只金铃在右侧。画面上半部一粒巨大的象牙白摩尼宝珠周围攒动着三瓣尖锐的金黄色与明橙色火焰纹，金色祥云向两旁放射，像在暗红色壁画上被突然点亮的宝藏。画面疏朗，主形鲜明。禁止人物与动物、灯座、圆形花盘、水波、青蓝背景、大块绿色、边框。保留敦煌壁画的平面重彩、遒劲纤细赭褐线描、纸本矿物颜料质感和少量褪色磨损，优雅盛唐气息。单一视觉重心，宽阔成片的主色，主体形状大且轮廓清晰，缩成一寸大的缩略图仍然能辨认，左上、右下留出低细节区。拒绝满屏碎花、繁乱装饰、厚重古旧滤镜、摄影、3D、写实光照、现代漫画、文字、题款、印章、标记、边框和UI。",
+      "levelId": "music-hidden-objects-ch3-03",
+      "title": "万象寻宝",
+      "subject": "万象寻宝。这件终章宝物是巨大的金色莲瓣宝碗，鲜艳的深胭脂红与葡萄酒红色整片底色占近六成。画面下半部中央一只夸张的明金色深腹碗正面，嵌着红宝石，碗内一条白色大珍珠串从碗沿流泻，一只金铃在右侧。画面上半部一粒巨大的象牙白摩尼宝珠周围攒动着三瓣尖锐的金黄色与明橙色火焰纹，金色祥云向两旁放射，像在暗红色壁画上被突然点亮的宝藏。画面疏朗，主形鲜明。禁止人物与动物、灯座、圆形花盘、水波、青蓝背景、大块绿色、边框。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:dec3ddb1ac5c2839344a3ce94d17be9f351feecc751b4c9943560ddf4f4e85da",
+      "originalSha256": "dec3ddb1ac5c2839344a3ce94d17be9f351feecc751b4c9943560ddf4f4e85da",
+      "originalBytes": 2976018,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v002/flaming-pearls-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 23300,
+        "sha256": "61f639629450962a4a5f1897d705653b647f1b9d560c76c3ff4309a05bf21cda"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v002/flaming-pearls.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 123968,
+        "sha256": "0af11df2eb29af2131dd97173d06a4650d783295f6ce3f1dce82335b99fdb55f"
+      }
+    }
+  ]
+}

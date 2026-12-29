@@ -836,5 +836,95 @@
     "placeholder": false,
     "version": "v001-028d0b379ac7",
     "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-winged-horse-shadow/v001/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-pipa-dance",
+    "path": "/assets/shared/hidden-object-covers/v001/pipa-dance.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-03b2f89ee873",
+    "sourceNote": "《乐舞寻宝》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-silk-robe",
+    "path": "/assets/shared/hidden-object-covers/v002/silk-robe.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-68340a89a7cc",
+    "sourceNote": "《衣饰寻踪》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-night-crown",
+    "path": "/assets/shared/hidden-object-covers/v002/night-crown.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-0bbc13fd8e9f",
+    "sourceNote": "《冠带寻踪》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-deer-and-lotus",
+    "path": "/assets/shared/hidden-object-covers/v001/deer-and-lotus.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-c04a66251ed0",
+    "sourceNote": "《花间寻踪》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-golden-caravan",
+    "path": "/assets/shared/hidden-object-covers/v002/golden-caravan.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-ec85e3d4adf5",
+    "sourceNote": "《生灵寻踪》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-jade-lotus",
+    "path": "/assets/shared/hidden-object-covers/v002/jade-lotus.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-57336b558952",
+    "sourceNote": "《花叶寻踪》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-lapis-caisson",
+    "path": "/assets/shared/hidden-object-covers/v002/lapis-caisson.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-7f437dd6f41e",
+    "sourceNote": "《纹样百宝》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-peacock-scroll",
+    "path": "/assets/shared/hidden-object-covers/v002/peacock-scroll.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-322977c8af63",
+    "sourceNote": "《器物寻踪》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
+  },
+  {
+    "id": "hidden-object-cover-flaming-pearls",
+    "path": "/assets/shared/hidden-object-covers/v002/flaming-pearls.webp",
+    "width": 1080,
+    "height": 720,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v002-0af11df2eb29",
+    "sourceNote": "《万象寻宝》关卡插画。参照游戏主题画生成的 AI 教学示意，来源及提示词见 art-source/shared/hidden-object-covers/v002/manifest.json。"
   }
 ]

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "author": "PixelArtVFX",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sourcePage": "https://pixelartvfx.com/free-assets/sounds/ui/",
+  "sourceCategory": "UI Hybrid",
+  "format": "PCM signed 16-bit, 24000 Hz, mono",
+  "tool": "ffmpeg version 7.1.1",
+  "sources": [
+    {
+      "title": "Ui Denied Double Muted",
+      "sourceUrl": "https://pixelartvfx.com/sfx-vault/gacha-card/ui-denied-double-muted.wav",
+      "originalPath": "vault:sha256:478248d3f816f37e20b1e894fe5b525dfe97cd70494b5bef702cdbfae7ca5aa7",
+      "originalSha256": "478248d3f816f37e20b1e894fe5b525dfe97cd70494b5bef702cdbfae7ca5aa7",
+      "originalBytes": 90610,
+      "ffmpegArgs": [
+        "-map_metadata",
+        "-1",
+        "-af",
+        "volume=-8.5dB,afade=t=in:d=0.002,afade=t=out:st=0.459521:d=0.012",
+        "-ac",
+        "1",
+        "-ar",
+        "24000",
+        "-c:a",
+        "pcm_s16le",
+        "-bitexact"
+      ],
+      "output": "public/assets/shared/audio/hidden-object/v001/timeout.wav",
+      "bytes": 22678,
+      "sha256": "a79ff89fee66c09d1a6e8293c5d5571ccb768a7ae67a3e4db810c27da1b418fc",
+      "durationSeconds": 0.471542,
+      "peakDbfs": -9.57,
+      "rmsDbfs": -24.56
+    },
+    {
+      "title": "Level Up Chime Bells Bright",
+      "sourceUrl": "https://pixelartvfx.com/sfx-vault/gacha-card/level-up-chime-bells-bright.wav",
+      "originalPath": "vault:sha256:980941e238b356cac157c4dd2b4bb89c10815a0b844a5730f9ce98b7938696aa",
+      "originalSha256": "980941e238b356cac157c4dd2b4bb89c10815a0b844a5730f9ce98b7938696aa",
+      "originalBytes": 244950,
+      "ffmpegArgs": [
+        "-map_metadata",
+        "-1",
+        "-af",
+        "volume=-6.5dB,afade=t=in:d=0.002,afade=t=out:st=1.263375:d=0.012",
+        "-ac",
+        "1",
+        "-ar",
+        "24000",
+        "-c:a",
+        "pcm_s16le",
+        "-bitexact"
+      ],
+      "output": "public/assets/shared/audio/hidden-object/v001/celebrate.wav",
+      "bytes": 61262,
+      "sha256": "3900afe7f60913a21421155982d9efab9773a928c925198fb510a85987757e47",
+      "durationSeconds": 1.275375,
+      "peakDbfs": -13.11,
+      "rmsDbfs": -27.72
+    }
+  ]
+}

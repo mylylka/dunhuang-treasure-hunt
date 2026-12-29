@@ -84,7 +84,7 @@ async function playOneStep(page: Page, level: Level) {
     await host(page).locator('canvas').click({ position: target.hitPoint });
     await expect.poll(async () => (await layout(page)).items.filter((item: { found: boolean }) => item.found).length).toBe(1);
   } else {
-    const order = await shadowOrder(page), index = order.findIndex(url => !url.includes('/shadow-intact.png'));
+    const order = await shadowOrder(page), index = order.findIndex(url => !url.includes('/shadow-apsara-intact.webp'));
     await page.getByTestId('shadow-match-option').nth(index).click();
     await expect(page.locator('.shadow-match-option.is-wrong')).toHaveCount(1);
   }

@@ -1,0 +1,2930 @@
+{
+  "version": 1,
+  "tool": "cwebp 1.5.0",
+  "recipe": "scripts/build-game-images-v001.ts",
+  "entries": [
+    {
+      "id": "bg-landscape",
+      "role": "full",
+      "source": "/assets/shared/bg-landscape-v001.png",
+      "sourceBytes": 2551340,
+      "sourceSha256": "4a21044ca3c22ce6601820a67b9a5effc751cff5ad1f2ca8b11e04f457d483db",
+      "output": "/assets/shared/game-images/v001/bg-landscape.webp",
+      "bytes": 169252,
+      "sha256": "c39cf0ba58f1df5255fcc3e4b2d7aab08b8dd989f796400c666e8460f0ec5a82",
+      "width": 1600,
+      "height": 900,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "70",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "bg-portrait",
+      "role": "full",
+      "source": "/assets/shared/bg-portrait-v001.png",
+      "sourceBytes": 2503834,
+      "sourceSha256": "ef525b410d2df8bf8d17522f0234a0fceaeb199fb386401b7c2561097960f47d",
+      "output": "/assets/shared/game-images/v001/bg-portrait.webp",
+      "bytes": 161036,
+      "sha256": "746eefededda49d907227f8872ca6dda56fa72bfa7ba1095ac17a49d48e064a6",
+      "width": 900,
+      "height": 1600,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "70",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "panel",
+      "role": "full",
+      "source": "/assets/shared/panel-v001.png",
+      "sourceBytes": 1452937,
+      "sourceSha256": "b86ce0be9bcc45e8dc1814385304de6bd6709bf45edfb239594fa21eb0df2b94",
+      "output": "/assets/shared/game-images/v001/panel.webp",
+      "bytes": 126212,
+      "sha256": "52ea2f1d5ccf03e318badf94b7feca431c7065078d0a40adbe3d392d9e2c0b30",
+      "width": 1024,
+      "height": 1024,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "82",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "button-primary",
+      "role": "full",
+      "source": "/assets/shared/button-primary-v001.png",
+      "sourceBytes": 371061,
+      "sourceSha256": "8e1e28c98218105efc984e6b4c4e20a041f2b464c2a556058bd14096a0167176",
+      "output": "/assets/shared/game-images/v001/button-primary.webp",
+      "bytes": 49912,
+      "sha256": "c2120f508264f84bb599c04be7623998f32cffa7172a7e7df40531b731c4f4dc",
+      "width": 1024,
+      "height": 256,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "82",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "button-secondary",
+      "role": "full",
+      "source": "/assets/shared/button-secondary-v001.png",
+      "sourceBytes": 322206,
+      "sourceSha256": "d5f06ddd2ba3a5c60bb61397f3929fd2b8d2ff363f10379551225f7f03db72cb",
+      "output": "/assets/shared/game-images/v001/button-secondary.webp",
+      "bytes": 36414,
+      "sha256": "6f7573821978d9692678b5779326479eab6176e676e80108d3ac0240c777a710",
+      "width": 1024,
+      "height": 256,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "82",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "cover-patterns",
+      "role": "card",
+      "source": "/assets/themes/cover-patterns-v001.png",
+      "sourceBytes": 2201172,
+      "sourceSha256": "9fc328cb3336d6e316be7a4122fbb79b97f3ada438c0e1590769ea9bfa2e8bdd",
+      "output": "/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "bytes": 140502,
+      "sha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "width": 768,
+      "height": 512,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "768",
+        "512"
+      ]
+    },
+    {
+      "id": "cover-music",
+      "role": "card",
+      "source": "/assets/themes/cover-music-v001.png",
+      "sourceBytes": 2125420,
+      "sourceSha256": "915d1c14925410bcf3f0466824343bad993b8c275ac6027baf28f79f4f4c0e7d",
+      "output": "/assets/themes/game-images/v001/cover-music-card.webp",
+      "bytes": 126380,
+      "sha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "width": 768,
+      "height": 512,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "768",
+        "512"
+      ]
+    },
+    {
+      "id": "cover-stories",
+      "role": "card",
+      "source": "/assets/themes/cover-stories-v001.png",
+      "sourceBytes": 2052839,
+      "sourceSha256": "acb57dded2a4b6cd6fb9046a6d6d6833c9bc7c4fb9fb05334b2e2fc9797948c0",
+      "output": "/assets/themes/game-images/v001/cover-stories-card.webp",
+      "bytes": 113892,
+      "sha256": "017050b72679e53b7a0dec0231cb8c58cf4f1bd005d41ea5dbcbe770e306d18b",
+      "width": 768,
+      "height": 512,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "768",
+        "512"
+      ]
+    },
+    {
+      "id": "patterns-intro-a",
+      "role": "card",
+      "source": "/assets/levels/patterns-intro/patterns-intro-a-v001.png",
+      "sourceBytes": 2026875,
+      "sourceSha256": "c11e703807f13e233ab1d4fd299d81b7f741f1160c36638c8fdb8ed8ce4d6d71",
+      "output": "/assets/levels/patterns-intro/game-images/v001/patterns-intro-a-card.webp",
+      "bytes": 106794,
+      "sha256": "ade0c041eaf4fe970c49e032131214d2643043a6287bc6c69d291226abd42946",
+      "width": 624,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "624",
+        "416"
+      ]
+    },
+    {
+      "id": "patterns-intro-a",
+      "role": "full",
+      "source": "/assets/levels/patterns-intro/patterns-intro-a-v001.png",
+      "sourceBytes": 2026875,
+      "sourceSha256": "c11e703807f13e233ab1d4fd299d81b7f741f1160c36638c8fdb8ed8ce4d6d71",
+      "output": "/assets/levels/patterns-intro/game-images/v001/patterns-intro-a.webp",
+      "bytes": 1750160,
+      "sha256": "e44f5761d424806eae7d8183db2668a787248ec7c5d3c5c5dc3f36bbd5d156bd",
+      "width": 1200,
+      "height": 800,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "9350dca2ed6faec46389862c01f0d46e014ff7ecaf609c6ef41147879d0ce1a1"
+    },
+    {
+      "id": "patterns-intro-b",
+      "role": "overlay",
+      "source": "/assets/levels/patterns-intro/patterns-intro-b-v001.png",
+      "sourceBytes": 2020156,
+      "sourceSha256": "401291b78982fe9eba5b76b42a580e11bf02fd9763561f6e443f835d8eb206ed",
+      "output": "/assets/levels/patterns-intro/game-images/v001/patterns-intro-b.webp",
+      "bytes": 191820,
+      "sha256": "ac88de3eb42396e804e61cd5026bf52121998425183ab4f44a1ca25b81f21eda",
+      "width": 1200,
+      "height": 800,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "3f0c5ae5ede6497806c5d6196606e343c988abbd62653a56662544476a0409e0",
+      "rectangles": [
+        [
+          1066,
+          8,
+          1200,
+          212
+        ],
+        [
+          408,
+          40,
+          522,
+          133
+        ],
+        [
+          664,
+          308,
+          796,
+          457
+        ],
+        [
+          800,
+          116,
+          920,
+          237
+        ],
+        [
+          138,
+          620,
+          336,
+          800
+        ]
+      ]
+    },
+    {
+      "id": "patterns-lotus-a",
+      "role": "card",
+      "source": "/assets/levels/patterns-lotus/patterns-lotus-a-v001.png",
+      "sourceBytes": 3466014,
+      "sourceSha256": "71b9904852281983456cb8fb16353cad2a4c35e6170f029308db7806b3d44ee9",
+      "output": "/assets/levels/patterns-lotus/game-images/v001/patterns-lotus-a-card.webp",
+      "bytes": 93632,
+      "sha256": "ea09b55a0b101c8c88f6ff2280c452ca140372912da9d54b8b068cd616b044ac",
+      "width": 416,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "416",
+        "416"
+      ]
+    },
+    {
+      "id": "patterns-lotus-a",
+      "role": "full",
+      "source": "/assets/levels/patterns-lotus/patterns-lotus-a-v001.png",
+      "sourceBytes": 3466014,
+      "sourceSha256": "71b9904852281983456cb8fb16353cad2a4c35e6170f029308db7806b3d44ee9",
+      "output": "/assets/levels/patterns-lotus/game-images/v001/patterns-lotus-a.webp",
+      "bytes": 2855092,
+      "sha256": "0c8cbdb0800c886e1b2eec033b686c2571587c5f465afd8dfddfe9dbf2a855c7",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "66d52b9752dced0cc15510fcc593215d62573d795ea0eaf4ba6c2a21487528a8"
+    },
+    {
+      "id": "patterns-lotus-b",
+      "role": "overlay",
+      "source": "/assets/levels/patterns-lotus/patterns-lotus-b-v001.png",
+      "sourceBytes": 3456920,
+      "sourceSha256": "1a8f30c707bbd1e0244e7179d8a13d1bdddd079dcb95abf3d1185183f30a6697",
+      "output": "/assets/levels/patterns-lotus/game-images/v001/patterns-lotus-b.webp",
+      "bytes": 229458,
+      "sha256": "df7aa061027b0c51febb6bfa221607573f7265ed41bf5045da083e9122a121f7",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "e62139611299bfeb486d42fc05cb95a56759644aab04bd7008c1ad091895e35e",
+      "rectangles": [
+        [
+          113,
+          18,
+          219,
+          121
+        ],
+        [
+          810,
+          266,
+          991,
+          436
+        ],
+        [
+          271,
+          725,
+          544,
+          985
+        ],
+        [
+          1068,
+          751,
+          1161,
+          849
+        ],
+        [
+          1066,
+          923,
+          1163,
+          1029
+        ]
+      ]
+    },
+    {
+      "id": "patterns-scrolls-a",
+      "role": "card",
+      "source": "/assets/levels/patterns-scrolls/patterns-scrolls-a-v001.png",
+      "sourceBytes": 3373694,
+      "sourceSha256": "3c9dad38cd97e8583f58eb1d02b35a5e335a3e96c7582616a0562050e9da612f",
+      "output": "/assets/levels/patterns-scrolls/game-images/v001/patterns-scrolls-a-card.webp",
+      "bytes": 67116,
+      "sha256": "44a58c85024ec74eb08b8282f6ea7424e3994d9c3e11def26f8223b031f5064e",
+      "width": 416,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "416",
+        "416"
+      ]
+    },
+    {
+      "id": "patterns-scrolls-a",
+      "role": "full",
+      "source": "/assets/levels/patterns-scrolls/patterns-scrolls-a-v001.png",
+      "sourceBytes": 3373694,
+      "sourceSha256": "3c9dad38cd97e8583f58eb1d02b35a5e335a3e96c7582616a0562050e9da612f",
+      "output": "/assets/levels/patterns-scrolls/game-images/v001/patterns-scrolls-a.webp",
+      "bytes": 2558052,
+      "sha256": "80b9f2d81af585195337649915ee417cdae72c1b52d423d38f20f63d6fd19a10",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "470b0e9cff020048f6778110889ab89f1f7be0e83a49a3785739ae665440432b"
+    },
+    {
+      "id": "patterns-scrolls-b",
+      "role": "overlay",
+      "source": "/assets/levels/patterns-scrolls/patterns-scrolls-b-v002.png",
+      "sourceBytes": 3359904,
+      "sourceSha256": "b0a383be3293aef3282f02909efb28b3203243f443bfa28ad13e119a5682ad3f",
+      "output": "/assets/levels/patterns-scrolls/game-images/v001/patterns-scrolls-b.webp",
+      "bytes": 637810,
+      "sha256": "e2f238fc0fce22ae40436ca50abcf24cb6555160416323d5b23e92cd00568860",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "68354ea20204c350bb050100efc73d13f6bdb4151390c112e4a883d3cac07c24",
+      "rectangles": [
+        [
+          259,
+          261,
+          437,
+          437
+        ],
+        [
+          558,
+          556,
+          693,
+          692
+        ],
+        [
+          147,
+          891,
+          331,
+          1077
+        ],
+        [
+          915,
+          899,
+          1106,
+          1096
+        ],
+        [
+          428,
+          316,
+          826,
+          512
+        ],
+        [
+          324,
+          428,
+          502,
+          824
+        ],
+        [
+          748,
+          428,
+          932,
+          824
+        ],
+        [
+          428,
+          739,
+          826,
+          922
+        ]
+      ]
+    },
+    {
+      "id": "coloring-three-rabbits-reference",
+      "role": "card",
+      "source": "/assets/levels/coloring-three-rabbits/coloring-three-rabbits-reference-v002.png",
+      "sourceBytes": 3196297,
+      "sourceSha256": "781e221ab8f313d9b6cd1db9bf5cf19d129ed608ee80cf6dcd4faf559198a710",
+      "output": "/assets/levels/coloring-three-rabbits/game-images/v001/coloring-three-rabbits-reference-card.webp",
+      "bytes": 76530,
+      "sha256": "90adf518685b462a5d9b35c049437351a5f01637e419704dd5dbfad5323e1df1",
+      "width": 416,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "416",
+        "416"
+      ]
+    },
+    {
+      "id": "coloring-three-rabbits-reference",
+      "role": "full",
+      "source": "/assets/levels/coloring-three-rabbits/coloring-three-rabbits-reference-v002.png",
+      "sourceBytes": 3196297,
+      "sourceSha256": "781e221ab8f313d9b6cd1db9bf5cf19d129ed608ee80cf6dcd4faf559198a710",
+      "output": "/assets/levels/coloring-three-rabbits/game-images/v001/coloring-three-rabbits-reference.webp",
+      "bytes": 2592024,
+      "sha256": "7bd9d9fda1a1eadd775643e439c5dc6e992f9f86a4f82e9cd6538333d291e7ad",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "03ddf4d8bcfb1b914692d8a078d19fd215eb0b4b4aef04dbaa0112a9775ddc5a"
+    },
+    {
+      "id": "coloring-three-rabbits-line",
+      "role": "full",
+      "source": "/assets/levels/coloring-three-rabbits/coloring-three-rabbits-line-v002.png",
+      "sourceBytes": 2230836,
+      "sourceSha256": "98b84162e341c8c9f4e0c965fbb654249ef05997a4d9bbca026b4b05823146fb",
+      "output": "/assets/levels/coloring-three-rabbits/game-images/v001/coloring-three-rabbits-line.webp",
+      "bytes": 1330930,
+      "sha256": "a98f35cc9701e9c85df6e22c80212f64af91e72d716ecd732010c4aea0d74ac1",
+      "width": 1206,
+      "height": 1206,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "1470f0adf610de04ca36d7522df01bd592b21332ed840b88ef239c26d6a5f446"
+    },
+    {
+      "id": "puzzle-lotus-ceiling-image",
+      "role": "card",
+      "source": "/assets/levels/puzzle-lotus-ceiling/puzzle-lotus-ceiling-image-v002.png",
+      "sourceBytes": 5803431,
+      "sourceSha256": "f56b463ce09eaf4400402dabc9f93816da50b60ee77119a7ffefbab5e547be10",
+      "output": "/assets/levels/puzzle-lotus-ceiling/game-images/v001/puzzle-lotus-ceiling-image-card.webp",
+      "bytes": 223750,
+      "sha256": "f5cc14a6afd8c96772df13d941a3810b1bfcecbdde27d2a4ad1a2bac9a3c0193",
+      "width": 768,
+      "height": 768,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "768",
+        "768"
+      ]
+    },
+    {
+      "id": "puzzle-lotus-ceiling-image",
+      "role": "full",
+      "source": "/assets/levels/puzzle-lotus-ceiling/puzzle-lotus-ceiling-image-v002.png",
+      "sourceBytes": 5803431,
+      "sourceSha256": "f56b463ce09eaf4400402dabc9f93816da50b60ee77119a7ffefbab5e547be10",
+      "output": "/assets/levels/puzzle-lotus-ceiling/game-images/v001/puzzle-lotus-ceiling-image.webp",
+      "bytes": 3249550,
+      "sha256": "45b57a26179083e02a9300dfb58bc778f7358e7cd19fc2770a3ca1e2a1d48642",
+      "width": 1440,
+      "height": 1440,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "378bf121ce18b92703b9f210022cf95fbc9ee438e89ac5e51200591c317b7b82"
+    },
+    {
+      "id": "puzzle-three-rabbits-image",
+      "role": "card",
+      "source": "/assets/levels/puzzle-three-rabbits/puzzle-three-rabbits-image-v002.png",
+      "sourceBytes": 6088196,
+      "sourceSha256": "54dee11ea2888243e2c1b57dac7013f3d3507f2720b4cd7bfa9ebc8b3583a206",
+      "output": "/assets/levels/puzzle-three-rabbits/game-images/v001/puzzle-three-rabbits-image-card.webp",
+      "bytes": 85784,
+      "sha256": "a7887b19d2bd40fb19646142d683ba0fd8f8fafd4786437e16b1c8f8d8194892",
+      "width": 416,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "416",
+        "416"
+      ]
+    },
+    {
+      "id": "puzzle-three-rabbits-image",
+      "role": "full",
+      "source": "/assets/levels/puzzle-three-rabbits/puzzle-three-rabbits-image-v002.png",
+      "sourceBytes": 6088196,
+      "sourceSha256": "54dee11ea2888243e2c1b57dac7013f3d3507f2720b4cd7bfa9ebc8b3583a206",
+      "output": "/assets/levels/puzzle-three-rabbits/game-images/v001/puzzle-three-rabbits-image.webp",
+      "bytes": 3505032,
+      "sha256": "8d39a241c3ca834fedf86ddc07825dd28c6c7e34448c239eb9842ac6a0aaff80",
+      "width": 1440,
+      "height": 1440,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "e38acbe2a22c40e6bd98f374761208911bf12800eef655d7c05e63ad0d40b6d0"
+    },
+    {
+      "id": "puzzle-twin-dragons-image",
+      "role": "card",
+      "source": "/assets/levels/puzzle-twin-dragons/puzzle-twin-dragons-image-v002.png",
+      "sourceBytes": 3951198,
+      "sourceSha256": "f318ef543acb6f6e2a8e012f1dd09e1a6535cbf130e7e0d5319dea0f8fb666aa",
+      "output": "/assets/levels/puzzle-twin-dragons/game-images/v001/puzzle-twin-dragons-image-card.webp",
+      "bytes": 42662,
+      "sha256": "dcbcab753b90a7539cd9f16dbcd04fa539fb4837f891c3088746f975ab8ede30",
+      "width": 416,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "416",
+        "416"
+      ]
+    },
+    {
+      "id": "puzzle-twin-dragons-image",
+      "role": "full",
+      "source": "/assets/levels/puzzle-twin-dragons/puzzle-twin-dragons-image-v002.png",
+      "sourceBytes": 3951198,
+      "sourceSha256": "f318ef543acb6f6e2a8e012f1dd09e1a6535cbf130e7e0d5319dea0f8fb666aa",
+      "output": "/assets/levels/puzzle-twin-dragons/game-images/v001/puzzle-twin-dragons-image.webp",
+      "bytes": 1878066,
+      "sha256": "fea6278f91c43a4805c1b7be1f163581f1a00caf5f2b1fb8461b9da3aacfb0db",
+      "width": 1440,
+      "height": 1440,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "d793543ce2f94b011bf7fd1cfa308ee1474362e274947e3d0d3fdf075a103a21"
+    },
+    {
+      "id": "patterns-geometry-a",
+      "role": "card",
+      "source": "/assets/levels/patterns-geometry/patterns-geometry-a-v001.png",
+      "sourceBytes": 3331085,
+      "sourceSha256": "0980009672cfc6e9a94ccff49309d2a7ca6083317405cc0a7c8bd6781ca1ecf3",
+      "output": "/assets/levels/patterns-geometry/game-images/v001/patterns-geometry-a-card.webp",
+      "bytes": 87300,
+      "sha256": "9cee2b3c35b16c0c468f793b7ea1df60ebf5a2ab902633a49b9c7481fadaaf18",
+      "width": 416,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "416",
+        "416"
+      ]
+    },
+    {
+      "id": "patterns-geometry-a",
+      "role": "full",
+      "source": "/assets/levels/patterns-geometry/patterns-geometry-a-v001.png",
+      "sourceBytes": 3331085,
+      "sourceSha256": "0980009672cfc6e9a94ccff49309d2a7ca6083317405cc0a7c8bd6781ca1ecf3",
+      "output": "/assets/levels/patterns-geometry/game-images/v001/patterns-geometry-a.webp",
+      "bytes": 2857390,
+      "sha256": "a08f8d1e7a1c864950eed93d0ec4f5a415629df506f24ddb2a4ac7c8c1acfb73",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "35d34cbe5efd48ce22c48134b2e3853bff16a3de9c0607b0a115311ab20c4bee"
+    },
+    {
+      "id": "patterns-geometry-b",
+      "role": "overlay",
+      "source": "/assets/levels/patterns-geometry/patterns-geometry-b-v001.png",
+      "sourceBytes": 3369310,
+      "sourceSha256": "dea95e74951fdfde61ad2c721b3acb565aa573c44378f9679f6bbc4a25079372",
+      "output": "/assets/levels/patterns-geometry/game-images/v001/patterns-geometry-b.webp",
+      "bytes": 1185142,
+      "sha256": "b9428e772642e11db5e388fab2d5d678a160da639bece572865315f3ee026335",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "578c5302d96d1ead0cac0d4352f9c3eda57eedc4fb8a58d6858caab81c7d670b",
+      "rectangles": [
+        [
+          377,
+          223,
+          473,
+          285
+        ],
+        [
+          282,
+          223,
+          379,
+          285
+        ],
+        [
+          477,
+          223,
+          573,
+          285
+        ],
+        [
+          577,
+          223,
+          673,
+          285
+        ],
+        [
+          677,
+          223,
+          773,
+          285
+        ],
+        [
+          777,
+          223,
+          873,
+          285
+        ],
+        [
+          875,
+          223,
+          971,
+          285
+        ],
+        [
+          276,
+          963,
+          372,
+          1021
+        ],
+        [
+          378,
+          963,
+          475,
+          1021
+        ],
+        [
+          477,
+          963,
+          573,
+          1021
+        ],
+        [
+          577,
+          963,
+          673,
+          1021
+        ],
+        [
+          677,
+          963,
+          773,
+          1021
+        ],
+        [
+          777,
+          963,
+          873,
+          1021
+        ],
+        [
+          875,
+          963,
+          971,
+          1021
+        ],
+        [
+          226,
+          287,
+          286,
+          367
+        ],
+        [
+          226,
+          384,
+          286,
+          464
+        ],
+        [
+          226,
+          482,
+          286,
+          562
+        ],
+        [
+          226,
+          580,
+          286,
+          660
+        ],
+        [
+          226,
+          678,
+          286,
+          758
+        ],
+        [
+          226,
+          778,
+          286,
+          859
+        ],
+        [
+          226,
+          878,
+          286,
+          958
+        ],
+        [
+          962,
+          287,
+          1022,
+          367
+        ],
+        [
+          962,
+          384,
+          1022,
+          464
+        ],
+        [
+          962,
+          482,
+          1022,
+          562
+        ],
+        [
+          962,
+          580,
+          1022,
+          660
+        ],
+        [
+          962,
+          678,
+          1022,
+          758
+        ],
+        [
+          962,
+          778,
+          1022,
+          859
+        ],
+        [
+          962,
+          878,
+          1022,
+          958
+        ],
+        [
+          229,
+          228,
+          293,
+          292
+        ],
+        [
+          956,
+          228,
+          1019,
+          292
+        ],
+        [
+          227,
+          956,
+          292,
+          1020
+        ],
+        [
+          956,
+          956,
+          1019,
+          1020
+        ],
+        [
+          172,
+          454,
+          231,
+          514
+        ],
+        [
+          173,
+          171,
+          232,
+          230
+        ],
+        [
+          244,
+          171,
+          303,
+          230
+        ],
+        [
+          314,
+          171,
+          373,
+          230
+        ],
+        [
+          384,
+          171,
+          443,
+          230
+        ],
+        [
+          454,
+          171,
+          514,
+          230
+        ],
+        [
+          524,
+          171,
+          583,
+          230
+        ],
+        [
+          595,
+          171,
+          654,
+          230
+        ],
+        [
+          665,
+          171,
+          724,
+          230
+        ],
+        [
+          735,
+          171,
+          795,
+          230
+        ],
+        [
+          806,
+          171,
+          865,
+          230
+        ],
+        [
+          876,
+          171,
+          936,
+          230
+        ],
+        [
+          947,
+          171,
+          1006,
+          230
+        ],
+        [
+          1018,
+          171,
+          1076,
+          230
+        ],
+        [
+          169,
+          1015,
+          228,
+          1074
+        ],
+        [
+          239,
+          1015,
+          298,
+          1074
+        ],
+        [
+          309,
+          1015,
+          368,
+          1074
+        ],
+        [
+          379,
+          1015,
+          438,
+          1074
+        ],
+        [
+          450,
+          1015,
+          509,
+          1074
+        ],
+        [
+          520,
+          1015,
+          579,
+          1074
+        ],
+        [
+          591,
+          1015,
+          650,
+          1074
+        ],
+        [
+          662,
+          1015,
+          721,
+          1074
+        ],
+        [
+          732,
+          1015,
+          791,
+          1074
+        ],
+        [
+          803,
+          1015,
+          863,
+          1074
+        ],
+        [
+          874,
+          1015,
+          933,
+          1074
+        ],
+        [
+          945,
+          1015,
+          1005,
+          1074
+        ],
+        [
+          1017,
+          1015,
+          1076,
+          1074
+        ],
+        [
+          173,
+          244,
+          232,
+          303
+        ],
+        [
+          1018,
+          244,
+          1077,
+          303
+        ],
+        [
+          172,
+          314,
+          231,
+          373
+        ],
+        [
+          1018,
+          314,
+          1077,
+          373
+        ],
+        [
+          172,
+          384,
+          231,
+          443
+        ],
+        [
+          1018,
+          384,
+          1077,
+          443
+        ],
+        [
+          1018,
+          454,
+          1077,
+          514
+        ],
+        [
+          171,
+          524,
+          230,
+          583
+        ],
+        [
+          1018,
+          524,
+          1077,
+          583
+        ],
+        [
+          171,
+          594,
+          230,
+          653
+        ],
+        [
+          1018,
+          594,
+          1077,
+          653
+        ],
+        [
+          171,
+          664,
+          230,
+          723
+        ],
+        [
+          1018,
+          664,
+          1077,
+          723
+        ],
+        [
+          170,
+          734,
+          229,
+          794
+        ],
+        [
+          1018,
+          734,
+          1077,
+          794
+        ],
+        [
+          170,
+          803,
+          229,
+          863
+        ],
+        [
+          1018,
+          803,
+          1077,
+          863
+        ],
+        [
+          170,
+          874,
+          229,
+          933
+        ],
+        [
+          1018,
+          874,
+          1077,
+          933
+        ],
+        [
+          169,
+          945,
+          228,
+          1005
+        ],
+        [
+          1018,
+          945,
+          1077,
+          1005
+        ],
+        [
+          209,
+          168,
+          268,
+          212
+        ],
+        [
+          209,
+          190,
+          268,
+          234
+        ],
+        [
+          204,
+          1015,
+          263,
+          1057
+        ],
+        [
+          204,
+          1033,
+          263,
+          1075
+        ],
+        [
+          168,
+          209,
+          212,
+          268
+        ],
+        [
+          190,
+          209,
+          234,
+          268
+        ],
+        [
+          1016,
+          209,
+          1059,
+          268
+        ],
+        [
+          1035,
+          209,
+          1077,
+          268
+        ],
+        [
+          279,
+          168,
+          338,
+          212
+        ],
+        [
+          279,
+          190,
+          338,
+          234
+        ],
+        [
+          275,
+          1015,
+          335,
+          1057
+        ],
+        [
+          275,
+          1033,
+          335,
+          1075
+        ],
+        [
+          168,
+          279,
+          212,
+          338
+        ],
+        [
+          190,
+          279,
+          234,
+          338
+        ],
+        [
+          1016,
+          279,
+          1059,
+          338
+        ],
+        [
+          1035,
+          279,
+          1077,
+          338
+        ],
+        [
+          350,
+          168,
+          409,
+          212
+        ],
+        [
+          350,
+          190,
+          409,
+          234
+        ],
+        [
+          345,
+          1015,
+          404,
+          1057
+        ],
+        [
+          345,
+          1033,
+          404,
+          1075
+        ],
+        [
+          168,
+          349,
+          212,
+          409
+        ],
+        [
+          190,
+          349,
+          234,
+          409
+        ],
+        [
+          1016,
+          349,
+          1059,
+          409
+        ],
+        [
+          1035,
+          349,
+          1077,
+          409
+        ],
+        [
+          420,
+          168,
+          480,
+          212
+        ],
+        [
+          420,
+          190,
+          480,
+          234
+        ],
+        [
+          416,
+          1015,
+          475,
+          1057
+        ],
+        [
+          416,
+          1033,
+          475,
+          1075
+        ],
+        [
+          168,
+          419,
+          212,
+          478
+        ],
+        [
+          190,
+          419,
+          234,
+          478
+        ],
+        [
+          1016,
+          419,
+          1059,
+          478
+        ],
+        [
+          1035,
+          419,
+          1077,
+          478
+        ],
+        [
+          490,
+          168,
+          549,
+          212
+        ],
+        [
+          490,
+          190,
+          549,
+          234
+        ],
+        [
+          486,
+          1015,
+          545,
+          1057
+        ],
+        [
+          486,
+          1033,
+          545,
+          1075
+        ],
+        [
+          168,
+          488,
+          212,
+          548
+        ],
+        [
+          190,
+          488,
+          234,
+          548
+        ],
+        [
+          1016,
+          488,
+          1059,
+          548
+        ],
+        [
+          1035,
+          488,
+          1077,
+          548
+        ],
+        [
+          561,
+          168,
+          620,
+          212
+        ],
+        [
+          561,
+          190,
+          620,
+          234
+        ],
+        [
+          557,
+          1015,
+          616,
+          1057
+        ],
+        [
+          557,
+          1033,
+          616,
+          1075
+        ],
+        [
+          168,
+          559,
+          212,
+          618
+        ],
+        [
+          190,
+          559,
+          234,
+          618
+        ],
+        [
+          1016,
+          559,
+          1059,
+          618
+        ],
+        [
+          1035,
+          559,
+          1077,
+          618
+        ],
+        [
+          631,
+          168,
+          691,
+          212
+        ],
+        [
+          631,
+          190,
+          691,
+          234
+        ],
+        [
+          628,
+          1015,
+          687,
+          1057
+        ],
+        [
+          628,
+          1033,
+          687,
+          1075
+        ],
+        [
+          168,
+          629,
+          212,
+          688
+        ],
+        [
+          190,
+          629,
+          234,
+          688
+        ],
+        [
+          1016,
+          629,
+          1059,
+          688
+        ],
+        [
+          1035,
+          629,
+          1077,
+          688
+        ],
+        [
+          700,
+          168,
+          760,
+          212
+        ],
+        [
+          700,
+          190,
+          760,
+          234
+        ],
+        [
+          698,
+          1015,
+          757,
+          1057
+        ],
+        [
+          698,
+          1033,
+          757,
+          1075
+        ],
+        [
+          168,
+          699,
+          212,
+          758
+        ],
+        [
+          190,
+          699,
+          234,
+          758
+        ],
+        [
+          1016,
+          699,
+          1059,
+          758
+        ],
+        [
+          1035,
+          699,
+          1077,
+          758
+        ],
+        [
+          771,
+          168,
+          830,
+          212
+        ],
+        [
+          771,
+          190,
+          830,
+          234
+        ],
+        [
+          769,
+          1015,
+          829,
+          1057
+        ],
+        [
+          769,
+          1033,
+          829,
+          1075
+        ],
+        [
+          168,
+          769,
+          212,
+          829
+        ],
+        [
+          190,
+          769,
+          234,
+          829
+        ],
+        [
+          1016,
+          769,
+          1059,
+          829
+        ],
+        [
+          1035,
+          769,
+          1077,
+          829
+        ],
+        [
+          842,
+          168,
+          902,
+          212
+        ],
+        [
+          842,
+          190,
+          902,
+          234
+        ],
+        [
+          839,
+          1015,
+          898,
+          1057
+        ],
+        [
+          839,
+          1033,
+          898,
+          1075
+        ],
+        [
+          168,
+          839,
+          212,
+          898
+        ],
+        [
+          190,
+          839,
+          234,
+          898
+        ],
+        [
+          1016,
+          839,
+          1059,
+          898
+        ],
+        [
+          1035,
+          839,
+          1077,
+          898
+        ],
+        [
+          912,
+          168,
+          971,
+          212
+        ],
+        [
+          912,
+          190,
+          971,
+          234
+        ],
+        [
+          910,
+          1015,
+          969,
+          1057
+        ],
+        [
+          910,
+          1033,
+          969,
+          1075
+        ],
+        [
+          168,
+          909,
+          212,
+          968
+        ],
+        [
+          190,
+          909,
+          234,
+          968
+        ],
+        [
+          1016,
+          909,
+          1059,
+          968
+        ],
+        [
+          1035,
+          909,
+          1077,
+          968
+        ],
+        [
+          982,
+          168,
+          1041,
+          212
+        ],
+        [
+          982,
+          190,
+          1041,
+          234
+        ],
+        [
+          981,
+          1015,
+          1040,
+          1057
+        ],
+        [
+          981,
+          1033,
+          1040,
+          1075
+        ],
+        [
+          168,
+          979,
+          212,
+          1038
+        ],
+        [
+          190,
+          979,
+          234,
+          1038
+        ],
+        [
+          1016,
+          979,
+          1059,
+          1038
+        ],
+        [
+          1035,
+          979,
+          1077,
+          1038
+        ],
+        [
+          367,
+          363,
+          884,
+          422
+        ],
+        [
+          367,
+          398,
+          425,
+          849
+        ],
+        [
+          826,
+          398,
+          884,
+          849
+        ],
+        [
+          367,
+          824,
+          884,
+          882
+        ],
+        [
+          444,
+          313,
+          527,
+          375
+        ],
+        [
+          583,
+          313,
+          667,
+          375
+        ],
+        [
+          723,
+          313,
+          807,
+          375
+        ],
+        [
+          318,
+          317,
+          383,
+          379
+        ],
+        [
+          865,
+          317,
+          932,
+          379
+        ],
+        [
+          318,
+          868,
+          383,
+          932
+        ],
+        [
+          865,
+          868,
+          932,
+          932
+        ],
+        [
+          441,
+          869,
+          525,
+          931
+        ],
+        [
+          583,
+          869,
+          667,
+          931
+        ],
+        [
+          725,
+          869,
+          810,
+          931
+        ],
+        [
+          316,
+          439,
+          376,
+          524
+        ],
+        [
+          316,
+          577,
+          376,
+          662
+        ],
+        [
+          316,
+          716,
+          376,
+          800
+        ],
+        [
+          872,
+          439,
+          933,
+          524
+        ],
+        [
+          872,
+          577,
+          933,
+          662
+        ],
+        [
+          872,
+          716,
+          933,
+          800
+        ],
+        [
+          384,
+          313,
+          444,
+          349
+        ],
+        [
+          384,
+          341,
+          444,
+          377
+        ],
+        [
+          384,
+          871,
+          444,
+          908
+        ],
+        [
+          384,
+          896,
+          444,
+          933
+        ],
+        [
+          525,
+          313,
+          585,
+          349
+        ],
+        [
+          525,
+          341,
+          585,
+          377
+        ],
+        [
+          525,
+          871,
+          585,
+          908
+        ],
+        [
+          525,
+          896,
+          585,
+          933
+        ],
+        [
+          665,
+          313,
+          726,
+          349
+        ],
+        [
+          665,
+          341,
+          726,
+          377
+        ],
+        [
+          665,
+          871,
+          726,
+          908
+        ],
+        [
+          665,
+          896,
+          726,
+          933
+        ],
+        [
+          805,
+          313,
+          865,
+          349
+        ],
+        [
+          805,
+          341,
+          865,
+          377
+        ],
+        [
+          805,
+          871,
+          865,
+          908
+        ],
+        [
+          805,
+          896,
+          865,
+          933
+        ],
+        [
+          317,
+          383,
+          353,
+          443
+        ],
+        [
+          343,
+          383,
+          379,
+          443
+        ],
+        [
+          872,
+          383,
+          909,
+          443
+        ],
+        [
+          896,
+          383,
+          933,
+          443
+        ],
+        [
+          317,
+          522,
+          353,
+          582
+        ],
+        [
+          343,
+          522,
+          379,
+          582
+        ],
+        [
+          872,
+          522,
+          909,
+          582
+        ],
+        [
+          896,
+          522,
+          933,
+          582
+        ],
+        [
+          317,
+          661,
+          353,
+          722
+        ],
+        [
+          343,
+          661,
+          379,
+          722
+        ],
+        [
+          872,
+          661,
+          909,
+          722
+        ],
+        [
+          896,
+          661,
+          933,
+          722
+        ],
+        [
+          317,
+          800,
+          353,
+          860
+        ],
+        [
+          343,
+          800,
+          379,
+          860
+        ],
+        [
+          872,
+          800,
+          909,
+          860
+        ],
+        [
+          896,
+          800,
+          933,
+          860
+        ]
+      ]
+    },
+    {
+      "id": "patterns-rabbits-a",
+      "role": "card",
+      "source": "/assets/levels/patterns-rabbits/patterns-rabbits-a-v001.png",
+      "sourceBytes": 989510,
+      "sourceSha256": "1cea27cb1c4fc1cb4738d41f426f0ea65b35c6ba571170091e32f3d6d1f9fd75",
+      "output": "/assets/levels/patterns-rabbits/game-images/v001/patterns-rabbits-a-card.webp",
+      "bytes": 59052,
+      "sha256": "42b12e14de1fa2e60295a7420740bffd6a14f870814ed2262e1f7e04f734fd59",
+      "width": 418,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "418",
+        "416"
+      ]
+    },
+    {
+      "id": "patterns-rabbits-a",
+      "role": "full",
+      "source": "/assets/levels/patterns-rabbits/patterns-rabbits-a-v001.png",
+      "sourceBytes": 989510,
+      "sourceSha256": "1cea27cb1c4fc1cb4738d41f426f0ea65b35c6ba571170091e32f3d6d1f9fd75",
+      "output": "/assets/levels/patterns-rabbits/game-images/v001/patterns-rabbits-a.webp",
+      "bytes": 628732,
+      "sha256": "acd97facc2d1b1229837ca38621247e71b896b93d55ef8e6aef20401908fff5a",
+      "width": 665,
+      "height": 662,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "eef0cb3c0467862c77f60605fc79d75f733cd90e73deeedab01ce3f8f0098ea1"
+    },
+    {
+      "id": "patterns-rabbits-b",
+      "role": "overlay",
+      "source": "/assets/levels/patterns-rabbits/patterns-rabbits-b-v001.png",
+      "sourceBytes": 994372,
+      "sourceSha256": "48f3b1e04ee192a7e101274074b13cbe914641491e7ce67ee8d41456cf535b7a",
+      "output": "/assets/levels/patterns-rabbits/game-images/v001/patterns-rabbits-b.webp",
+      "bytes": 97400,
+      "sha256": "28eeabfb9213cf3ef2ca1df8b91e6c067c0f0c3b7a336a56b6ed3a40e01e4187",
+      "width": 665,
+      "height": 662,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "c248ba15c8c1fd7ccb306383a19592ef88050ccdd5ee947ace9f23f89e096fe9",
+      "rectangles": [
+        [
+          137,
+          142,
+          286,
+          291
+        ],
+        [
+          545,
+          454,
+          647,
+          564
+        ],
+        [
+          324,
+          273,
+          403,
+          384
+        ],
+        [
+          5,
+          16,
+          90,
+          94
+        ],
+        [
+          475,
+          24,
+          583,
+          139
+        ]
+      ]
+    },
+    {
+      "id": "coloring-feitian-lotus-reference",
+      "role": "card",
+      "source": "/assets/levels/coloring-feitian-lotus/coloring-feitian-lotus-reference-v001.png",
+      "sourceBytes": 3576483,
+      "sourceSha256": "3d3fa6883767412c378297db88bc19bb53bbe463892099767a8d4fa1a6cfe9e8",
+      "output": "/assets/levels/coloring-feitian-lotus/game-images/v001/coloring-feitian-lotus-reference-card.webp",
+      "bytes": 32702,
+      "sha256": "c3a4e0b1e76261c7d5ded8a3686f9459507fcea87cb89744e7e80c3393d0ed05",
+      "width": 312,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "312",
+        "416"
+      ]
+    },
+    {
+      "id": "coloring-feitian-lotus-reference",
+      "role": "full",
+      "source": "/assets/levels/coloring-feitian-lotus/coloring-feitian-lotus-reference-v001.png",
+      "sourceBytes": 3576483,
+      "sourceSha256": "3d3fa6883767412c378297db88bc19bb53bbe463892099767a8d4fa1a6cfe9e8",
+      "output": "/assets/levels/coloring-feitian-lotus/game-images/v001/coloring-feitian-lotus-reference.webp",
+      "bytes": 2343132,
+      "sha256": "ce7ea02997aa70aacf30eb3382c683c2c971b58b93404964c96789236b080abd",
+      "width": 1086,
+      "height": 1448,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "c4a06b513660d1b7ec7d81f80bcb7a159a48c3db84d66d7de88d994edf3707de"
+    },
+    {
+      "id": "coloring-feitian-lotus-line",
+      "role": "full",
+      "source": "/assets/levels/coloring-feitian-lotus/coloring-feitian-lotus-line-v001.png",
+      "sourceBytes": 1684137,
+      "sourceSha256": "4fcc8b0cce021cdcae9b823767dd4fee5358075fe0c5f2a918eb9d49466990fb",
+      "output": "/assets/levels/coloring-feitian-lotus/game-images/v001/coloring-feitian-lotus-line.webp",
+      "bytes": 1035694,
+      "sha256": "6ca28e88bfb042505af2bb1b0b4fe8d725c35a9250ea55d38ff066d4a7eea13d",
+      "width": 1086,
+      "height": 1448,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "b119b688e68a3deb4529d1301d03fc75887d6f52734de4d88e90fe719d75980a"
+    },
+    {
+      "id": "puzzle-nine-colored-deer-image",
+      "role": "card",
+      "source": "/assets/levels/puzzle-nine-colored-deer/v001/full-scroll.webp",
+      "sourceBytes": 1211164,
+      "sourceSha256": "e33c225588c28fa87154edc061c9759fa1acb45659667078c1d2f34d3abe3fc6",
+      "output": "/assets/levels/puzzle-nine-colored-deer/game-images/v001/puzzle-nine-colored-deer-image-card.webp",
+      "bytes": 233760,
+      "sha256": "ddf4981ce3d6215644aa3be9caaec216786b5e8ce9807a4ff56a3534fb274e53",
+      "width": 2400,
+      "height": 400,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "2400",
+        "400"
+      ]
+    },
+    {
+      "id": "shadow-apsara-reference",
+      "role": "card",
+      "source": "/assets/levels/music-apsara-shadow/v001/reference.png",
+      "sourceBytes": 2099486,
+      "sourceSha256": "d79953542159bffbe904f219d42c3c0fb161b508e0f4a365f350c33de1ca8985",
+      "output": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-reference-card.webp",
+      "bytes": 93926,
+      "sha256": "692ef7fefdef60b211bfa101e07677361da7396172deb5561a3923867d8e8a67",
+      "width": 528,
+      "height": 528,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "528",
+        "528"
+      ]
+    },
+    {
+      "id": "shadow-apsara-intact",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow/v001/shadow-intact.png",
+      "sourceBytes": 164096,
+      "sourceSha256": "2c5e4bbab1193a3c9dd3d3058ed922cefab0cc2f2b261fe25301263f4dfc0a41",
+      "output": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-intact.webp",
+      "bytes": 86402,
+      "sha256": "cf6f70e5b8ceee75b84864a245250541265940c84170899535596c308d91b6ea",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "a006e2090edf47ddc80334fe4242eaf72668bbaea9a847fb279e5897f5542dc8"
+    },
+    {
+      "id": "shadow-apsara-head-cloud",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow/v001/shadow-head-cloud.png",
+      "sourceBytes": 123291,
+      "sourceSha256": "fbafcba2bd84270b370c149eed561b1910cfc3d84ca5a064116eb92ae825382a",
+      "output": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-head-cloud.webp",
+      "bytes": 64564,
+      "sha256": "bd30e46beeb6b0b354cde0f9608d1b33f9d704673edef2fd02f4d67def98ab4d",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "5cb145fd69d4085c3e55448ed12d141154ae0e7bf1a0ee6d72bb14c5d5686161"
+    },
+    {
+      "id": "shadow-apsara-ribbon-foot",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow/v001/shadow-ribbon-foot.png",
+      "sourceBytes": 149163,
+      "sourceSha256": "c657ec2e631959631433a02dee1ab170b10b7c1e301aaffb12210c8d6084d99b",
+      "output": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-ribbon-foot.webp",
+      "bytes": 78108,
+      "sha256": "0fd571e568e2bd9e02dff2365adf9bafa9450816535aae13e4c9fc6d31a0ec32",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "c9cffde761f6827958fe4c8485b4c47c2cc40b376d754081cb4d299c85fc0fca"
+    },
+    {
+      "id": "shadow-apsara-ribbon-cloud",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow/v001/shadow-ribbon-cloud.png",
+      "sourceBytes": 139839,
+      "sourceSha256": "5f4a533050df635fb34ec129d377e5a98a09eff6094687064f7d531cf20a610f",
+      "output": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-ribbon-cloud.webp",
+      "bytes": 73722,
+      "sha256": "6d7916ccff1d65bde005464c6515c917b0ee23eaf4198ad81f4c93177f853856",
+      "width": 1254,
+      "height": 1254,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "6446e7d92fd44b0e8e38c541428adae645be4360d7dced2fab72c70a1d0f2530"
+    },
+    {
+      "id": "hidden-object-background-ch1",
+      "role": "card",
+      "source": "/assets/shared/hidden-object-backgrounds/v001/chapter-1-silk.png",
+      "sourceBytes": 2194820,
+      "sourceSha256": "f6fc90f637db904b065240f40223a5d36cf7a378e58c5fc9089649d9b8f1bb2d",
+      "output": "/assets/shared/game-images/v001/hidden-object-background-ch1-card.webp",
+      "bytes": 1244,
+      "sha256": "9e8b8d3d0932a67292d163c61a116d4ad6ba4d20b541d0f7ff7f5d530f0a4a7d",
+      "width": 222,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "222",
+        "416"
+      ]
+    },
+    {
+      "id": "hidden-object-background-ch2",
+      "role": "card",
+      "source": "/assets/shared/hidden-object-backgrounds/v001/chapter-2-celadon.png",
+      "sourceBytes": 1724693,
+      "sourceSha256": "242902e238fe093b5c9aa201dd5eebd08cfecd60da0def093851bfc3f5075b2f",
+      "output": "/assets/shared/game-images/v001/hidden-object-background-ch2-card.webp",
+      "bytes": 1212,
+      "sha256": "77fef07058d2dafaa56616133b88ea1c8df92f4f33d4b802a4f3b70084cacf14",
+      "width": 222,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "222",
+        "416"
+      ]
+    },
+    {
+      "id": "hidden-object-background-ch3",
+      "role": "card",
+      "source": "/assets/shared/hidden-object-backgrounds/v001/chapter-3-plaster.png",
+      "sourceBytes": 2089152,
+      "sourceSha256": "2412323c1209470a3cdd73b5bd9369933596330204070cb5f7009678784131e5",
+      "output": "/assets/shared/game-images/v001/hidden-object-background-ch3-card.webp",
+      "bytes": 1312,
+      "sha256": "0e67d47e049a9c2726607286f8aeb8bb6b105288f312c86a809397c88ca44fd3",
+      "width": 222,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "222",
+        "416"
+      ]
+    },
+    {
+      "id": "coloring-floral-scroll-reference",
+      "role": "card",
+      "source": "/assets/levels/coloring-floral-scroll/coloring-floral-scroll-reference-v002.png",
+      "sourceBytes": 418651,
+      "sourceSha256": "dda40908765ae6b1f28a776e9a30047d48ab426ead8b55c018f6a85066dad038",
+      "output": "/assets/levels/coloring-floral-scroll/game-images/v001/coloring-floral-scroll-reference-card.webp",
+      "bytes": 25806,
+      "sha256": "f4ec383f2851ac0404b0e0b67a63f83267df4119c776a865e647047e43fb0005",
+      "width": 449,
+      "height": 913,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "coloring-floral-scroll-reference",
+      "role": "full",
+      "source": "/assets/levels/coloring-floral-scroll/coloring-floral-scroll-reference-v002.png",
+      "sourceBytes": 418651,
+      "sourceSha256": "dda40908765ae6b1f28a776e9a30047d48ab426ead8b55c018f6a85066dad038",
+      "output": "/assets/levels/coloring-floral-scroll/game-images/v001/coloring-floral-scroll-reference.webp",
+      "bytes": 197650,
+      "sha256": "0cefa17852e9faa4f61997166ccb225cce91c961c8f813a22f07464dec97222b",
+      "width": 449,
+      "height": 913,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "5531fedf8eab5b630330f3ef2108a0b42ceb10f7799d85ec3d953d5b35695959"
+    },
+    {
+      "id": "coloring-floral-scroll-line",
+      "role": "full",
+      "source": "/assets/levels/coloring-floral-scroll/coloring-floral-scroll-line-v001.png",
+      "sourceBytes": 75930,
+      "sourceSha256": "cae256c9a22e0e99041bb76f12c3d3cf53fc0e908b9f448a1ae0a2370fb4f973",
+      "output": "/assets/levels/coloring-floral-scroll/game-images/v001/coloring-floral-scroll-line.webp",
+      "bytes": 37648,
+      "sha256": "1f467ba88cf0563ef0fe493d3325e4eac200534b328fadc1d9ac7411088759c0",
+      "width": 561,
+      "height": 1152,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "27b58b23868c18ecf2ba31743897e18da92e3c4953987f5c1edbcba4b3dca0a8"
+    },
+    {
+      "id": "coloring-lotus-rosette-reference",
+      "role": "card",
+      "source": "/assets/levels/coloring-lotus-rosette/coloring-lotus-rosette-reference-v002.png",
+      "sourceBytes": 157153,
+      "sourceSha256": "73aae0ddf72fc6a6107fbfcc1cd0faf7626442259b41980b138b682a30a9bbcf",
+      "output": "/assets/levels/coloring-lotus-rosette/game-images/v001/coloring-lotus-rosette-reference-card.webp",
+      "bytes": 11452,
+      "sha256": "15c5bb462e2596176dc7a29628df6254ae7f2a9c340fcb5ac5123cad117b05a8",
+      "width": 394,
+      "height": 391,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc"
+      ]
+    },
+    {
+      "id": "coloring-lotus-rosette-reference",
+      "role": "full",
+      "source": "/assets/levels/coloring-lotus-rosette/coloring-lotus-rosette-reference-v002.png",
+      "sourceBytes": 157153,
+      "sourceSha256": "73aae0ddf72fc6a6107fbfcc1cd0faf7626442259b41980b138b682a30a9bbcf",
+      "output": "/assets/levels/coloring-lotus-rosette/game-images/v001/coloring-lotus-rosette-reference.webp",
+      "bytes": 88020,
+      "sha256": "be142e334dae18e4f22d47beab03893a81f3ae501ba21da33d9e8bc0c1e6cdaf",
+      "width": 394,
+      "height": 391,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "c80a8fd8eeb745aac4e379fad5ca369a36593ccd7d91351768bd4acfd0013bbb"
+    },
+    {
+      "id": "coloring-lotus-rosette-line",
+      "role": "full",
+      "source": "/assets/levels/coloring-lotus-rosette/coloring-lotus-rosette-line-v001.png",
+      "sourceBytes": 133686,
+      "sourceSha256": "49aa3a66d0f72e9cca05913230c374783366d600e45683a585ab8419759794d1",
+      "output": "/assets/levels/coloring-lotus-rosette/game-images/v001/coloring-lotus-rosette-line.webp",
+      "bytes": 61460,
+      "sha256": "e1b1e356000f6dcb992a4d77f25e8f624c8cb77ba6b507dbb3994777e94f92bb",
+      "width": 1152,
+      "height": 1148,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "b17b4e066856a4437895ccb41a4b17d174a661220a8e93d54bcb31088fb95ef1"
+    },
+    {
+      "id": "coloring-deer-medallion-reference",
+      "role": "card",
+      "source": "/assets/levels/coloring-deer-medallion/coloring-deer-medallion-reference-v001.png",
+      "sourceBytes": 173260,
+      "sourceSha256": "ad207ba36537075ccd753603cb416d286b9d8acb78be6f2ffd47bc0ebf07922a",
+      "output": "/assets/levels/coloring-deer-medallion/game-images/v001/coloring-deer-medallion-reference-card.webp",
+      "bytes": 7416,
+      "sha256": "42e783c1889a5b43d2734a380361c38e4dc8c9f83644484cd0d993e2f05659e3",
+      "width": 293,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "293",
+        "416"
+      ]
+    },
+    {
+      "id": "coloring-deer-medallion-reference",
+      "role": "full",
+      "source": "/assets/levels/coloring-deer-medallion/coloring-deer-medallion-reference-v001.png",
+      "sourceBytes": 173260,
+      "sourceSha256": "ad207ba36537075ccd753603cb416d286b9d8acb78be6f2ffd47bc0ebf07922a",
+      "output": "/assets/levels/coloring-deer-medallion/game-images/v001/coloring-deer-medallion-reference.webp",
+      "bytes": 108184,
+      "sha256": "f70f428300cd6c1fb9b655261378c9845a2b901eae3d331b395735446cd6519e",
+      "width": 406,
+      "height": 577,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "800d2e3e1ceac817ad346e2d2a98107e5949891e2482de799cafece01143b173"
+    },
+    {
+      "id": "coloring-deer-medallion-line",
+      "role": "full",
+      "source": "/assets/levels/coloring-deer-medallion/coloring-deer-medallion-line-v001.png",
+      "sourceBytes": 111306,
+      "sourceSha256": "bf0a01f3243491ed8f5bc67ac0b3320998e62c048a77acc035970bf0cc8facdc",
+      "output": "/assets/levels/coloring-deer-medallion/game-images/v001/coloring-deer-medallion-line.webp",
+      "bytes": 55798,
+      "sha256": "48699bad5c136a14607b8b66893a0970210c59981ff932b72d3fa349543a553a",
+      "width": 1060,
+      "height": 1112,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "cc5f7d9fe6bc4274b3bdc8dc94ba8d8fb1af57d46656570456336d5497aa3f70"
+    },
+    {
+      "id": "music-apsara-shadow-ribbons-reference",
+      "role": "card",
+      "source": "/assets/levels/music-apsara-shadow-ribbons/v001/reference.png",
+      "sourceBytes": 1304923,
+      "sourceSha256": "3b0bfc6755b12e9f2f4b8d7bd9d178a24b349ad93263185c685bdeadfdf1c5df",
+      "output": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-reference-card.webp",
+      "bytes": 43108,
+      "sha256": "12e43b863b3075d98e192b79d24f8a11b33e41249881c557b7ecb5e85a6ec03d",
+      "width": 305,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "305",
+        "416"
+      ]
+    },
+    {
+      "id": "music-apsara-shadow-ribbons-option-a",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow-ribbons/v001/option-a.png",
+      "sourceBytes": 268869,
+      "sourceSha256": "adad009d2879ecb0230323ef141ec6b359f222f3dfebb04a453fa82e9388dc14",
+      "output": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-a.webp",
+      "bytes": 154184,
+      "sha256": "1919814303aadd6687c3439b61c3141aed8b3d191153d0a5f4675315be69deb1",
+      "width": 1074,
+      "height": 1464,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "b2393cd62f7dc764d435be53dcb02b16cc5a7adf41a34059a55a766af85b14b9"
+    },
+    {
+      "id": "music-apsara-shadow-ribbons-option-b",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow-ribbons/v001/option-b.png",
+      "sourceBytes": 268123,
+      "sourceSha256": "5f5568df93622bfb41847672f4a80f3ee58c44055701c431090e2b69f24b2160",
+      "output": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-b.webp",
+      "bytes": 153534,
+      "sha256": "5def3893178f9f6dc74e5431f31e0889c8f84630b22d55261a77a74ec9a06e18",
+      "width": 1074,
+      "height": 1464,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "13d417460af1a23dfd5bab86b507e9428f46f3776fc08cfade3e9e637ad0c45f"
+    },
+    {
+      "id": "music-apsara-shadow-ribbons-option-c",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow-ribbons/v001/option-c.png",
+      "sourceBytes": 269900,
+      "sourceSha256": "cb2b72da66b705192fbc9ee1c7fd3e21903e90d7576c260e688c8847e5245215",
+      "output": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-c.webp",
+      "bytes": 155264,
+      "sha256": "15cbfad11008c0ec3ecaab908c283fb22ccf53c93e50eb5f290d2c5f5c10403d",
+      "width": 1074,
+      "height": 1464,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "36fb8e90e7df8fc8d4dca62e3645f8f8cda2654e3f3ebb576ad1c244a2bfcef7"
+    },
+    {
+      "id": "music-apsara-shadow-ribbons-option-d",
+      "role": "full",
+      "source": "/assets/levels/music-apsara-shadow-ribbons/v001/option-d.png",
+      "sourceBytes": 271991,
+      "sourceSha256": "a04c65a63683e0a0a57dc1543b20a6f2509f3eb147352fa33b4110b3b32866aa",
+      "output": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-d.webp",
+      "bytes": 155738,
+      "sha256": "a6fb8ac7ebeae4c4b8cb6d4cad999f4e23e895b3568b8c9eb9c2961757dcd8b0",
+      "width": 1074,
+      "height": 1464,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "ac5b12ecd39ee5475c149d3b3b9d5485a5b8a650b54837334d2652570e714a36"
+    },
+    {
+      "id": "music-winged-horse-shadow-reference",
+      "role": "card",
+      "source": "/assets/levels/music-winged-horse-shadow/v001/reference.png",
+      "sourceBytes": 1644766,
+      "sourceSha256": "d87d352f45bd2ee25e39e14fb34b5a8a076cdc0affa218a4cec08c32d60a1c55",
+      "output": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-reference-card.webp",
+      "bytes": 38844,
+      "sha256": "ca80ca79e65f1086ec3c8559cabfec7f19aed970780ec16e7708bef971c70a00",
+      "width": 624,
+      "height": 416,
+      "flags": [
+        "-m",
+        "5",
+        "-q",
+        "80",
+        "-sharp_yuv",
+        "-alpha_q",
+        "100",
+        "-metadata",
+        "icc",
+        "-resize",
+        "624",
+        "416"
+      ]
+    },
+    {
+      "id": "music-winged-horse-shadow-option-a",
+      "role": "full",
+      "source": "/assets/levels/music-winged-horse-shadow/v001/option-a.png",
+      "sourceBytes": 123708,
+      "sourceSha256": "3158f0db3b9657d46df9010a9866cc1a747a37c701d76d190bdae36620262856",
+      "output": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-a.webp",
+      "bytes": 65984,
+      "sha256": "2b090978ef0239a72e79f806e129cca606d6f83b79eef7f561f80182bed1b66e",
+      "width": 1536,
+      "height": 1024,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "37be0baff39b040186c10cdb47fe4e2953c6a38f6ebf115bee91296f868a28eb"
+    },
+    {
+      "id": "music-winged-horse-shadow-option-b",
+      "role": "full",
+      "source": "/assets/levels/music-winged-horse-shadow/v001/option-b.png",
+      "sourceBytes": 126574,
+      "sourceSha256": "136e6f1c9da41031261da09575263c23b413586ef399ce0d09cb999ccf0c3f9b",
+      "output": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-b.webp",
+      "bytes": 67310,
+      "sha256": "ceced19f3954a336c0a732c4d904beca580cdb0c6e23ef12049674922c3294fb",
+      "width": 1536,
+      "height": 1024,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "4e7b9954fb2b7a29414491e579cd18f1352c1a0729daec13ea864d1488e366f8"
+    },
+    {
+      "id": "music-winged-horse-shadow-option-c",
+      "role": "full",
+      "source": "/assets/levels/music-winged-horse-shadow/v001/option-c.png",
+      "sourceBytes": 126946,
+      "sourceSha256": "997a21a6e81f3a427b17e6320007690925bf5e064c0cc3361d79e8edf264c6dc",
+      "output": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-c.webp",
+      "bytes": 67992,
+      "sha256": "74b8cede157561ff34a3db61a78ac6b8bd074300b219bf1fc1fd671238859cb0",
+      "width": 1536,
+      "height": 1024,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "46612b06d92bc46888ff3fe347e82040d4296ba75ec99211ed88b13d40be1626"
+    },
+    {
+      "id": "music-winged-horse-shadow-option-d",
+      "role": "full",
+      "source": "/assets/levels/music-winged-horse-shadow/v001/option-d.png",
+      "sourceBytes": 127230,
+      "sourceSha256": "028d0b379ac7eb06b7820d1aa5b2bf5874148ff0533785366be7ff839dfc4a37",
+      "output": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-d.webp",
+      "bytes": 67682,
+      "sha256": "3575eab72c521a0e27a449e84f2d0d4fae5c5c2d55aa2f0569aa06af36c5c7eb",
+      "width": 1536,
+      "height": 1024,
+      "flags": [
+        "-z",
+        "7",
+        "-exact",
+        "-metadata",
+        "icc"
+      ],
+      "decodedPixelSha256": "153dd606e44bbf93d0ef9701908b838d089be63227982da2c35334882f141bf9"
+    }
+  ]
+}

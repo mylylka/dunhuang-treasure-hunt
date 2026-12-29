@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { getGameImagePath } from '../../src/content/game-images';
 import type { ProgressData, ShadowMatchLevel } from '../../src/types';
 import type { ShadowMatchLayout } from '../../src/games/shadow-match/types';
 import { compactPlayableViewport, isMobileProject, mobileLandscapeViewport, mobilePortraitViewport } from './supported-viewports';
@@ -23,7 +24,7 @@ const option = (page: Page, label: string) => page.locator(`[data-testid="shadow
 const compareButton = (page: Page) => page.getByRole('button', { name: '放大对照', exact: true });
 const inspector = (page: Page) => page.getByTestId('shadow-match-inspector');
 const status = (page: Page) => page.getByTestId('shadow-match-status');
-const assetPath = (assetId: string) => assets.find(asset => asset.id === assetId)!.path;
+const assetPath = (assetId: string) => getGameImagePath(assets.find(asset => asset.id === assetId)!.path);
 const correctPath = assetPath(level.options.find(candidate => candidate.id === level.correctOptionId)!.assetId);
 
 async function readProgress(page: Page): Promise<ProgressData | null> {
@@ -193,6 +194,8 @@ test('从乐舞主题进入，错选不保存，正确选择才完成且刷新�
   await choose(page, correctLabel(order), Boolean(testInfo.project.use.hasTouch));
   await expect(page).toHaveURL(new RegExp(`/#/result/${level.id}$`));
   await expect(page.getByRole('heading', { name: '配对完成', exact: true })).toBeVisible();
+  await expect(page.locator('.result-reference, .result-summary')).toHaveCount(0);
+  await expect(page.locator('.shadow-result-images figcaption')).toHaveText(['彩色参照', '对应影子']);
   const saved = (await readProgress(page))!;
   expect(saved.completed['patterns-intro']).toBe(previous.completed['patterns-intro']);
   expect(saved.completed[level.id]).toMatch(/^\d{4}-\d\d-\d\dT/);
@@ -243,9 +246,12 @@ test('从旧关结果接续飞天飘带和翼马寻影，完成记录分开保�
     const hint = (await status(page).boundingBox())!;
     expect(hint.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
     await noPageScroll(page);
-    await page.screenshot({ path: `work/qa/shadow-match-expansion/${testInfo.project.name}-${currentLevel.id}.png` });
+    await page.screenshot({ path: testInfo.outputPath(`${testInfo.project.name}-${currentLevel.id}.png`) });
     await choose(page, letters.find(label => order[label] === answer)!, Boolean(testInfo.project.use.hasTouch));
     await expect(page).toHaveURL(new RegExp(`/#/result/${currentLevel.id}$`));
+    await expect(page.getByRole('heading', { name: '配对完成', exact: true })).toBeVisible();
+    await expect(page.locator('.result-reference, .result-summary')).toHaveCount(0);
+    await expect(page.locator('.shadow-result-images figcaption')).toHaveText(['彩色参照', '对应影子']);
     const resultImages = page.locator('.shadow-result-images img');
     await expect(resultImages.nth(1)).toHaveAttribute('src', new RegExp(`${answer}\\?`));
     for (const image of await resultImages.all()) await inside(page, image);

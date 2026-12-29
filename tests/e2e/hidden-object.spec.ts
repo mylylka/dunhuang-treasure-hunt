@@ -31,6 +31,7 @@ function clockText(seconds: number) {
 
 interface LayoutItem {
   id: string;
+  opacity: number;
   spriteId: string;
   categoryId: string;
   groupId?: string;
@@ -244,6 +245,31 @@ async function freezeReadyClock(page: Page) {
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
 }
 
+// Count actual Web Audio starts, including any accidental second completion cue.
+// A simulator can record a vibration request, but cannot validate a physical motor.
+declare global {
+  interface Window { hiddenFeedback: { pulses: number[]; sounds: string[] } }
+}
+async function monitorFeedback(page: Page) {
+  await page.addInitScript(() => {
+    const events = { pulses: [] as number[], sounds: [] as string[] };
+    window.hiddenFeedback = events;
+    Object.defineProperty(navigator, 'vibrate', {
+      // Phaser normalizes vendor-prefixed vibration by assigning this property on startup.
+      configurable: true, writable: true, value: (ms: number) => { events.pulses.push(ms); return true; },
+    });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args: Parameters<AudioBufferSourceNode['start']>) {
+      start.apply(this, args);
+      const duration = this.buffer?.duration ?? 0;
+      if (Math.abs(duration - 1.02) < .002) events.sounds.push('timeout');
+      if (Math.abs(duration - 1.275) < .002) events.sounds.push('celebrate');
+      if (Math.abs(duration - 1.135) < .002) events.sounds.push('generic-complete');
+    };
+  });
+}
+const feedback = (page: Page) => page.evaluate(() => window.hiddenFeedback);
+
 async function nativeScrollEdge(page: Page, bottom: boolean, controlledClock = false) {
   if (controlledClock) await page.clock.runFor(50);
   // The Scene publishes zoom geometry before React commits the native scroll track.
@@ -290,6 +316,7 @@ async function dragCanvasUp(page: Page, touch: boolean) {
 }
 
 test('从乐舞主题进入找物，首关配额与随机目标数量正确，真实点击成功才保存', async ({ page }, testInfo) => {
+  await monitorFeedback(page);
   const previous: ProgressData = { version: 1, completed: { 'patterns-intro': '2026-10-28T00:00:00.000Z' }, settings: { reducedMotion: true } };
   const previousLearning = JSON.stringify({ version: 1, books: {} });
   await page.addInitScript(({ progressKey, learningKey, previous, previousLearning }) => {
@@ -319,6 +346,7 @@ test('从乐舞主题进入找物，首关配额与随机目标数量正确，�
   await fits(page);
   await solve(page, Boolean(testInfo.project.use.hasTouch));
   await expect(page.getByRole('heading', { name: '寻宝完成', exact: true })).toBeVisible();
+  await expect.poll(() => feedback(page)).toEqual({ pulses: Array(targetCount(initial)).fill(18), sounds: ['celebrate'] });
   const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), progressKey) as ProgressData;
   expect(saved.completed['patterns-intro']).toBe(previous.completed['patterns-intro']);
   expect(saved.completed[level.id]).toMatch(/^\d{4}-\d\d-\d\dT/);
@@ -328,6 +356,7 @@ test('从乐舞主题进入找物，首关配额与随机目标数量正确，�
   const learningBeforeRefresh = await page.evaluate(key => localStorage.getItem(key), learningKey);
   await page.reload();
   await expect(page.getByRole('heading', { name: '寻宝完成', exact: true })).toBeVisible();
+  expect(await feedback(page)).toEqual({ pulses: [], sounds: [] });
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), progressKey)).toEqual(saved);
   expect(await page.evaluate(key => localStorage.getItem(key), learningKey)).toBe(learningBeforeRefresh);
 });
@@ -366,6 +395,7 @@ test('新一局重新抽素材和摆放，同局重试复用种子并清空发�
 });
 
 test('任务只匹配卡片原图，同类异色异形干扰真实点击不计数', async ({ page }, testInfo) => {
+  await monitorFeedback(page);
   const seed = exactMatchSeed();
   // Control the initial random seed only; the production generator still creates the whole round.
   await page.addInitScript(value => {
@@ -411,6 +441,7 @@ test('任务只匹配卡片原图，同类异色异形干扰真实点击不计�
   expect((await layout(page)).items.filter(item => item.found)).toHaveLength(0);
   await expect(page.getByTestId('hidden-object-progress')).toHaveText(progressBefore!);
   await expect(card).toHaveAttribute('aria-label', cardBefore!);
+  expect((await feedback(page)).pulses).toEqual([]);
   await noCompletion(page);
   await solve(page, Boolean(testInfo.project.use.hasTouch));
   await expect(page.getByRole('heading', { name: '寻宝完成', exact: true })).toBeVisible();
@@ -489,11 +520,21 @@ test('开始按钮事件后立即失焦，延迟执行的开始命令不得在�
 });
 
 test('配置时限耗尽停止寻找且不保存完成，重试恢复完整时限', async ({ page }, testInfo) => {
+  await monitorFeedback(page);
   await freezeReadyClock(page);
   await start(page);
   await findOne(page, isMobileProject(testInfo), 1);
-  await page.clock.fastForward(level.timeLimitSeconds * 1000 + 100);
+  await page.clock.fastForward(level.timeLimitSeconds * 1000 - 10_250);
+  expect((await layout(page)).items.every(item => item.opacity === 1)).toBe(true);
+  await page.clock.fastForward(500);
+  await expect(timer(page)).toContainText('0:10');
+  const assisted = await layout(page);
+  expect(assisted.items.some(item => item.groupId && !item.found)).toBe(true);
+  expect(assisted.items.filter(item => !item.found).every(item => item.opacity === (item.groupId ? 1 : .7))).toBe(true);
+  expect(await feedback(page)).toEqual({ pulses: [18], sounds: [] });
+  await page.clock.fastForward(9_850);
   await expect(screen(page)).toHaveAttribute('data-hidden-status', 'timeout');
+  await expect.poll(() => feedback(page)).toEqual({ pulses: [18], sounds: ['timeout'] });
   await expect(timer(page)).toContainText('0:00');
   await expect(page.getByRole('heading', { name: '时间到了', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '提示', exact: true })).toBeDisabled();
@@ -502,7 +543,7 @@ test('配置时限耗尽停止寻找且不保存完成，重试恢复完整时�
   expect(timedOut.revealedIds.sort()).toEqual(timedOut.items.filter(item => item.groupId && !item.found).map(item => item.id).sort());
   expect(timedOut.revealedIds.length).toBeGreaterThan(0);
   expect(timedOut.items.filter(item => item.found)).toHaveLength(1);
-  await page.screenshot({ path: `work/qa/screenshots/hidden-timeout-${testInfo.project.name}.png` });
+  await page.screenshot({ path: testInfo.outputPath('hidden-timeout.png') });
   await scrollbar(page).evaluate(element => { element.scrollTop = element.scrollHeight; element.dispatchEvent(new Event('scroll')); });
   await page.clock.runFor(50);
   await expect.poll(async () => (await layout(page)).scrollTop).toBeGreaterThan(0);
@@ -512,7 +553,36 @@ test('配置时限耗尽停止寻找且不保存完成，重试恢复完整时�
   await expect(screen(page)).toHaveAttribute('data-hidden-status', 'running');
   await expect(timer(page)).toContainText(clockText(level.timeLimitSeconds));
   expect((await layout(page)).seed).toBe(seed);
+  expect((await layout(page)).items.every(item => item.opacity === 1)).toBe(true);
+  expect((await feedback(page)).sounds).toEqual(['timeout']);
   await noCompletion(page);
+});
+
+test('静音时找物不请求结算音，暂停后继续保留十秒辅助，换局恢复原显示', async ({ page }) => {
+  await monitorFeedback(page);
+  await page.addInitScript(() => localStorage.setItem('dunhuang:sound-settings:v1',
+    JSON.stringify({ version: 1, enabled: false, volume: .4 })));
+  const sounds: string[] = [];
+  page.on('request', req => { if (req.url().includes('/audio/hidden-object/')) sounds.push(req.url()); });
+  await freezeReadyClock(page);
+  await start(page);
+  await page.clock.fastForward(level.timeLimitSeconds * 1000 - 9_500);
+  await expect(timer(page)).toContainText('0:10');
+  await page.getByRole('button', { name: '暂停', exact: true }).click();
+  await expect(screen(page)).toHaveAttribute('data-hidden-status', 'paused');
+  await page.clock.fastForward(20_000);
+  await page.getByRole('button', { name: '继续寻找', exact: true }).click();
+  await expect(screen(page)).toHaveAttribute('data-hidden-status', 'running');
+  expect((await layout(page)).items.some(item => item.opacity === .7)).toBe(true);
+  await page.clock.fastForward(10_000);
+  await expect(screen(page)).toHaveAttribute('data-hidden-status', 'timeout');
+  expect(sounds).toEqual([]);
+  expect(await feedback(page)).toEqual({ pulses: [], sounds: [] });
+  // Loading a fresh set of Phaser textures requires live animation frames again.
+  await page.clock.resume();
+  await page.getByRole('button', { name: '新一局', exact: true }).click();
+  await waitReady(page);
+  expect((await layout(page)).items.every(item => item.opacity === 1)).toBe(true);
 });
 
 test('图片加载失败不启动计时，恢复网络后可以原页重试', async ({ page }) => {

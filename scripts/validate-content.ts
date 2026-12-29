@@ -6,6 +6,7 @@ import { parseLessonBook } from '../src/services/lesson-schema';
 import { readPng } from './read-png';
 import hiddenObjectPool from '../src/content/hidden-object/pool.json';
 import { getHiddenObjectRuntimeImagePath } from '../src/content/hidden-object/runtime-images';
+import gameImages from '../src/content/game-images-v001.json';
 import { readWebPSize } from './read-webp-size';
 import { assertPortableAssets, publicAssets, readAssetFile } from './world-paths';
 
@@ -24,9 +25,24 @@ async function main() {
     { hiddenObjectValidation: 'deep' });
   assertShellAssets(catalog);
   const images = [...catalog.assets, ...hiddenObjectPool.sprites].map(item => item.path);
-  assertPortableAssets(publicAssets(projectRoot), [...images, ...images.map(getHiddenObjectRuntimeImagePath)]);
+  const variants = Object.values(gameImages).flatMap(entry => Object.values(entry));
+  assertPortableAssets(publicAssets(projectRoot), [...images, ...images.map(getHiddenObjectRuntimeImagePath), ...variants]);
   for (const book of lessonBooks) parseLessonBook(book, catalog);
   const errors: string[] = [];
+  for (const [source, entry] of Object.entries(gameImages)) {
+    const asset = catalog.assets.find(asset => asset.path === source);
+    if (!asset) { errors.push(`派生图片没有登记原图 ${source}`); continue; }
+    for (const [role, path] of Object.entries(entry)) {
+      const bytes = readAssetFile('public' + path);
+      const [w, h] = readWebPSize(bytes);
+      if (role === 'card') {
+        if (w > asset.width || h > asset.height || bytes.length > 400_000 ||
+            Math.abs(w * asset.height - h * asset.width) > Math.max(asset.width, asset.height)) {
+          errors.push(`${asset.id}：菜单图片超出大小限制或比例不符`);
+        }
+      } else if (w !== asset.width || h !== asset.height) errors.push(`${asset.id}：运行图与原图尺寸不符`);
+    }
+  }
   function checkDerivedImage(path: string, width: number, height: number, label: string) {
     const runtime = getHiddenObjectRuntimeImagePath(path);
     if (runtime === path) return;

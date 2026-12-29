@@ -25,7 +25,7 @@ export function ThemeCards({ catalog, selectedIndex, onSelectIndex, hrefForTheme
             className={`select-theme-card theme-row theme-${theme.id}${selected === index ? ' is-active' : ''}`}
             data-selected={selected === index}>
             <div className="select-theme-picture" data-testid="theme-picture">
-              <img src={getAssetUrl(catalog, theme.coverAssetId)} alt="" draggable={false} />
+              <img src={getAssetUrl(catalog, theme.coverAssetId, 'card')} alt="" draggable={false} />
               {!available && <span className="selection-state">未开放</span>}
             </div>
             <h2>{theme.title}</h2>

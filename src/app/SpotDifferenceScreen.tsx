@@ -50,7 +50,7 @@ export function SpotDifferenceScreen({ level, catalog, reducedMotion, onBack, on
     </div>
     <section className="game-stage spot-stage" aria-label="找不同游戏区" aria-describedby="spot-instructions">
       <PhaserPlayer key={`${level.id}-${run}`} level={level}
-        baseImageUrl={getAssetUrl(catalog, level.baseAssetId)} editedImageUrl={getAssetUrl(catalog, level.editedAssetId)}
+        baseImageUrl={getAssetUrl(catalog, level.baseAssetId)} editedImageUrl={getAssetUrl(catalog, level.editedAssetId, 'overlay')}
         imageAspectRatio={image.width / image.height} reducedMotion={reducedMotion} onEvent={emit} command={command} />
       {!ready && !error && <p className="game-loading" role="status">正在准备观察画面…</p>}
       {message && !error && <div className="spot-message" role="status" aria-live="polite" data-testid="hint-status">

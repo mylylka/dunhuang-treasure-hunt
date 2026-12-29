@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import type { AssetDefinition, HiddenObjectLevel, Level, ProgressData } from '../../src/types';
 import type { HiddenObjectPool } from '../../src/games/hidden-object/types';
 import { getHiddenObjectRuntimeImagePath } from '../../src/content/hidden-object/runtime-images';
+import { getGameImagePath } from '../../src/content/game-images';
 import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
@@ -202,6 +203,7 @@ async function clickDifferentImage(page: Page, level: HiddenObjectLevel, touch: 
 }
 
 test('找物目录按章展示九关，真实滚动至末关且封面链接进入对应准备页', async ({ page }) => {
+  const covers = new Set<string>();
   await page.goto('/#/theme/music/games/hidden-object');
   const sections = page.getByTestId('hidden-object-chapter');
   await expect(sections).toHaveCount(3);
@@ -215,10 +217,15 @@ test('找物目录按章展示九关，真实滚动至末关且封面链接进�
       await expect(card).toHaveAttribute('data-level-id', entries[offset].id);
       await expect(card).toHaveAttribute('data-chapter-level', String(offset + 1));
       const image = card.locator('.selected-level-picture img').first();
-      expect(new URL((await image.getAttribute('src'))!, page.url()).pathname).toBe(backgroundPath(entries[offset]));
+      const full = assets.find(asset => asset.id === entries[offset].thumbnailAssetId)!.path;
+      const cardPath = new URL((await image.getAttribute('src'))!, page.url()).pathname;
+      expect(cardPath).toBe(getGameImagePath(full, 'card'));
+      expect(cardPath).toMatch(/\/hidden-object-covers\/v\d+\/.+-card\.webp$/);
+      covers.add(cardPath);
       await expect(card.locator('.selected-level-cover-link')).toHaveAttribute('href', `#/play/${entries[offset].id}`);
     }
   }
+  expect(covers.size).toBe(9);
   const scroll = page.getByTestId('level-choice-scroll');
   await scroll.focus(); await scroll.press('End');
   const last = levels[levels.length - 1], lastCard = page.locator(`[data-level-id="${last.id}"]`);

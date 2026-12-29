@@ -4,10 +4,12 @@ import { defaultSoundPreferences } from './sound-settings';
 
 const intervals: Record<SoundCue, number> = {
   button: 80, rotate: 70, success: 75, error: 180, fill: 75, hint: 160, complete: 1000,
+  'hidden-timeout': 1000, 'hidden-celebrate': 1000,
   'gallery-unlock': 1000, 'first-gallery-clear': 1000, 'mural-part': 0, 'mural-renew': 0, 'guide-stardust': 0,
 };
 const priorities: Record<SoundCue, number> = {
   button: 0, rotate: 1, success: 2, error: 1, fill: 1, hint: 2, complete: 3,
+  'hidden-timeout': 3, 'hidden-celebrate': 3,
   'gallery-unlock': 4, 'first-gallery-clear': 4, 'mural-part': 4, 'mural-renew': 4, 'guide-stardust': 4,
 };
 const galleryCueFiles = new Map<SoundCue, string>([
@@ -18,6 +20,10 @@ const fadeSeconds = .012;
 const maxRequestAge = 650;
 
 export function soundUrl(cue: SoundCue): string {
+  if (cue === 'hidden-timeout' || cue === 'hidden-celebrate') {
+    const file = cue === 'hidden-timeout' ? 'v002/timeout.wav' : 'v001/celebrate.wav';
+    return new URL(`${import.meta.env.BASE_URL}assets/shared/audio/hidden-object/${file}`, document.baseURI).href;
+  }
   if (cue === 'gallery-unlock') return new URL(worldAssetUrl('first-gallery/v001/portal-unlock.wav'), document.baseURI).href;
   const galleryCueFile = galleryCueFiles.get(cue);
   if (galleryCueFile) return new URL(worldAssetUrl(`gallery-sfx/v001/${galleryCueFile}.mp3`), document.baseURI).href;

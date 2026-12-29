@@ -19,7 +19,7 @@ function GamePreview({ catalog, theme, type, thumbnailId }: {
   catalog: ContentCatalog; theme: ThemeDefinition; type: GameType; thumbnailId?: string;
 }) {
   const useLevelCover = type === 'coloring' || type === 'puzzle' || type === 'shadow-match';
-  const image = getAssetUrl(catalog, useLevelCover && thumbnailId ? thumbnailId : theme.coverAssetId);
+  const image = getAssetUrl(catalog, useLevelCover && thumbnailId ? thumbnailId : theme.coverAssetId, 'card');
   return <div className={`game-choice-picture preview-${type}`}>
     <img src={image} alt="" draggable={false} />
     {type === 'spot-difference' && <span className="difference-preview-marks" aria-hidden="true"><i /><i /></span>}

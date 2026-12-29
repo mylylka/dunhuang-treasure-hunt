@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import { getGameImagePath } from '../../src/content/game-images';
 import type { AssetDefinition, Level, PuzzleLevel, SpotDifferenceLevel } from '../../src/types';
 import type { PieceLayout, PuzzleLayout } from '../../src/games/puzzle/rules';
 import { puzzleRoadmap } from '../../src/content/level-roadmap';
@@ -439,12 +440,12 @@ test('旋转拼图转动状态在窗口变化或手机竖屏中断后保持，�
 test('图片加载失败保留真实重试入口，恢复后不用刷新页面', async ({ page }) => {
   const level = rotations[0]!;
   const asset = assets.find(item => item.id === level.imageAssetId)!;
-  await page.route(`**${asset.path}*`, route => route.abort());
+  await page.route(`**${getGameImagePath(asset.path)}*`, route => route.abort());
   await page.goto(`/#/play/${level.id}`);
   await expect(page.getByRole('alert')).toContainText('拼图图片暂时未能加载', { timeout: imageLoadTimeout });
   const retry = page.getByRole('button', { name: '重新加载拼图', exact: true });
   await expect(retry).toBeInViewport({ ratio: 0.999 });
-  await page.unroute(`**${asset.path}*`);
+  await page.unroute(`**${getGameImagePath(asset.path)}*`);
   await retry.click();
   await expect(page.getByRole('button', { name: '拼图提示', exact: true })).toBeEnabled({ timeout: imageLoadTimeout });
   await expect(page.getByRole('alert')).toHaveCount(0);

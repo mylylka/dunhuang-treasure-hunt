@@ -1,0 +1,192 @@
+{
+  "/assets/shared/bg-landscape-v001.png": {
+    "full": "/assets/shared/game-images/v001/bg-landscape.webp"
+  },
+  "/assets/shared/bg-portrait-v001.png": {
+    "full": "/assets/shared/game-images/v001/bg-portrait.webp"
+  },
+  "/assets/shared/panel-v001.png": {
+    "full": "/assets/shared/game-images/v001/panel.webp"
+  },
+  "/assets/shared/button-primary-v001.png": {
+    "full": "/assets/shared/game-images/v001/button-primary.webp"
+  },
+  "/assets/shared/button-secondary-v001.png": {
+    "full": "/assets/shared/game-images/v001/button-secondary.webp"
+  },
+  "/assets/themes/cover-patterns-v001.png": {
+    "card": "/assets/themes/game-images/v001/cover-patterns-card.webp"
+  },
+  "/assets/themes/cover-music-v001.png": {
+    "card": "/assets/themes/game-images/v001/cover-music-card.webp"
+  },
+  "/assets/themes/cover-stories-v001.png": {
+    "card": "/assets/themes/game-images/v001/cover-stories-card.webp"
+  },
+  "/assets/levels/patterns-intro/patterns-intro-a-v001.png": {
+    "card": "/assets/levels/patterns-intro/game-images/v001/patterns-intro-a-card.webp",
+    "full": "/assets/levels/patterns-intro/game-images/v001/patterns-intro-a.webp"
+  },
+  "/assets/levels/patterns-intro/patterns-intro-b-v001.png": {
+    "overlay": "/assets/levels/patterns-intro/game-images/v001/patterns-intro-b.webp"
+  },
+  "/assets/levels/patterns-lotus/patterns-lotus-a-v001.png": {
+    "card": "/assets/levels/patterns-lotus/game-images/v001/patterns-lotus-a-card.webp",
+    "full": "/assets/levels/patterns-lotus/game-images/v001/patterns-lotus-a.webp"
+  },
+  "/assets/levels/patterns-lotus/patterns-lotus-b-v001.png": {
+    "overlay": "/assets/levels/patterns-lotus/game-images/v001/patterns-lotus-b.webp"
+  },
+  "/assets/levels/patterns-scrolls/patterns-scrolls-a-v001.png": {
+    "card": "/assets/levels/patterns-scrolls/game-images/v001/patterns-scrolls-a-card.webp",
+    "full": "/assets/levels/patterns-scrolls/game-images/v001/patterns-scrolls-a.webp"
+  },
+  "/assets/levels/patterns-scrolls/patterns-scrolls-b-v002.png": {
+    "overlay": "/assets/levels/patterns-scrolls/game-images/v001/patterns-scrolls-b.webp"
+  },
+  "/assets/levels/coloring-three-rabbits/coloring-three-rabbits-reference-v002.png": {
+    "card": "/assets/levels/coloring-three-rabbits/game-images/v001/coloring-three-rabbits-reference-card.webp",
+    "full": "/assets/levels/coloring-three-rabbits/game-images/v001/coloring-three-rabbits-reference.webp"
+  },
+  "/assets/levels/coloring-three-rabbits/coloring-three-rabbits-line-v002.png": {
+    "full": "/assets/levels/coloring-three-rabbits/game-images/v001/coloring-three-rabbits-line.webp"
+  },
+  "/assets/levels/puzzle-lotus-ceiling/puzzle-lotus-ceiling-image-v002.png": {
+    "card": "/assets/levels/puzzle-lotus-ceiling/game-images/v001/puzzle-lotus-ceiling-image-card.webp",
+    "full": "/assets/levels/puzzle-lotus-ceiling/game-images/v001/puzzle-lotus-ceiling-image.webp"
+  },
+  "/assets/levels/puzzle-three-rabbits/puzzle-three-rabbits-image-v002.png": {
+    "card": "/assets/levels/puzzle-three-rabbits/game-images/v001/puzzle-three-rabbits-image-card.webp",
+    "full": "/assets/levels/puzzle-three-rabbits/game-images/v001/puzzle-three-rabbits-image.webp"
+  },
+  "/assets/levels/puzzle-twin-dragons/puzzle-twin-dragons-image-v002.png": {
+    "card": "/assets/levels/puzzle-twin-dragons/game-images/v001/puzzle-twin-dragons-image-card.webp",
+    "full": "/assets/levels/puzzle-twin-dragons/game-images/v001/puzzle-twin-dragons-image.webp"
+  },
+  "/assets/levels/patterns-geometry/patterns-geometry-a-v001.png": {
+    "card": "/assets/levels/patterns-geometry/game-images/v001/patterns-geometry-a-card.webp",
+    "full": "/assets/levels/patterns-geometry/game-images/v001/patterns-geometry-a.webp"
+  },
+  "/assets/levels/patterns-geometry/patterns-geometry-b-v001.png": {
+    "overlay": "/assets/levels/patterns-geometry/game-images/v001/patterns-geometry-b.webp"
+  },
+  "/assets/levels/patterns-rabbits/patterns-rabbits-a-v001.png": {
+    "card": "/assets/levels/patterns-rabbits/game-images/v001/patterns-rabbits-a-card.webp",
+    "full": "/assets/levels/patterns-rabbits/game-images/v001/patterns-rabbits-a.webp"
+  },
+  "/assets/levels/patterns-rabbits/patterns-rabbits-b-v001.png": {
+    "overlay": "/assets/levels/patterns-rabbits/game-images/v001/patterns-rabbits-b.webp"
+  },
+  "/assets/levels/coloring-feitian-lotus/coloring-feitian-lotus-reference-v001.png": {
+    "card": "/assets/levels/coloring-feitian-lotus/game-images/v001/coloring-feitian-lotus-reference-card.webp",
+    "full": "/assets/levels/coloring-feitian-lotus/game-images/v001/coloring-feitian-lotus-reference.webp"
+  },
+  "/assets/levels/coloring-feitian-lotus/coloring-feitian-lotus-line-v001.png": {
+    "full": "/assets/levels/coloring-feitian-lotus/game-images/v001/coloring-feitian-lotus-line.webp"
+  },
+  "/assets/levels/puzzle-nine-colored-deer/v001/full-scroll.webp": {
+    "card": "/assets/levels/puzzle-nine-colored-deer/game-images/v001/puzzle-nine-colored-deer-image-card.webp"
+  },
+  "/assets/levels/music-apsara-shadow/v001/reference.png": {
+    "card": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-reference-card.webp"
+  },
+  "/assets/levels/music-apsara-shadow/v001/shadow-intact.png": {
+    "full": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-intact.webp"
+  },
+  "/assets/levels/music-apsara-shadow/v001/shadow-head-cloud.png": {
+    "full": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-head-cloud.webp"
+  },
+  "/assets/levels/music-apsara-shadow/v001/shadow-ribbon-foot.png": {
+    "full": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-ribbon-foot.webp"
+  },
+  "/assets/levels/music-apsara-shadow/v001/shadow-ribbon-cloud.png": {
+    "full": "/assets/levels/music-apsara-shadow/game-images/v001/shadow-apsara-ribbon-cloud.webp"
+  },
+  "/assets/shared/hidden-object-backgrounds/v001/chapter-1-silk.png": {
+    "card": "/assets/shared/game-images/v001/hidden-object-background-ch1-card.webp"
+  },
+  "/assets/shared/hidden-object-backgrounds/v001/chapter-2-celadon.png": {
+    "card": "/assets/shared/game-images/v001/hidden-object-background-ch2-card.webp"
+  },
+  "/assets/shared/hidden-object-backgrounds/v001/chapter-3-plaster.png": {
+    "card": "/assets/shared/game-images/v001/hidden-object-background-ch3-card.webp"
+  },
+  "/assets/levels/coloring-floral-scroll/coloring-floral-scroll-reference-v002.png": {
+    "card": "/assets/levels/coloring-floral-scroll/game-images/v001/coloring-floral-scroll-reference-card.webp",
+    "full": "/assets/levels/coloring-floral-scroll/game-images/v001/coloring-floral-scroll-reference.webp"
+  },
+  "/assets/levels/coloring-floral-scroll/coloring-floral-scroll-line-v001.png": {
+    "full": "/assets/levels/coloring-floral-scroll/game-images/v001/coloring-floral-scroll-line.webp"
+  },
+  "/assets/levels/coloring-lotus-rosette/coloring-lotus-rosette-reference-v002.png": {
+    "card": "/assets/levels/coloring-lotus-rosette/game-images/v001/coloring-lotus-rosette-reference-card.webp",
+    "full": "/assets/levels/coloring-lotus-rosette/game-images/v001/coloring-lotus-rosette-reference.webp"
+  },
+  "/assets/levels/coloring-lotus-rosette/coloring-lotus-rosette-line-v001.png": {
+    "full": "/assets/levels/coloring-lotus-rosette/game-images/v001/coloring-lotus-rosette-line.webp"
+  },
+  "/assets/levels/coloring-deer-medallion/coloring-deer-medallion-reference-v001.png": {
+    "card": "/assets/levels/coloring-deer-medallion/game-images/v001/coloring-deer-medallion-reference-card.webp",
+    "full": "/assets/levels/coloring-deer-medallion/game-images/v001/coloring-deer-medallion-reference.webp"
+  },
+  "/assets/levels/coloring-deer-medallion/coloring-deer-medallion-line-v001.png": {
+    "full": "/assets/levels/coloring-deer-medallion/game-images/v001/coloring-deer-medallion-line.webp"
+  },
+  "/assets/levels/music-apsara-shadow-ribbons/v001/reference.png": {
+    "card": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-reference-card.webp"
+  },
+  "/assets/levels/music-apsara-shadow-ribbons/v001/option-a.png": {
+    "full": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-a.webp"
+  },
+  "/assets/levels/music-apsara-shadow-ribbons/v001/option-b.png": {
+    "full": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-b.webp"
+  },
+  "/assets/levels/music-apsara-shadow-ribbons/v001/option-c.png": {
+    "full": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-c.webp"
+  },
+  "/assets/levels/music-apsara-shadow-ribbons/v001/option-d.png": {
+    "full": "/assets/levels/music-apsara-shadow-ribbons/game-images/v001/music-apsara-shadow-ribbons-option-d.webp"
+  },
+  "/assets/levels/music-winged-horse-shadow/v001/reference.png": {
+    "card": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-reference-card.webp"
+  },
+  "/assets/levels/music-winged-horse-shadow/v001/option-a.png": {
+    "full": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-a.webp"
+  },
+  "/assets/levels/music-winged-horse-shadow/v001/option-b.png": {
+    "full": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-b.webp"
+  },
+  "/assets/levels/music-winged-horse-shadow/v001/option-c.png": {
+    "full": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-c.webp"
+  },
+  "/assets/levels/music-winged-horse-shadow/v001/option-d.png": {
+    "full": "/assets/levels/music-winged-horse-shadow/game-images/v001/music-winged-horse-shadow-option-d.webp"
+  },
+  "/assets/shared/hidden-object-covers/v001/pipa-dance.webp": {
+    "card": "/assets/shared/hidden-object-covers/v001/pipa-dance-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/silk-robe.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/silk-robe-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/night-crown.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/night-crown-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v001/deer-and-lotus.webp": {
+    "card": "/assets/shared/hidden-object-covers/v001/deer-and-lotus-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/golden-caravan.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/golden-caravan-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/jade-lotus.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/jade-lotus-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/lapis-caisson.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/lapis-caisson-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/peacock-scroll.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/peacock-scroll-card.webp"
+  },
+  "/assets/shared/hidden-object-covers/v002/flaming-pearls.webp": {
+    "card": "/assets/shared/hidden-object-covers/v002/flaming-pearls-card.webp"
+  }
+}

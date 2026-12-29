@@ -109,7 +109,8 @@ export function LevelSelectScreen({ catalog, theme, gameType, focusLevelId, prog
     const chapter = choice.status === 'available' && choice.level.gameType === 'hidden-object' ? choice.level.chapter : undefined;
     const picture = <>
       {choice.status === 'available'
-        ? <img src={getAssetUrl(catalog, chapter?.backgroundAssetId ?? choice.level.thumbnailAssetId)} alt={choice.level.title} draggable={false} />
+        ? <img src={getAssetUrl(catalog, choice.level.thumbnailAssetId, 'card')}
+            alt={choice.level.title} draggable={false} loading="lazy" decoding="async" />
         : <><span className={`planned-level-symbol motif-${choice.roadmap.motif}`} aria-hidden="true"><i /><i /><i /><i /></span><span className="unmade-label">待制作</span></>}
       <span className="level-card-number">{String(offset + 1).padStart(2, '0')}</span>
       {completed && <span className="selected-level-completed completed-label"><img src={getAssetUrl(catalog, 'icon-completed')} alt="" />已完成</span>}

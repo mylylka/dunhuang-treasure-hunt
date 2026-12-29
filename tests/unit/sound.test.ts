@@ -4,6 +4,7 @@ import type { SoundCue } from '../../src/types';
 
 const durations: Record<SoundCue, number> = {
   button: .165, rotate: .245, success: .445, error: .285, fill: .295, hint: .485, complete: 1.135,
+  'hidden-timeout': 1.02, 'hidden-celebrate': 1.275,
   'gallery-unlock': 1.75, 'first-gallery-clear': 8.91, 'mural-part': 4.91, 'mural-renew': 3.92, 'guide-stardust': 2,
 };
 const buffer = (cue: SoundCue) => ({ duration: durations[cue] }) as AudioBuffer;
@@ -223,6 +224,8 @@ describe('共用温润木石音效播放器', () => {
     vi.stubEnv('BASE_URL', './');
     vi.stubGlobal('document', { baseURI: 'https://example.test/games/dunhuang/index.html?review=audio' });
     expect(soundUrl('complete')).toBe('https://example.test/games/dunhuang/assets/shared/audio/warm-v001/warm-complete.wav');
+    expect(soundUrl('hidden-timeout')).toBe('https://example.test/games/dunhuang/assets/shared/audio/hidden-object/v002/timeout.wav');
+    expect(soundUrl('hidden-celebrate')).toBe('https://example.test/games/dunhuang/assets/shared/audio/hidden-object/v001/celebrate.wav');
     expect(soundUrl('gallery-unlock')).toBe('https://example.test/games/dunhuang/assets/world/first-gallery/v001/portal-unlock.wav');
     expect(soundUrl('first-gallery-clear')).toBe('https://example.test/games/dunhuang/assets/world/gallery-sfx/v001/gallery-unlock.mp3');
     expect(soundUrl('mural-part')).toBe('https://example.test/games/dunhuang/assets/world/gallery-sfx/v001/mural-part.mp3');

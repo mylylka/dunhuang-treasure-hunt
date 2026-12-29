@@ -16,7 +16,7 @@ const firstId = 'music-hidden-objects-intro';
 function hiddenLevel(order: number, number: number): HiddenObjectLevel {
   const id = order === 1 && number === 1 ? firstId : `chapter-${order}-level-${number}`;
   return { ...makeLevel(id), themeId: 'music', gameType: 'hidden-object', title: `${titles[order - 1]}${number}`,
-    poolId: 'fixture', board: { width: 960, height: 1800, columns: 12, rows: 20, inset: 10, jitter: 5 },
+    thumbnailAssetId: `cover-${id}`, poolId: 'fixture', board: { width: 960, height: 1800, columns: 12, rows: 20, inset: 10, jitter: 5 },
     categoryQuotas: [], timeLimitSeconds: 50,
     tasks: { groupIds: ['one', 'two', 'three', 'four'], groupCount: order === 1 ? 3 : 4,
       minCount: 1, maxCount: 2, ...(order > 1 ? { totalCount: order === 2 ? 7 : 8 } : {}) },
@@ -64,7 +64,7 @@ describe('找物章节目录与紧凑列表', () => {
     expect(JSON.stringify(catalog)).toBe(original);
   });
 
-  it('九卡使用各章真实底图，封面标题与入口均保留链接及旧首关完成标记', () => {
+  it('九卡使用各自插画，封面标题与入口均保留链接及旧首关完成标记', () => {
     const { catalog, ordered } = fixture();
     const progress: ProgressData = { version: 1, completed: { [firstId]: '2026-11-01T00:00:00.000Z' }, settings: { reducedMotion: true } };
     const original = JSON.stringify({ catalog, progress });
@@ -80,12 +80,13 @@ describe('找物章节目录与紧凑列表', () => {
       expect(section).toContain(`data-chapter-order="${index + 1}"`);
       expect(section).toContain(titles[index]);
       expect(section.match(/<article\b/g)).toHaveLength(3);
-      expect(section.match(new RegExp(`src="https://selection.test/assets/hidden-object-background-ch${index + 1}\\.png"`, 'g'))).toHaveLength(3);
+      expect(section).not.toContain('hidden-object-background-');
     }
     const cards = [...markup.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(match => match[0]);
     expect(cards).toHaveLength(9);
     for (const level of ordered) {
       const card = cards.find(value => value.includes(`data-level-id="${level.id}"`))!;
+      expect(card).toContain(`src="https://selection.test/assets/${level.thumbnailAssetId}.png"`);
       expect(card.match(new RegExp(`href="#/play/${level.id}"`, 'g'))).toHaveLength(3);
       expect(card).toContain(`data-chapter-level="${level.chapter!.level}"`);
       expect(card).toContain('开始找物');

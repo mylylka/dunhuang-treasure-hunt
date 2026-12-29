@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "created": "2026-12-29",
+  "generator": "OpenAI image_gen (built-in)",
+  "use": "计时找物的选关封面与通关插画，AI 教学示意。",
+  "promptPrefix": "风格转绘。将参考图中《敦煌寻宝记》游戏的原有主题壁画，转绘为同一款游戏的另一幅独立关卡插画。完整替换图中主体和故事，只沿用原图的敦煌壁画画法、配色和质感。画幅必须为横向宽幅 3:2，满版到四边。画面主题为",
+  "promptSuffix": " 以原画的平面设色、圆润劲细的深赭线描、矿物颜料的斑驳颗粒与暖色壁面为准，有细微岁月剥蚀，同时保持主形清晰。大主体占约 65% 画幅，中心有明确视觉焦点，缩到巴掌大的游戏缩略图也能辨认，左上角和右下角只放陪衬纹样。避免细碎堆砌。只出一张完整的手绘壁画插图，不要边框、拼贴、文字、题款、印章、水印、UI、图标、摄影、3D、现代卡通、过强光影或现代物品。",
+  "recipe": "scripts/build-hidden-object-covers-v001.ts",
+  "encoder": "cwebp 1.5.0",
+  "entries": [
+    {
+      "assetId": "hidden-object-cover-pipa-dance",
+      "levelId": "music-hidden-objects-intro",
+      "title": "乐舞寻宝",
+      "subject": "反弹琵琶的飞天乐伎与铜铃。以一位高髻成年乐伎和一把怀抱斜向上方的梨形四弦琵琶为大主体，半身动态，双手位置自然，一手扶琴颈一手轻拨弦，古典唐风长袖衣裙完整、金冠手镯，长长的石绿与朱砂披帛在左右画出流畅的弧，一侧点缀一对小铜铃。人物身后为半朵赭金色莲花藻井，石青地和奶白祥云。焦点在脸与琵琶，生动明快。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:a84fb94a2ce9be073684f52a1798c4ffd1f8b412be2f3613609e8a12ad57de60",
+      "originalSha256": "a84fb94a2ce9be073684f52a1798c4ffd1f8b412be2f3613609e8a12ad57de60",
+      "originalBytes": 3742205,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/pipa-dance-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 41612,
+        "sha256": "f711d70647239a0848167d47d70b2fd390a4618ae637bfb3977cb4aacefe70fa"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/pipa-dance.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 234150,
+        "sha256": "03b2f89ee8735c4f9ee4756ed57c7267d2b37967695766e947421163126160e4"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-flute-and-silks",
+      "levelId": "music-hidden-objects-ch1-02",
+      "title": "衣饰寻踪",
+      "subject": "横笛、耳珰和璎珞。横向近景侧面，画面中部偏右一位穿孔雀绿色交领衣袍的成年飞天乐伎，目光向左，双手自然持一管纤细的横笛在唇边，笛身横向伸向画面左侧，耳侧有一枚醒目的红玉水滴耳坠，胸前层层细金珠璎珞。鲜明的朱砂和象牙白长袖、披帛向画外翻卷，身后以温暖的赭红地、团云和细小花枝衬出人物。画面突出首饰与流动衣纹，安静文雅。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:e0a589c9736953881d1cbade85150ff767878b9bdf28860ef0c735b1881abbbb",
+      "originalSha256": "e0a589c9736953881d1cbade85150ff767878b9bdf28860ef0c735b1881abbbb",
+      "originalBytes": 3760812,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/flute-and-silks-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 37308,
+        "sha256": "b3dded123f76673c56a86dbebf00d031d3c533a0fc92c0b9f7efddddd6450bd5"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/flute-and-silks.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 219138,
+        "sha256": "b6afdf34e1b9418455759b336c9c99b2911295126d962d42d7314d8864353292"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-lotus-crown",
+      "levelId": "music-hidden-objects-ch1-03",
+      "title": "冠带寻踪",
+      "subject": "一顶盛唐飞天戴的莲瓣宝冠与迎风的绶带，是一幅贵重宝物静物壁画。中心偏中上只有一顶精美的古代中国金色莲瓣花冠，正视微斜，错落的尖莲瓣上镶大颗孔雀石和朱红宝珠，冠下两侧有对称垂珠流苏。青绿、乳白与橙红的长绶带盘旋穿过冠环，像两道风，铺满宽幅。深石青底色上有极细的赭金缠枝与少量祥云。宝冠是唐代敦煌壁画中菩萨宝冠的造型，轮廓鲜明，绝非西洋王冠。不要人物和人头。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:2a34dc0b33b3ead8b6db4887341856ef3e13a1d0f804fcf85aad09374e6af58f",
+      "originalSha256": "2a34dc0b33b3ead8b6db4887341856ef3e13a1d0f804fcf85aad09374e6af58f",
+      "originalBytes": 3695301,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/lotus-crown-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 38216,
+        "sha256": "4c62426d70af0f4568708b8c4ebec719f7e2feb3f93a1ba484d5c07a60108aec"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/lotus-crown.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 215472,
+        "sha256": "fc57d84793cfe0a7bfc8d5b28cc2135993cee4700b7b047666f1e9dcd953bdab"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-deer-and-lotus",
+      "levelId": "music-hidden-objects-ch2-01",
+      "title": "花间寻踪",
+      "subject": "一只优雅的象牙白花鹿回首立在荷花丛中。鹿有自然修长的小鹿角、细长脖子、碧色与朱砂细斑，四条腿，侧身朝右、回首向左，白鹿主体很大，完整居中，在其鼻尖一朵朱红莲花盛放，一只小白兔悄悄探出，右侧舒展青莲叶和一支莲蓬。背后为深青绿水面、横向绕行的赭色流云和轻淡的乳白花枝。柔和秀美，古代敦煌故事画。不要人物建筑。",
+      "reference": "public/assets/themes/game-images/v001/cover-stories-card.webp",
+      "referenceSha256": "017050b72679e53b7a0dec0231cb8c58cf4f1bd005d41ea5dbcbe770e306d18b",
+      "originalPath": "vault:sha256:e70314aad9d92a0b61bf34c622b99ddba1dc20ad4fe5505946ca7ab067334a3d",
+      "originalSha256": "e70314aad9d92a0b61bf34c622b99ddba1dc20ad4fe5505946ca7ab067334a3d",
+      "originalBytes": 3620088,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/deer-and-lotus-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 34966,
+        "sha256": "8497e2499363f9503485c70df6bbc69f07e1dd938cfa97d80520febecefe95ad"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/deer-and-lotus.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 210112,
+        "sha256": "c04a66251ed01bf58e874e41aa335c2204a1790d2a8efeb54b63e13b2cde21a7"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-silk-road-horse",
+      "levelId": "music-hidden-objects-ch2-02",
+      "title": "生灵寻踪",
+      "subject": "丝路生灵。正中一匹象牙白的唐代骏马昂首跃过绿洲，有修长自然的四肢和随风扬起的黑色鬃毛，马具红色流苏、青绿色莲纹鞍鞯。前景几片硕大莲叶与红花，背后横向远景是赭红山丘、带淡金云带的青绿色山峦；左侧远处有一只很小的双峰驼剪影作为呼应。骏马侧身向右奔驰，全身剪影清楚，运动感强。只画自然动物，无人骑乘，不要人物。",
+      "reference": "public/assets/themes/game-images/v001/cover-stories-card.webp",
+      "referenceSha256": "017050b72679e53b7a0dec0231cb8c58cf4f1bd005d41ea5dbcbe770e306d18b",
+      "originalPath": "vault:sha256:e02366e9cf09356996d0669de523d6031037bf04be46e70b79e31c12857d17be",
+      "originalSha256": "e02366e9cf09356996d0669de523d6031037bf04be46e70b79e31c12857d17be",
+      "originalBytes": 3624081,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/silk-road-horse-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 34392,
+        "sha256": "aded726f29eb481b72411466e928e47782c45a7a852fb51382760a793e819acf"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/silk-road-horse.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 208024,
+        "sha256": "6ae5dd0c2d91cdbab3d6b23bd19ccad662cc71a97153c82df2d57e65b2fd92a7"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-lotus-pond",
+      "levelId": "music-hidden-objects-ch2-03",
+      "title": "花叶寻踪",
+      "subject": "莲池游鱼图。中心是一朵硕大饱满的盛开朱红与乳白双色莲花，花心淡金、花瓣细描。花的左右和下方有两尾醒目的鲤鱼，朱砂红一尾、象牙白一尾，沿莲茎与大扇荷叶的弧线相向游动，长尾灵巧穿过湖水，画面边缘卷曲的小叶与蓓蕾。深石绿和孔雀蓝水纹底色，花叶疏密错落，主物识别鲜明，清凉柔美，无人物。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:7b4dba85567b1e00ddb3b642c920f3d50cf37fd7faadc991795d5413b3c092ab",
+      "originalSha256": "7b4dba85567b1e00ddb3b642c920f3d50cf37fd7faadc991795d5413b3c092ab",
+      "originalBytes": 3760131,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/lotus-pond-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 44628,
+        "sha256": "05a4bfc9c13aea41697a24687b73c51ee7aa83f4a7c87c9a157d2cf73f484596"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/lotus-pond.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 248634,
+        "sha256": "c1fc9cbf217bdd9f5b09cfdea5ecf64c055f6036c6455670d610f23f5213997c"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-lotus-medallion",
+      "levelId": "music-hidden-objects-ch3-01",
+      "title": "纹样百宝",
+      "subject": "一幅华丽的宝相花团窠藻井，正中一朵完整清晰的八瓣莲花圆形大纹章，石青、孔雀绿、赭红与奶白色层层放射的古典花瓣，中心金色莲蓬，周围环绕极细的联珠纹。左右各一只小小的白色花鹿侧面跳跃回首，与团花构成左右均衡的节奏，背景深绛红与青绿色对比，边缘舒卷如意忍冬卷草，自然延展到画外。大圆花必须完整，切勿像标志、硬币或数字徽章。无人物。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:31c6125d1bfbdaf21abfe54a57c8a93ed39ff7ac8e458f3c19af8b51b7820d2c",
+      "originalSha256": "31c6125d1bfbdaf21abfe54a57c8a93ed39ff7ac8e458f3c19af8b51b7820d2c",
+      "originalBytes": 3918150,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/lotus-medallion-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 47138,
+        "sha256": "e3524d0c325e61a279364d511a91ff384776a19214e7636da2a2a4348952352f"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/lotus-medallion.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 253110,
+        "sha256": "49109e0db074b34823b6f73ae8a388e58310e0aed5200b34d0db5bb71b623726"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-peacock-and-scroll",
+      "levelId": "music-hidden-objects-ch3-02",
+      "title": "器物寻踪",
+      "subject": "烛台和画卷的华美静物壁画。中央一盏大型、形如盛开莲花的鎏金高足烛台托起一朵温暖的金红火焰，侧边一小卷半展开的赭红缠绳绢画卷和一枚嵌绿松石的金手镯，三件古代器物井然有序，画卷只有花纹绝无字。左侧及背后点缀少量扇形青绿孔雀尾羽、菱格织锦和红褐色云气。青黛和孔雀绿底色托出辉煌的器物，烛台造型明亮清晰，富丽而克制。无人物。",
+      "reference": "public/assets/themes/game-images/v001/cover-music-card.webp",
+      "referenceSha256": "0e7f1d427829b7c6a3f827c3d0ce1dce23b2ee93b4f35c9c0a2a9cb6359dd35a",
+      "originalPath": "vault:sha256:661b1a27fc95dfa0133475580786bb2106567390a85cadafdf09d6ca789c51ea",
+      "originalSha256": "661b1a27fc95dfa0133475580786bb2106567390a85cadafdf09d6ca789c51ea",
+      "originalBytes": 3831677,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/peacock-and-scroll-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 40452,
+        "sha256": "023ae208e9d0da7f80533a5164c7e98458eebc1af519a5cd49fb9ea59830cb3f"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/peacock-and-scroll.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 237098,
+        "sha256": "e89d1a04cd9ab7cdadb616092905e5250f5467500a4bad1951277f9c8726c733"
+      }
+    },
+    {
+      "assetId": "hidden-object-cover-jeweled-bowl",
+      "levelId": "music-hidden-objects-ch3-03",
+      "title": "万象寻宝",
+      "subject": "终章万象瑞宝图。中心是一只开口朝上的华美金色莲瓣宝碗，碗外刻青金石与朱砂火焰纹，一条白珍珠串连着几颗大绿松石从碗沿流泻，前面一枚铜铃。宝碗上方跃出一对小小的朱红与白色金鱼，承托一颗大如宝珠的明亮赤色火焰宝珠，丝绸般的云纹和莲叶向两边流动。深朱砂地与石蓝、青绿云气，金色象牙白点亮中央宝物，圆满、欢喜，有宝藏被发现的感觉。无人物。",
+      "reference": "public/assets/themes/game-images/v001/cover-patterns-card.webp",
+      "referenceSha256": "11f1a8d135fb18a20ae424240dbb778d5cd91ba3b3d30dcf8ae83aecf091a304",
+      "originalPath": "vault:sha256:e25ee38b859cdfd2d37c99d556bd1f3d8bfa639d1ac2332aaaa66344f25871bf",
+      "originalSha256": "e25ee38b859cdfd2d37c99d556bd1f3d8bfa639d1ac2332aaaa66344f25871bf",
+      "originalBytes": 3689727,
+      "width": 1536,
+      "height": 1024,
+      "card": {
+        "path": "/assets/shared/hidden-object-covers/v001/jeweled-bowl-card.webp",
+        "width": 420,
+        "height": 280,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "80",
+          "-resize",
+          "420",
+          "0"
+        ],
+        "bytes": 42996,
+        "sha256": "bb933727053c2a55b7474c46b16b030adb0780793c15ccb1262fcd6f895355cd"
+      },
+      "result": {
+        "path": "/assets/shared/hidden-object-covers/v001/jeweled-bowl.webp",
+        "width": 1080,
+        "height": 720,
+        "flags": [
+          "-m",
+          "5",
+          "-sharp_yuv",
+          "-q",
+          "82",
+          "-resize",
+          "1080",
+          "0"
+        ],
+        "bytes": 227372,
+        "sha256": "67ce8d37fb2bda48155bf5a9a411e7a4644e4c022c8c2cc273f584754fad2114"
+      }
+    }
+  ]
+}

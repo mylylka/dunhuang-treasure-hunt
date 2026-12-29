@@ -587,7 +587,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
     if (level.gameType === 'hidden-object') return <div className="page page-result hidden-object-result-screen">
       <Breadcrumb catalog={catalog} items={[{ label: '找物关卡', href: `#${levelsPath(theme.id, 'hidden-object')}` }]} />
       <header className="result-heading"><h1>寻宝完成</h1></header>{renderSaveNotice()}
-      <section className="result-review"><div className="result-image"><Asset catalog={catalog} id={level.thumbnailAssetId} alt="乐舞主题教学示意" eager /></div>
+      <section className="result-review"><div className="result-image"><Asset catalog={catalog} id={level.thumbnailAssetId} alt={`《${level.title}》关卡插画`} eager /></div>
         <div className="result-summary"><SourceNote level={level} /></div></section>
       {resultActions('再找一局')}
     </div>;
@@ -597,7 +597,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       <section className="result-review"><div className="result-image shadow-result-images">
         <figure><Asset catalog={catalog} id={level.referenceAssetId} alt={`${level.title}的彩色参照原图`} eager /><figcaption>彩色参照</figcaption></figure>
         <figure><Asset catalog={catalog} id={level.options.find(option => option.id === level.correctOptionId)!.assetId} alt="与参照轮廓完全对应的影子" eager /><figcaption>对应影子</figcaption></figure>
-      </div><div className="result-summary"><SourceNote level={level} /></div></section>
+      </div></section>
       {resultActions('再配一次')}
     </div>;
     if (level.gameType === 'coloring' && !Object.keys(artworkColors(artworks, level)).length) return <div className="page narrow-page empty-state"><h1>{hasOlderArtwork(artworks, level) ? '线稿已更新，旧作品已保留' : '当前作品还未着色'}</h1>{renderArtworkNotice()}<a className="button button-primary" href={`#${playPath(level.id)}`}>继续填色</a></div>;

@@ -502,12 +502,20 @@ export function advanceSession(session: HiddenObjectSession, elapsedMs: number):
   return { ...session, remainingMs, status: remainingMs === 0 ? 'timeout' : 'running' };
 }
 
+export function finalSeconds(session: HiddenObjectSession): boolean {
+  return session.status === 'running' && session.remainingMs > 0 && session.remainingMs <= 10_000;
+}
+
+/** Matching the subject group alone is insufficient. The artwork must match the task card. */
+export function isRemainingTarget(session: HiddenObjectSession, item: HiddenObjectItem): boolean {
+  return !!item.groupId && !session.foundIds.includes(item.id) && session.tasks.some(task =>
+    task.id === item.groupId && task.previewSpriteId === item.spriteId && task.found < task.required);
+}
+
 export function findItem(session: HiddenObjectSession, itemId: string): HiddenObjectSession {
-  if (session.status !== 'running' || session.remainingMs <= 0 || session.foundIds.includes(itemId)) return session;
+  if (session.status !== 'running' || session.remainingMs <= 0) return session;
   const item = session.round.items.find(candidate => candidate.id === itemId);
-  if (!item?.groupId) return session;
-  const task = session.tasks.find(candidate => candidate.id === item.groupId);
-  if (!task || item.spriteId !== task.previewSpriteId || task.found >= task.required) return session;
+  if (!item || !isRemainingTarget(session, item)) return session;
   const tasks = session.tasks.map(candidate => candidate.id === item.groupId ? { ...candidate, found: candidate.found + 1 } : candidate);
   return { ...session, tasks, foundIds: [...session.foundIds, itemId], status: tasks.every(candidate => candidate.found === candidate.required) ? 'won' : 'running' };
 }
@@ -518,7 +526,5 @@ export function restartSession(session: HiddenObjectSession): HiddenObjectSessio
 
 export function getHintItem(session: HiddenObjectSession, groupId?: string): HiddenObjectItem | undefined {
   if (session.status !== 'running' || session.remainingMs <= 0) return undefined;
-  return session.round.items.find(item => item.groupId !== undefined && (!groupId || item.groupId === groupId)
-    && !session.foundIds.includes(item.id) && session.tasks.some(task => task.id === item.groupId
-      && item.spriteId === task.previewSpriteId && task.found < task.required));
+  return session.round.items.find(item => (!groupId || item.groupId === groupId) && isRemainingTarget(session, item));
 }
