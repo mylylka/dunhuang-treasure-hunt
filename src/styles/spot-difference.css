@@ -47,4 +47,6 @@
  .spot-controls .level-navigation [data-testid=level-advance]{grid-area:5/2}
  .spot-controls .spot-control{width:44px;min-width:44px;font-family:inherit;font-size:11px;line-height:1.3;padding:0;color:var(--blue);border:0;background:transparent}
  .spot-controls .spot-control span{white-space:normal}
+ .spot-mobile-heading h1 .level-title-word{white-space:normal;text-wrap:balance}
+ .spot-controls .spot-control.spot-mobile-zoom{width:91px;white-space:nowrap}
 }

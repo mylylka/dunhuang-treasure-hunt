@@ -42,6 +42,7 @@ import { MobileLandscapeGuard } from './MobileLandscapeGuard';
 import { ColoringResult } from './ColoringResult';
 import { SoundSettings } from './SoundSettings';
 import { GalleryResetSettings } from './GalleryResetSettings';
+import { GameTutorialProvider, TutorialSettings } from './GameTutorial';
 import { TravelerSelection } from './TravelerSelection';
 import { readTravelerSelection, saveTravelerSelection, travelerProfiles } from '../services/traveler-selection';
 import type { TravelerId } from '../content/world/assets';
@@ -608,10 +609,25 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
           <p>电脑用 WASD 或方向键行走，移动鼠标转向。按一下右键或 Tab 唤出光标，再用左键点选。</p>
           <p>手机横屏时用左下摇杆行走，在右侧滑动观察，轻点物品或按钮互动。</p>
           <p>走到藻井下可以点「抬头看看」。打开右上角的「任务」，可以查看当前展馆还有哪些探索。</p>
+          {travelerSelectionEnabled && <p>想再看操作提示，可以到「设置」里重新开启「新手指引」。</p>}
+        </section>}
+        {travelerSelectionEnabled && <section className="development-note">
+          <h2>走出纹彩院</h2>
+          <p>完成借物补画、三兔共耳和画架设色后，点院子西侧桌上的画卷可以进入游戏世界。想继续漫游，就沿石板路去月牙泉旁的乐舞坊。</p>
+          <p>走到楼梯旁，点「上楼」可自动行走。到乐舞坊二楼后，点乐器就能试听。</p>
+          {connectedGalleries && <>
+            <p>前往九层楼前，要看完飞天壁画的九个年代、给小导游换装、试听十二件乐器。打开「任务」可以查看还没听过的乐器。</p>
+            <p>九层楼一楼和二楼绘世厅都有壁画故事。三楼佛法厅可以点开展品看细节。收下两厅的图鉴后，一楼的壁画小游戏入口就会开启。</p>
+          </>}
         </section>}
         <div className="guide-list">
           <article><span>01</span><div><h2>每次只做一件事</h2><p>解锁后可进入游戏世界，选择主题、玩法和关卡。一关只有一种玩法。</p></div></article>
-          <article><span>02</span><div><h2>卡住了，就用提示</h2><p>提示和重试都不限次数，也不会扣分。找不同可以点击任一幅图；已经找到的位置会在两幅图上标出。</p></div></article>
+          <article><span>02</span><div><h2>小游戏怎么操作</h2>
+            <p>找不同时，两幅图都能点。卡住了可以用「提示」或「重来」，不会扣分。影子配对时，点「放大对照」看轮廓。</p>
+            <p>限时找物要先记住目标，点「开始寻找」才开始计时。上下拖动画面能看到更多物件。</p>
+            <p>旋转拼图时，点图块转向。碎片拼图要把碎片拖到对应位置。壁画排序先选一幅，再点「向前移」或「向后移」。</p>
+            <p>填色时先选颜色，再点画里的区域，最后点「完成作品」。</p>
+          </div></article>
           <article><span>03</span><div><h2>完成之后，再看一眼</h2><p>活动结束会给出简短解释和文化参考。完成表示参与过这次观察，不等于已经学会所有相关知识。</p></div></article>
           <article><span>04</span><div><h2>记住探索的边界</h2><p>完成记录保存在当前设备、当前浏览器里。换浏览器、清除网站数据或使用无痕模式，可能无法保留记录。填色作品会自动保存，找不同不保存中途进度。</p></div></article>
         </div>
@@ -643,6 +659,7 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
             goTo('/');
           }}>更换角色</button>
         </div>}
+        {travelerSelectionEnabled && <TutorialSettings />}
         {!connectedGalleries && !caissonOnly && galleryResetAvailable && <GalleryResetSettings onReset={handleGalleryReset} />}
         {renderSaveNotice()}
       </div>
@@ -786,13 +803,17 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
     {saveError && route.page !== 'result' && route.page !== 'settings' && <div className="global-notice">{renderSaveNotice(true)}</div>}
     {gallery?.warning && route.page !== 'home' && <div className="global-notice notice" role="status"><p>{gallery.warning}</p></div>}
     {gallerySaveError && route.page === 'result' && <div className="global-notice">{renderGallerySaveNotice()}</div>}
-    <main id="main-content" ref={mainRef} tabIndex={-1} key={galleryWorldMounted ? 'gallery-world' : routeKey}>
-      {galleryWorldMounted && <div className="gallery-world-slot" hidden={galleryWorldSuspended} inert={galleryWorldSuspended}>{renderWorld(galleryWorldSuspended)}</div>}
-      {travelerSelectionVisible && <TravelerSelection current={travelerId} onConfirm={confirmTraveler}
-        onDirectGameWorld={gameWorldAvailable ? openGameWorld : undefined} />}
-      {insideGameWorld
-        ? <MobileLandscapeGuard active>{page}</MobileLandscapeGuard> : page}
-    </main>
+    <GameTutorialProvider edition={connectedGalleries ? 'connected' : caissonOnly ? 'compact' : null}
+      disabled={route.page === 'play' && (previewAllGalleries || document.getElementById('root')?.dataset.firstGalleryPreviewStation === 'v001')}
+      inWorld={galleryWorldMounted && !galleryWorldSuspended}>
+      <main id="main-content" ref={mainRef} tabIndex={-1} key={galleryWorldMounted ? 'gallery-world' : routeKey}>
+        {galleryWorldMounted && <div className="gallery-world-slot" hidden={galleryWorldSuspended} inert={galleryWorldSuspended}>{renderWorld(galleryWorldSuspended)}</div>}
+        {travelerSelectionVisible && <TravelerSelection current={travelerId} onConfirm={confirmTraveler}
+          onDirectGameWorld={gameWorldAvailable ? openGameWorld : undefined} />}
+        {insideGameWorld
+          ? <MobileLandscapeGuard active>{page}</MobileLandscapeGuard> : page}
+      </main>
+    </GameTutorialProvider>
 
   </div>;
 }

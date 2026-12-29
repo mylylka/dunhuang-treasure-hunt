@@ -34,6 +34,7 @@ export interface WorldSnapshot {
   previewEntry?: 'loading' | 'failed';
   companion?: import('./companion-follow').MusicCompanionState & { speech: ReturnType<ReturnType<typeof import('./companion-speech').createCompanionSpeech>['inspect']> };
   musicGuide?: import('./music-guide-visit').MusicGuideSnapshot;
+  musicInstrumentsReady?: boolean;
   observationTime?:number;
   caveLook?: number;
   buddhaVoice?: import('./flying-voice').FlyingVoiceState;

@@ -743,6 +743,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     const musicGuide = guideVisit && inMusicGallery() ? { ...guideVisit.inspect(), showcasing: guideSurfaceRevealElapsed !== null } : undefined;
     const hallArrivalPhase = exhibitGroundGuidance?.visible(checkpoint) ? 'guidance' as const : hallArrival?.phase;
     return { currentGallery: connected ? connectedGalleryAt(checkpoint) : undefined,
+      musicInstrumentsReady: checkpoint.walkSurface === 'music-floor-2' && world.musicInstruments?.isReady(),
       mouseLookActive: input.mouseLookActive, manualCameraTurn,
       galleryGate: connected ? discovery?.gate ?? undefined : undefined,
       gallery: gallerySnapshot, previewEntry: previewEntry ?? (inMusicGallery() && world.musicDetailsFailed?.() ? 'failed' : undefined), companion:companion?{...companion.state,speech:companionSpeech!.inspect()}:undefined, musicGuide, stairAssist:stairOptions?{up:stairOptions.up.available,down:stairOptions.down.available,active:musicStairAssist?.destination.label??stairAssist?.destination.label??null}:undefined, upper:upperSurface?{surface:upperSurface.id,label:upperSurface.label,height:heightAt(p)-16.85546875}:undefined, checkpoint: { ...checkpoint, position: { ...p }, visitedEvents: [...checkpoint.visitedEvents] }, nearby: overview?null:nearestDiscovery(), location, moving, overview, observationTime, caveLook:lookIntent, mogaoGamePortalNearby: !!mogaoGamePortal && nearMogaoGamePortal(checkpoint),

@@ -6,6 +6,7 @@ import type { PuzzleLayout } from '../games/puzzle/rules';
 import { GroupedLevelTitle, LevelAdvanceControl } from './LevelAdvanceControl';
 import { DialogCloseButton } from './DialogCloseButton';
 import '../styles/puzzle.css';
+import { PlayTip, usePlayTutorial } from './GameTutorial';
 
 export interface PuzzleScreenProps { level: PuzzleLevel; catalog: ContentCatalog; onEvent: (event: GameEvent) => void; reducedMotion: boolean; onBack: () => void; backLabel?: string }
 function PuzzleReference({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
@@ -21,6 +22,7 @@ function PuzzleReference({ url, title, onClose }: { url: string; title: string; 
   </dialog>;
 }
 export function PuzzleScreen({ level, catalog, onEvent, reducedMotion, onBack, backLabel = '返回拼图关卡' }: PuzzleScreenProps) {
+  const { visible, finish } = usePlayTutorial(level.mode);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [command, setCommand] = useState<GameCommand | null>(null);
@@ -46,9 +48,13 @@ export function PuzzleScreen({ level, catalog, onEvent, reducedMotion, onBack, b
     if (event.type === 'ready') { setReady(true); setError(null); }
     if (event.type === 'error') { setError(event.message); setReady(false); }
     if (event.type === 'hint') setMessage(event.message);
-    if (event.type === 'puzzle-change') setCount(event.placedCount);
+    if (event.type === 'puzzle-change') {
+      setCount(event.placedCount);
+      if (level.mode === 'jigsaw' && event.placedCount > 0) finish();
+    }
+    if (event.type === 'completed' || (event.type === 'feedback' && event.cue === 'rotate')) finish();
     eventRef.current(event);
-  }, []);
+  }, [level.mode, finish]);
   const send = (type: 'hint' | 'restart') => {
     if (type === 'restart') setMessage('');
     setCommand({ type, sequence: ++sequence.current });
@@ -58,6 +64,9 @@ export function PuzzleScreen({ level, catalog, onEvent, reducedMotion, onBack, b
     <header className="puzzle-heading">
       <button type="button" className="puzzle-back" aria-label={backLabel} onClick={onBack}><img src={getAssetUrl(catalog, 'icon-back')} alt="" /><span>返回</span></button>
       <h1 aria-label={level.title}><GroupedLevelTitle title={level.title} /></h1>
+      {visible && ready && !message && !referenceOpen && <PlayTip step={level.mode} onDismiss={finish}>
+        {level.mode === 'rotation' ? '点图块转动，接上相邻的线条。' : '把碎片拖到图案对应的空位。'}
+      </PlayTip>}
       <button type="button" aria-label="查看原图" className="text-link puzzle-reference-trigger" onClick={() => setReferenceOpen(true)}>原图</button>
       <div className="puzzle-progress" data-testid="puzzle-progress" aria-label={`已归位 ${count} 块，共 ${level.rows * level.columns} 块`}><strong>{count}</strong><span>/ {level.rows * level.columns}</span></div>
     </header>

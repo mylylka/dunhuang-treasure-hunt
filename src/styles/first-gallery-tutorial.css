@@ -30,6 +30,48 @@
   font-size: 12px;
 }
 
+.world-tutorial-journey {
+  max-width: min(490px, calc(100% - 56px));
+  text-align: left;
+}
+
+/* The three-gallery entry also loads the narrow keyboard panel of the old cave preview. */
+#root[data-connected-galleries] .world-controls .world-pointer-hint {
+  max-width: none;
+  line-height: 1.4;
+}
+
+@media (pointer: fine) and (max-width: 640px) {
+  .world-pointer-hint .world-pointer-actions { display: none; }
+}
+
+.world-screen:has(.gallery-warning, .mogao-exhibit-save-warning) .world-tutorial-journey,
+.world-hud:has(.world-mini-map-panel, .world-task-panel:not([hidden])) .world-tutorial-approach {
+  display: none;
+}
+
+.world-tutorial-note {
+  color: #ffe2a9;
+  font-size: clamp(12px, 1.55vw, 16px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.world-tutorial-cursor {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid #b8986b;
+  background: #fff6e5f5;
+  color: #604422;
+  font: 13px/1.5 "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .world-task-tutorial {
   position: absolute;
   top: calc(100% + 8px);
@@ -55,6 +97,7 @@
 
 @media (pointer: fine) {
   .gallery-mural-invite:has(.gallery-tutorial-interaction) { bottom: clamp(96px, 12dvh, 105px); }
+  .world-hud:has(.world-stair-assist) .world-tutorial-journey { bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
 }
 
 @media (max-height: 540px) {
@@ -63,5 +106,6 @@
 
 @media (max-height: 540px) and (pointer: coarse) {
   .world-tutorial-approach { bottom: 72px; max-width: max(255px, calc(100% - 305px)); }
+  .world-hud:has(.world-stair-assist) .world-tutorial-journey { bottom: calc(86px + env(safe-area-inset-bottom)); }
   .world-screen .world-tutorial-approach button { min-height: 44px; }
 }
