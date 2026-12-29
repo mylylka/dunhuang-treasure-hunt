@@ -199,7 +199,7 @@ export function ShadowMatchScreen({ level, catalog, reducedMotion, onEvent, onBa
       <h1 aria-label={level.title}><GroupedLevelTitle title={level.title} /></h1>
     </header>
     <div className="shadow-match-studio">
-    <section className="game-stage shadow-match-stage" aria-label="飞天影子配对游戏区">
+    <section className="game-stage shadow-match-stage" aria-label="影子配对游戏区">
       <div className="shadow-match-canvas-shell">
         <PhaserPlayer key={`${level.id}-${run}`} level={level} shadowImages={shadowImages} onShadowLayout={setLayout}
           reducedMotion={reducedMotion} onEvent={emit} command={command} />
@@ -226,7 +226,7 @@ export function ShadowMatchScreen({ level, catalog, reducedMotion, onEvent, onBa
         {error ? <div className="shadow-match-load shadow-match-error" role="alert">
           <h2>画面暂未准备好</h2><p>{error}</p>
           <button type="button" className="button button-secondary button-small" onClick={reload}><span className="button-label">重新加载</span></button>
-        </div> : !ready && <div className="shadow-match-load" role="status">正在准备飞天与影子…</div>}
+        </div> : !ready && <div className="shadow-match-load" role="status">正在准备参照和剪影…</div>}
       </div>
     </section>
     <div className="shadow-match-status" data-testid="shadow-match-status" role="status">{snapshot?.message ?? ''}</div>

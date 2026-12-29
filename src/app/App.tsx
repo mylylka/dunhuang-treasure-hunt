@@ -573,8 +573,8 @@ export default function App({ catalog }: { catalog: ContentCatalog }) {
       <Breadcrumb catalog={catalog} items={[{ label: '影子配对关卡', href: `#${levelsPath(theme.id, 'shadow-match')}` }]} />
       <header className="result-heading"><h1>配对完成</h1></header>{renderSaveNotice()}
       <section className="result-review"><div className="result-image shadow-result-images">
-        <figure><Asset catalog={catalog} id={level.referenceAssetId} alt="彩色飞天完整图" eager /><figcaption>彩色飞天</figcaption></figure>
-        <figure><Asset catalog={catalog} id={level.options.find(option => option.id === level.correctOptionId)!.assetId} alt="与飞天轮廓完全对应的影子" eager /><figcaption>对应影子</figcaption></figure>
+        <figure><Asset catalog={catalog} id={level.referenceAssetId} alt={`${level.title}的彩色参照原图`} eager /><figcaption>彩色参照</figcaption></figure>
+        <figure><Asset catalog={catalog} id={level.options.find(option => option.id === level.correctOptionId)!.assetId} alt="与参照轮廓完全对应的影子" eager /><figcaption>对应影子</figcaption></figure>
       </div><div className="result-summary"><SourceNote level={level} /></div></section>
       {resultActions('再配一次')}
     </div>;

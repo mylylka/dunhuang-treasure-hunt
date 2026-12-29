@@ -51,11 +51,10 @@ export async function verifyShadowMatchProduction(page, baseUrl) {
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${baseUrl}/#/theme/music`);
-    await page.getByRole('button', { name: '直接玩游戏', exact: true }).click();
-    await page.locator('.game-choice-shadow-match').click();
+    await page.locator('a[href="#/theme/music/games/shadow-match"]').click();
     await expect(page.getByRole('heading', { name: '影子配对关卡', exact: true })).toBeVisible();
-    await expect(page.locator('.level-choice-card')).toHaveCount(1);
-    await page.getByRole('link', { name: '开始配对', exact: true }).click();
+    await expect(page.locator('.level-choice-card')).toHaveCount(3);
+    await page.locator(`[data-level-id="${level.id}"]`).getByRole('link', { name: '开始配对', exact: true }).click();
     await expect(screen).toHaveAttribute('data-shadow-status', 'playing', { timeout: 45_000 });
     await expect(options).toHaveCount(4);
     await expect(host).toHaveAttribute('data-render-pixel-ratio', '2');

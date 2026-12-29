@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "music-apsara-shadow-ribbons",
+  "themeId": "music",
+  "gameType": "shadow-match",
+  "title": "飞天飘带",
+  "subtitle": "飞天文化 · 影子配对",
+  "objective": "比较飘带和裙摆，找出与彩色飞天轮廓一致的剪影。",
+  "difficulty": "细节观察",
+  "estimatedMinutes": 2,
+  "thumbnailAssetId": "music-apsara-shadow-ribbons-reference",
+  "teachingNote": "把目光沿着飘带移动，留意带尾的转折和两段飘带之间的空隙。即使姿态相似，空隙的形状也会影响整幅剪影。",
+  "source": {
+    "title": "敦煌研究院 · 文化资料入口",
+    "url": "https://www.dha.ac.cn/",
+    "note": "关卡使用用户提供的飞天示意图，用于观察人物与飘带的轮廓。"
+  },
+  "referenceAssetId": "music-apsara-shadow-ribbons-reference",
+  "options": [
+    { "id": "option-a", "assetId": "music-apsara-shadow-ribbons-option-a" },
+    { "id": "option-b", "assetId": "music-apsara-shadow-ribbons-option-b" },
+    { "id": "option-c", "assetId": "music-apsara-shadow-ribbons-option-c" },
+    { "id": "option-d", "assetId": "music-apsara-shadow-ribbons-option-d" }
+  ],
+  "correctOptionId": "option-c",
+  "hints": [
+    { "text": "先看右上方，飘带向外绕回时形成了怎样的弧线？", "region": { "x": 0.67, "y": 0.16, "width": 0.30, "height": 0.26 } },
+    { "text": "再看飞天头顶，发髻的弧形要和原图对应。", "region": { "x": 0.39, "y": 0.36, "width": 0.20, "height": 0.19 } },
+    { "text": "沿着人物左侧的飘带找一圈，看看带子有没有断开。", "region": { "x": 0.11, "y": 0.42, "width": 0.27, "height": 0.21 } },
+    { "text": "最后对照下方裙摆的外缘，以及卷曲处留下的空隙。", "region": { "x": 0.34, "y": 0.73, "width": 0.61, "height": 0.24 } }
+  ]
+}

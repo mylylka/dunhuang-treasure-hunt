@@ -30,7 +30,9 @@ const resultCases = [
   { id: 'coloring-grape-lotus', next: null },
   { id: hiddenLevels[0].id, next: hiddenLevels[1]?.id ?? null },
   { id: hiddenLevels[hiddenLevels.length - 1].id, next: null },
-  { id: 'music-apsara-shadow', next: null },
+  { id: 'music-apsara-shadow', next: 'music-apsara-shadow-ribbons' },
+  { id: 'music-apsara-shadow-ribbons', next: 'music-winged-horse-shadow' },
+  { id: 'music-winged-horse-shadow', next: null },
 ];
 test.setTimeout(90_000);
 
@@ -230,7 +232,9 @@ for (const viewport of [{ width: 640, height: 300 }, { width: 852, height: 330 }
         { id: lastPaintId, previous: 'coloring-deer-medallion', next: null },
         { id: hiddenLevels[0].id, previous: null, next: hiddenLevels[1]?.id ?? null },
         { id: hiddenLevels[hiddenLevels.length - 1].id, previous: hiddenLevels[hiddenLevels.length - 2]?.id ?? null, next: null },
-        { id: 'music-apsara-shadow', previous: null, next: null },
+        { id: 'music-apsara-shadow', previous: null, next: 'music-apsara-shadow-ribbons' },
+        { id: 'music-apsara-shadow-ribbons', previous: 'music-apsara-shadow', next: 'music-winged-horse-shadow' },
+        { id: 'music-winged-horse-shadow', previous: 'music-apsara-shadow-ribbons', next: null },
       ];
       for (const { id, previous, next } of playCases) {
         await openPlay(page, id);
