@@ -103,7 +103,7 @@ export default function WorldScreen(props: Props) {
   const terrainCaisson=terrain&&document.getElementById('root')?.dataset.terrainCaisson==='v001';
   const initialLook=useRef<number|undefined>(terrainCaisson?Number(document.getElementById('root')?.dataset.terrainInitialLook??'NaN'):undefined);
   const flyingVoicePreview=document.getElementById('root')?.dataset.flyingVoice==='v001';
-  const flyingHistoryPreview = connectedGalleries || (!musicSceneryOnly && musicInteriorPreview && rootData?.flyingHistory === 'v001');
+  const flyingHistoryPreview = connectedGalleries || musicSceneryOnly || (musicInteriorPreview && rootData?.flyingHistory === 'v001');
   const musicVersion = musicSceneryOnly ? 'v006' : rootData?.musicPavilion;
   const mogaoVersion = document.getElementById('root')?.dataset.mogao;
   const globalLook=mogaoVersion==='v011'||mogaoVersion==='v012';
@@ -238,16 +238,17 @@ export default function WorldScreen(props: Props) {
   }, []);
   const startInteraction = useCallback(() => {
     if (flags.current.galleryOccupied || flags.current.exhibitOccupied || flags.current.arrivalActive) return;
-    const gallery = runtime.current?.snapshot().gallery?.nearby;
+    const current = runtime.current?.snapshot();
+    const gallery = current?.gallery?.nearby;
     if (gallery) { requestGallery(gallery); return; }
-    if (musicSceneryOnly || flags.current.locked || flags.current.event.mode !== 'exploring') return;
-    const nearby = runtime.current?.snapshot().nearby;
+    if (flags.current.locked || flags.current.event.mode !== 'exploring') return;
+    const nearby = current?.nearby;
     if (nearby) {
       if (nearby === 'novice-story' || (exhibitPreview && nearby === 'story-demo')) setStoryBackdrop(runtime.current?.captureFrame?.());
       if (nearby === 'flying') runtime.current?.controlFlyingHistory?.({ type: 'unlock' });
       dispatch({ type: 'start', id: nearby, nearby });
     }
-  }, [exhibitPreview, musicSceneryOnly, requestGallery]);
+  }, [exhibitPreview, requestGallery]);
   const currentCheckpoint = useCallback(() => {
     if (leavingToTheme.current) return checkpoint.current;
     const latest = runtime.current?.snapshot().checkpoint ?? checkpoint.current;
@@ -678,7 +679,7 @@ export default function WorldScreen(props: Props) {
           className="world-discovery world-primary" data-testid="mogao-game-portal" onClick={openMogaoGames}>进入壁画小游戏</button>}
         {ready && !locked && !exhibitOccupied && snapshot.musicGamePortalNearby && <button type="button"
           className="world-discovery world-primary" data-testid="music-game-portal" onClick={openMusicGames}>进入游戏世界</button>}
-        {!musicSceneryOnly && ready && !snapshot.mogaoGamePortalNearby && !snapshot.musicGamePortalNearby && snapshot.nearby && !exhibitRoom && !muralRoom && <button type="button" className="world-discovery world-primary" data-testid="world-interact" onClick={startInteraction}>{snapshot.nearby === 'caisson' ? '抬头看看' : snapshot.nearby === 'flying' ? snapshot.flying?.awakened && !musicV2 ? '再看飞天壁画' : '唤醒飞天壁画' : snapshot.nearby==='novice-story'?'观看沙弥故事': mogao ? '观看九色鹿故事' : '试看九色鹿故事'}</button>}
+        {ready && !snapshot.mogaoGamePortalNearby && !snapshot.musicGamePortalNearby && snapshot.nearby && !exhibitRoom && !muralRoom && <button type="button" className="world-discovery world-primary" data-testid="world-interact" onClick={startInteraction}>{snapshot.nearby === 'caisson' ? '抬头看看' : snapshot.nearby === 'flying' ? snapshot.flying?.awakened && !musicV2 ? '再看飞天壁画' : '唤醒飞天壁画' : snapshot.nearby==='novice-story'?'观看沙弥故事': mogao ? '观看九色鹿故事' : '试看九色鹿故事'}</button>}
         {!arrivalActive && <><div className="world-controls world-controls-pointer">
           <div className="world-keyboard-hint world-pointer-hint" aria-label="WASD或方向键行走，Shift跑步。移动鼠标转向，滚轮缩放，右键切换光标后可点击互动。">
             <div className="world-movement-hint">

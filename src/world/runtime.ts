@@ -2,6 +2,7 @@ import { createFirstGalleryGaze } from './first-gallery-gaze';
 import { createFirstGalleryDisplay } from './first-gallery-display';
 import { createFirstGalleryEvents, galleryBlockedRegion, galleryNearby } from './first-gallery-events';
 import { connectedGalleryAt, connectedGalleryBlockedRegion, connectedGalleryStartCheckpoint, isMogaoWalkSurface, isMusicWalkSurface, sanitizeCoWorkMusicCheckpoint, sanitizeConnectedGalleryCheckpoint } from './connected-gallery-session';
+import { withVisitedDiscovery } from './session';
 import { createFirstGalleryMural, FIRST_GALLERY_MURAL_MARKER_KEY, MURAL_RENEW_SECONDS, muralObserver } from './first-gallery-mural';
 import { CAISSON_ONLY_MURAL_MARKER_KEY } from '../services/first-gallery-entry';
 import { firstGalleryCaissonCameraPose, GALLERY_CAISSON_CAMERA_SECONDS, galleryCaissonCoreVisible, projectGalleryCaissonQuad } from './first-gallery-caisson-camera';
@@ -661,11 +662,14 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   }
   function blockEncounterVoices(blocked:boolean){encounterVoices?.music.setBlocked(blocked);encounterVoices?.mural.setBlocked(blocked);}
   function nearestDiscovery(): DiscoveryId | null {
-    if (caissonOnly || !loaded || exhibitArrival || hallArrival?.phase==='waiting') return null;
+    if (!loaded || exhibitArrival || hallArrival?.phase==='waiting') return null;
     const p = checkpoint.position;
     if(upper&&(upperFloorHeight(p,checkpoint.walkSurface,!!options.mogaoExhibit)??0)>17.1)return null;
-    if (musicPreview && inMusicGallery() && musicAudioInScope && world.music && world.musicFlyingReady?.() !== false &&
-      nearMural(p) && (!encounters || companion || encounters.muralReady)) return 'flying';
+    const nearFlyingWall = musicPreview && inMusicGallery() && musicAudioInScope && world.music &&
+      world.musicFlyingReady?.() !== false && nearMural(p);
+    // Co-Work keeps the traveler's first reaction even when the guide is present.
+    if (caissonOnly) return musicSceneryOnly && nearFlyingWall && canVisitMusic() && encounters?.muralReady ? 'flying' : null;
+    if (nearFlyingWall && (!encounters || companion || encounters.muralReady)) return 'flying';
     const courtyardPoint=localPoint('courtyard',p);
     // The terrain hall's ceiling is reserved for the user's next design pass;
     // its low original caisson is temporarily hidden with the old observation.
@@ -1219,7 +1223,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       moving = speed > .05;
       if (musicSceneryOnly && input.mouseLookActive && wasMoving && !moving && !musicStairAssist && usesMusicSurface(checkpoint.walkSurface)) {
         const stairs = getMusicInteriorStairOptions({ position: next, surfaceId: checkpoint.walkSurface ?? null }, interiorNavigation);
-        if (stairs.up.available || stairs.down.available) input.releaseMouseLook();
+        if (stairs.up.available || stairs.down.available || nearestDiscovery() === 'flying') input.releaseMouseLook();
       }
       if (guideWalk) {
         if (guideWalk.blocked || galleryBlock || entryStatus || checkpoint.walkSurface !== guideMeetingPoint?.surfaceId) finishGuideApproach(false);
@@ -1330,7 +1334,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     const flying = world.music?.inspect();
     history?.update(dt, reduced, !!flying?.complete, poseSettled);
     voice?.update(view==='flying'&&(musicV5?!!flying?.complete:(flying?.time??0)>=flyingDialogue.startAt));
-    if(flying?.awakened && !checkpoint.visitedEvents.includes('flying')) checkpoint.visitedEvents.push('flying');
+    if (flying?.awakened && !checkpoint.visitedEvents.includes('flying')) checkpoint = withVisitedDiscovery(checkpoint, 'flying');
     if (portalPrelude) {
       const previousTime = portalPrelude.time;
       portalPrelude.time += dt;
