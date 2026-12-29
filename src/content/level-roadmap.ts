@@ -42,6 +42,12 @@ const coloringLevelOrder = new Map<string, number>([
   'coloring-feitian-lotus',
 ].map((id, index) => [id, index]));
 
+const shadowMatchLevelOrder = new Map<string, number>([
+  'music-apsara-shadow',
+  'music-apsara-shadow-ribbons',
+  'music-winged-horse-shadow',
+].map((id, index) => [id, index]));
+
 // Keep archived level data intact for saved artwork and older links, while
 // omitting removed activities and the two rejected roadmap slots from menus.
 const hiddenLevelChoiceIds = new Set([
@@ -60,6 +66,10 @@ export function getLevelChoices(catalog: Pick<ContentCatalog, 'levels'>, themeId
   if (themeId === 'patterns' && gameType === 'coloring') {
     levels.sort((a, b) => (coloringLevelOrder.get(a.id) ?? coloringLevelOrder.size)
       - (coloringLevelOrder.get(b.id) ?? coloringLevelOrder.size));
+  }
+  if (themeId === 'music' && gameType === 'shadow-match') {
+    levels.sort((a, b) => (shadowMatchLevelOrder.get(a.id) ?? shadowMatchLevelOrder.size)
+      - (shadowMatchLevelOrder.get(b.id) ?? shadowMatchLevelOrder.size));
   }
   if (gameType === 'hidden-object') levels.sort((a, b) => {
     const first = a.gameType === 'hidden-object' ? a.chapter : undefined;

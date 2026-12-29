@@ -43,7 +43,7 @@ export function selectShadowOption(level: Definition, state: ShadowMatchSnapshot
   return {
     ...state, selectedOptionId: optionId, completed, hintIndex: null,
     wrongOptionIds: completed || state.wrongOptionIds.includes(optionId) ? [...state.wrongOptionIds] : [...state.wrongOptionIds, optionId],
-    message: completed ? '轮廓完全对应，配对完成。' : '这幅剪影还不对应，再比较姿态和飘带的轮廓。',
+    message: completed ? '轮廓完全对应，配对完成。' : '这幅剪影还不对应，再比较外缘和空隙的形状。',
   };
 }
 

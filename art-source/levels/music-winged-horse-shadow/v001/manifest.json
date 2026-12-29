@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "levelId": "music-winged-horse-shadow",
+  "version": "v001",
+  "sourceArchive": "敦煌寻影游戏素材_飞天与翼马.zip",
+  "sourceArchiveSha256": "589a225a11b9d7025c36a6bf8e1ad150958b151b71df7b8e810169622884773f",
+  "processing": "所有 PNG 保留原字节。彩色原图和四张透明剪影以英文文件名复制为运行图，四选一预览仅归档。",
+  "canvas": [
+    1536,
+    1024
+  ],
+  "correctOptionId": "option-c",
+  "alphaAudit": {
+    "comparison": "同画布比较 alpha >= 128 的前景。选项 C 的全部原始 alpha 值也与彩色原图逐像素一致。",
+    "mismatchedPixels": {
+      "a": 7904,
+      "b": 8021,
+      "c": 0,
+      "d": 12287
+    }
+  },
+  "originals": [
+    {
+      "sourceEntry": "02_翼马/原图.png",
+      "archivePath": "originals/原图.png",
+      "sha256": "d87d352f45bd2ee25e39e14fb34b5a8a076cdc0affa218a4cec08c32d60a1c55",
+      "runtimePath": "/assets/levels/music-winged-horse-shadow/v001/reference.png"
+    },
+    {
+      "sourceEntry": "02_翼马/剪影_A.png",
+      "archivePath": "originals/剪影_A.png",
+      "sha256": "3158f0db3b9657d46df9010a9866cc1a747a37c701d76d190bdae36620262856",
+      "runtimePath": "/assets/levels/music-winged-horse-shadow/v001/option-a.png"
+    },
+    {
+      "sourceEntry": "02_翼马/剪影_B.png",
+      "archivePath": "originals/剪影_B.png",
+      "sha256": "136e6f1c9da41031261da09575263c23b413586ef399ce0d09cb999ccf0c3f9b",
+      "runtimePath": "/assets/levels/music-winged-horse-shadow/v001/option-b.png"
+    },
+    {
+      "sourceEntry": "02_翼马/剪影_C.png",
+      "archivePath": "originals/剪影_C.png",
+      "sha256": "997a21a6e81f3a427b17e6320007690925bf5e064c0cc3361d79e8edf264c6dc",
+      "runtimePath": "/assets/levels/music-winged-horse-shadow/v001/option-c.png"
+    },
+    {
+      "sourceEntry": "02_翼马/剪影_D.png",
+      "archivePath": "originals/剪影_D.png",
+      "sha256": "028d0b379ac7eb06b7820d1aa5b2bf5874148ff0533785366be7ff839dfc4a37",
+      "runtimePath": "/assets/levels/music-winged-horse-shadow/v001/option-d.png"
+    },
+    {
+      "sourceEntry": "02_翼马/预览/四选一预览.png",
+      "archivePath": "originals/预览/四选一预览.png",
+      "sha256": "2b1db450be2ea9d0dc875779f1d99439e4d0d6e2316e2f8ae28ecb300bf35f49"
+    }
+  ]
+}

@@ -7,7 +7,9 @@ import { unlockCompactGamesForTest } from './gallery-unlock-fixtures';
 
 test.beforeEach(async ({ page }) => unlockCompactGamesForTest(page));
 
-const level = JSON.parse(readFileSync('src/content/levels/music-apsara-shadow.json', 'utf8')) as ShadowMatchLevel;
+const readLevel = (id: string) => JSON.parse(readFileSync(`src/content/levels/${id}.json`, 'utf8')) as ShadowMatchLevel;
+const level = readLevel('music-apsara-shadow');
+const additionalLevels = [readLevel('music-apsara-shadow-ribbons'), readLevel('music-winged-horse-shadow')];
 const assets = JSON.parse(readFileSync('src/content/assets.json', 'utf8')) as { id: string; path: string; width: number; height: number }[];
 const progressKey = 'dunhuang:progress:v1';
 const playUrl = `/#/play/${level.id}`;
@@ -66,7 +68,7 @@ async function inside(page: Page, element: Locator, touchTarget = false) {
     expect(rect.height).toBeGreaterThanOrEqual(44);
   }
 }
-async function playingFits(page: Page) {
+async function playingFits(page: Page, currentLevel = level) {
   await noPageScroll(page);
   await expect(page.getByRole('timer')).toHaveCount(0);
   await inside(page, host(page).locator('canvas'));
@@ -75,13 +77,11 @@ async function playingFits(page: Page) {
     await inside(page, button, true);
   }
   await expect(screen(page).locator('.shadow-match-expand')).toHaveCount(0);
-  for (const id of ['level-previous', 'level-advance']) {
-    await inside(page, page.getByTestId(id), true); await expect(page.getByTestId(id)).toBeDisabled();
-  }
+  for (const id of ['level-previous', 'level-advance']) await inside(page, page.getByTestId(id), true);
   // The live pictures belong to Phaser; HTML supplies labels and accessible controls only.
   await expect(screen(page).locator('.shadow-match-controls img')).toHaveCount(0);
   const current = await layout(page);
-  const ratio = assets.find(asset => asset.id === level.referenceAssetId)!;
+  const ratio = assets.find(asset => asset.id === currentLevel.referenceAssetId)!;
   for (const card of [current.reference, ...current.options]) {
     expect(card.x).toBeGreaterThanOrEqual(0);
     expect(card.y).toBeGreaterThanOrEqual(0);
@@ -99,8 +99,10 @@ async function playingFits(page: Page) {
   if (mobileStudio) {
     const canvas = (await host(page).boundingBox())!;
     expect(canvas.height, '手机主画布应占据完整可用高度').toBeGreaterThanOrEqual((page.viewportSize()!.height) - 18);
-    expect(current.reference.image.height, '彩色参照不能继续缩成小卡片').toBeGreaterThanOrEqual(240);
-    for (const card of current.options) expect(card.image.height).toBeGreaterThanOrEqual(110);
+    if (ratio.width === ratio.height) {
+      expect(current.reference.image.height, '彩色参照不能继续缩成小卡片').toBeGreaterThanOrEqual(240);
+      for (const card of current.options) expect(card.image.height).toBeGreaterThanOrEqual(110);
+    }
   }
 }
 async function inspectorFits(page: Page) {
@@ -148,7 +150,7 @@ async function openComparison(page: Page, label: string) {
 }
 
 /** Build A–D -> image through the player's real read-only comparison UI, without exposing answer IDs in DOM. */
-async function pictureOrder(page: Page) {
+async function pictureOrder(page: Page, currentLevel = level) {
   const result: Record<string, string> = {};
   for (const label of letters) {
     await openComparison(page, label);
@@ -159,7 +161,7 @@ async function pictureOrder(page: Page) {
     await page.getByRole('button', { name: '关闭放大对照', exact: true }).click();
     await expect(inspector(page)).toHaveCount(0);
   }
-  expect(Object.values(result).sort()).toEqual(level.options.map(candidate => assetPath(candidate.assetId)).sort());
+  expect(Object.values(result).sort()).toEqual(currentLevel.options.map(candidate => assetPath(candidate.assetId)).sort());
   return result;
 }
 function correctLabel(order: Record<string, string>) { return letters.find(label => order[label] === correctPath)!; }
@@ -176,8 +178,10 @@ test('从乐舞主题进入，错选不保存，正确选择才完成且刷新�
   }, { key: progressKey, value: previous });
   await page.goto('/#/theme/music');
   await page.locator('a[href="#/theme/music/games/shadow-match"]').click();
-  await expect(page.locator('.level-choice-card[data-status="available"]')).toHaveCount(1);
-  await page.getByRole('link', { name: '开始配对', exact: true }).click();
+  const cards = page.locator('.level-choice-card[data-status="available"]');
+  await expect(cards.locator('.level-card-title')).toHaveText([level, ...additionalLevels].map(entry => entry.title));
+  await cards.filter({ has: page.getByRole('heading', { name: level.title, exact: true }) })
+    .getByRole('link', { name: '开始配对', exact: true }).click();
   await ready(page);
   await playingFits(page);
   const order = await pictureOrder(page);
@@ -206,6 +210,57 @@ test('从乐舞主题进入，错选不保存，正确选择才完成且刷新�
   await ready(page);
   await expect(page.locator('.shadow-match-option.is-wrong')).toHaveCount(0);
   expect(await readProgress(page)).toEqual(saved);
+});
+
+test('从旧关结果接续飞天飘带和翼马寻影，完成记录分开保存', async ({ page }, testInfo) => {
+  const oldCompletedAt = '2026-10-28T00:00:00.000Z';
+  const completed = { [level.id]: oldCompletedAt };
+  await page.addInitScript(({ key, completed }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, completed, settings: { reducedMotion: true } }));
+  }, { key: progressKey, completed });
+  const primaryAction = page.getByTestId('result-primary-action');
+  await page.goto(`/#/result/${level.id}`);
+
+  let previousId = level.id;
+  for (const currentLevel of additionalLevels) {
+    await expect(primaryAction).toHaveAttribute('href', `#/play/${currentLevel.id}`);
+    await primaryAction.click();
+    await ready(page);
+    await expect(page.getByRole('heading', { name: currentLevel.title, exact: true })).toBeVisible();
+    await expect(page.getByTestId('level-previous')).toHaveAttribute('href', `#/play/${previousId}`);
+    await playingFits(page, currentLevel);
+    const order = await pictureOrder(page, currentLevel);
+    const answer = assetPath(currentLevel.options.find(candidate => candidate.id === 'option-c')!.assetId);
+    await openComparison(page, letters.find(label => order[label] === answer)!);
+    await inspectorFits(page);
+    await page.getByRole('button', { name: '关闭放大对照', exact: true }).click();
+    await choose(page, letters.find(label => order[label] !== answer)!, Boolean(testInfo.project.use.hasTouch));
+    await expect(status(page)).toContainText('再比较');
+    expect((await readProgress(page))?.completed).toEqual(completed);
+    await page.getByRole('button', { name: '配对提示', exact: true }).click();
+    await expect(status(page)).toHaveText(currentLevel.hints[0].text);
+    const board = (await host(page).boundingBox())!;
+    const hint = (await status(page).boundingBox())!;
+    expect(hint.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+    await noPageScroll(page);
+    await page.screenshot({ path: `work/qa/shadow-match-expansion/${testInfo.project.name}-${currentLevel.id}.png` });
+    await choose(page, letters.find(label => order[label] === answer)!, Boolean(testInfo.project.use.hasTouch));
+    await expect(page).toHaveURL(new RegExp(`/#/result/${currentLevel.id}$`));
+    const resultImages = page.locator('.shadow-result-images img');
+    await expect(resultImages.nth(1)).toHaveAttribute('src', new RegExp(`${answer}\\?`));
+    for (const image of await resultImages.all()) await inside(page, image);
+    await noPageScroll(page);
+    const stamp = (await readProgress(page))?.completed[currentLevel.id];
+    expect(stamp).toMatch(/^\d{4}-\d\d-\d\dT/);
+    completed[currentLevel.id] = stamp!;
+    previousId = currentLevel.id;
+  }
+
+  await page.reload();
+  expect((await readProgress(page))?.completed).toEqual(completed);
+  await expect(primaryAction).toHaveText('返回关卡');
+  await primaryAction.click();
+  await expect(page.locator('.level-choice-card .completed-label')).toHaveCount(3);
 });
 
 test('放大对照保持同尺度和同步拖动，关窗后选项顺序与本局不变', async ({ page }, testInfo) => {

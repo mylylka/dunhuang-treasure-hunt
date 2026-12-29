@@ -736,5 +736,105 @@
     "placeholder": false,
     "version": "v001-6e7a51d08a2f",
     "sourceNote": "由线稿闭合区域生成的 RGB 区域图，编号 0 不可填。"
+  },
+  {
+    "id": "music-apsara-shadow-ribbons-reference",
+    "path": "/assets/levels/music-apsara-shadow-ribbons/v001/reference.png",
+    "width": 1074,
+    "height": 1464,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-3b0bfc6755b1",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-apsara-shadow-ribbons/v001/manifest.json。"
+  },
+  {
+    "id": "music-apsara-shadow-ribbons-option-a",
+    "path": "/assets/levels/music-apsara-shadow-ribbons/v001/option-a.png",
+    "width": 1074,
+    "height": 1464,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-adad009d2879",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-apsara-shadow-ribbons/v001/manifest.json。"
+  },
+  {
+    "id": "music-apsara-shadow-ribbons-option-b",
+    "path": "/assets/levels/music-apsara-shadow-ribbons/v001/option-b.png",
+    "width": 1074,
+    "height": 1464,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-5f5568df9362",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-apsara-shadow-ribbons/v001/manifest.json。"
+  },
+  {
+    "id": "music-apsara-shadow-ribbons-option-c",
+    "path": "/assets/levels/music-apsara-shadow-ribbons/v001/option-c.png",
+    "width": 1074,
+    "height": 1464,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-cb2b72da66b7",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-apsara-shadow-ribbons/v001/manifest.json。"
+  },
+  {
+    "id": "music-apsara-shadow-ribbons-option-d",
+    "path": "/assets/levels/music-apsara-shadow-ribbons/v001/option-d.png",
+    "width": 1074,
+    "height": 1464,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-a04c65a63683",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-apsara-shadow-ribbons/v001/manifest.json。"
+  },
+  {
+    "id": "music-winged-horse-shadow-reference",
+    "path": "/assets/levels/music-winged-horse-shadow/v001/reference.png",
+    "width": 1536,
+    "height": 1024,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-d87d352f45bd",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-winged-horse-shadow/v001/manifest.json。"
+  },
+  {
+    "id": "music-winged-horse-shadow-option-a",
+    "path": "/assets/levels/music-winged-horse-shadow/v001/option-a.png",
+    "width": 1536,
+    "height": 1024,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-3158f0db3b96",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-winged-horse-shadow/v001/manifest.json。"
+  },
+  {
+    "id": "music-winged-horse-shadow-option-b",
+    "path": "/assets/levels/music-winged-horse-shadow/v001/option-b.png",
+    "width": 1536,
+    "height": 1024,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-136e6f1c9da4",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-winged-horse-shadow/v001/manifest.json。"
+  },
+  {
+    "id": "music-winged-horse-shadow-option-c",
+    "path": "/assets/levels/music-winged-horse-shadow/v001/option-c.png",
+    "width": 1536,
+    "height": 1024,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-997a21a6e81f",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-winged-horse-shadow/v001/manifest.json。"
+  },
+  {
+    "id": "music-winged-horse-shadow-option-d",
+    "path": "/assets/levels/music-winged-horse-shadow/v001/option-d.png",
+    "width": 1536,
+    "height": 1024,
+    "kind": "level",
+    "placeholder": false,
+    "version": "v001-028d0b379ac7",
+    "sourceNote": "用户提供的透明 PNG，按原字节接入。来源及 SHA-256 见 art-source/levels/music-winged-horse-shadow/v001/manifest.json。"
   }
 ]
