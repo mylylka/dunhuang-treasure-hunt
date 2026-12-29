@@ -243,6 +243,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
   // Reuse the connected world's travel camera in the first-gallery-only entry.
   const travelCamera = musicV2 || caissonOnly ? createTravelCamera() : null;
   const yawLimit = travelCamera ? normalizedYaw : clampCameraYaw;
+  let manualCameraTurn = 0;
   const bounds=terrain?TERRAIN_BOUNDS:mogao?MOGAO_LAYOUT.bounds:musicV4?MUSIC_LAYOUT_V4.bounds:musicV3?MUSIC_LAYOUT_V3.bounds:musicV2?MUSIC_LAYOUT_V2.bounds:undefined;
   const regionColliders=terrain?TERRAIN_PLAYER_COLLIDERS:mogao?MOGAO_PLAYER_COLLIDERS:musicV4?MUSIC_PLAYER_COLLIDERS_V4:musicV3?MUSIC_PLAYER_COLLIDERS_V3:musicV2?MUSIC_PLAYER_COLLIDERS_V2:MUSIC_PLAYER_COLLIDERS;
   const baseFlyingPose=musicV4?flyingCameraPoseV4:musicV3?flyingCameraPoseV3:musicV2?flyingCameraPoseV2:flyingCameraPose;
@@ -742,6 +743,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     const musicGuide = guideVisit && inMusicGallery() ? { ...guideVisit.inspect(), showcasing: guideSurfaceRevealElapsed !== null } : undefined;
     const hallArrivalPhase = exhibitGroundGuidance?.visible(checkpoint) ? 'guidance' as const : hallArrival?.phase;
     return { currentGallery: connected ? connectedGalleryAt(checkpoint) : undefined,
+      mouseLookActive: input.mouseLookActive, manualCameraTurn,
       galleryGate: connected ? discovery?.gate ?? undefined : undefined,
       gallery: gallerySnapshot, previewEntry: previewEntry ?? (inMusicGallery() && world.musicDetailsFailed?.() ? 'failed' : undefined), companion:companion?{...companion.state,speech:companionSpeech!.inspect()}:undefined, musicGuide, stairAssist:stairOptions?{up:stairOptions.up.available,down:stairOptions.down.available,active:musicStairAssist?.destination.label??stairAssist?.destination.label??null}:undefined, upper:upperSurface?{surface:upperSurface.id,label:upperSurface.label,height:heightAt(p)-16.85546875}:undefined, checkpoint: { ...checkpoint, position: { ...p }, visitedEvents: [...checkpoint.visitedEvents] }, nearby: overview?null:nearestDiscovery(), location, moving, overview, observationTime, caveLook:lookIntent, mogaoGamePortalNearby: !!mogaoGamePortal && nearMogaoGamePortal(checkpoint),
       musicGamePortalNearby: !!musicGamePortal && nearMusicGamePortal(checkpoint), buddhaVoice:buddhaVoice?.inspect() ?? undefined, hallArrival:hallArrivalPhase, mogaoHallArrival:exhibitArrival ? { hall: exhibitArrival.hall, phase: exhibitArrival.phase } : undefined, encounter:encounters?.state, encounterVoice:currentEncounterVoice()?.inspect(), cinematic: director?.state ?? null, flying: world.music?.inspect(), musicAudio: audio?.inspect(), flyingVoice: voice?.inspect(), flyingHistory: history?.snapshot() };
@@ -1060,8 +1062,10 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       if (control.camera || control.x || control.y) cancelGalleryCueOnMotion();
       playerRunning = control.run;
       if (control.camera || control.x || control.y) hallArrival?.dismiss();
-      if(control.camera)travelCamera?.manual();
-      checkpoint.cameraYaw = yawLimit(checkpoint.cameraYaw + control.camera * dt * .65);
+      if (control.camera) {
+        travelCamera?.manual();
+        applyCameraTurn(control.camera * dt * .65);
+      }
       if (control.x || control.y) { cancelStairAssists(); companionV2?.cancelSettling(); }
       const stairTrip = stairAssist;
       const assisted = stairTrip ? advanceUpperStairAssistFrame(stairTrip,{position:checkpoint.position,surfaceId:checkpoint.walkSurface??null},dt,undefined,!!options.mogaoExhibit) : null;
@@ -1471,13 +1475,18 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
     viewportHeight = height;
     renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); render();
   }
+  function applyCameraTurn(delta: number) {
+    const yaw = yawLimit(checkpoint.cameraYaw + delta);
+    manualCameraTurn += normalizedYaw(yaw - checkpoint.cameraYaw);
+    checkpoint.cameraYaw = yaw;
+  }
   function turnCamera(delta: number) {
     if (!canControlCamera() || !Number.isFinite(delta)) return;
     finishGuideApproach(false);
     cancelGalleryCueOnMotion();
     hallArrival?.dismiss();
     if(stairAssist||musicStairAssist)assistLookUntil=elapsed+2;
-    skipCinematic(); travelCamera?.manual(); checkpoint.cameraYaw = yawLimit(checkpoint.cameraYaw + delta); schedule();
+    skipCinematic(); travelCamera?.manual(); applyCameraTurn(delta); schedule();
   }
   function canControlCamera() {
     return loaded && guideSurfaceRevealElapsed === null && guideVisit?.speechLine !== 'intro' && !disposed && !failed && !paused && !galleryBlocked && !galleryCaissonView && !portalBusy() && !portalNotice && !galleryArtworkFeedbackActive() && !mural?.active && !exhibitArrival && !document.hidden && !overview && view==='follow' && !encounters?.state && hallArrival?.phase!=='waiting';
@@ -2042,6 +2051,7 @@ export function createWorldRuntime(container: HTMLElement, options: WorldRuntime
       currentEncounterVoice()?.exit();encounters?.reset();terrainMusicArmed=false;audio?.setEnabled(!terrain&&!encounters);
       skipCinematic();
       history?.leave(); world.music?.exit(); voice?.exit(); syncMusicDucking(); travelCamera?.reset();
+      manualCameraTurn = 0;
       const spawn=terrain?TERRAIN_SPAWN:WORLD_SPAWN,yaw=terrain?TERRAIN_REGIONS.courtyard.yaw:0;
       if (musicSceneryOnly || currentGallery === 'first') checkpoint = connectedGalleryStartCheckpoint();
       else if (currentGallery === 'music') checkpoint = sanitizeMusicCompanionCheckpoint(musicGuidePreviewCheckpoint(), interiorNavigation, true);

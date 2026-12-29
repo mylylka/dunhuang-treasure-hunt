@@ -69,9 +69,10 @@ function CurrentGalleryTasks({ gallery, musicProgress, muralProgress, exhibitPro
   return <p className="world-task-outside">走进展馆后，这里会显示该馆的任务进度。</p>;
 }
 
-export const GalleryTasks = memo(function GalleryTasks({ gallery, disabled, ...progress }: ProgressProps & {
+export const GalleryTasks = memo(function GalleryTasks({ gallery, disabled, onTutorialOpened, ...progress }: ProgressProps & {
   gallery: GalleryTaskArea | null;
   disabled?: boolean;
+  onTutorialOpened?(): void;
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -85,8 +86,14 @@ export const GalleryTasks = memo(function GalleryTasks({ gallery, disabled, ...p
 
   return <div className="world-task-dropdown">
     <button type="button" className="world-compact-button" ref={toggle} disabled={disabled}
-      aria-controls={panelId} aria-expanded={visible} onClick={() => setOpen(value => !value)}
+      aria-controls={panelId} aria-expanded={visible} onClick={() => {
+        if (!visible) onTutorialOpened?.();
+        setOpen(!open);
+      }}
       data-testid="world-task-toggle">任务</button>
+    {onTutorialOpened && !visible && !disabled && <p className="world-task-tutorial" role="status" data-testid="world-task-tutorial">
+      打开「任务」，看看院里还有什么可以探索。
+    </p>}
     <section className="world-task-panel" id={panelId} aria-labelledby={`${panelId}-heading`}
       hidden={!visible} data-testid="world-task-panel" data-gallery={gallery ?? 'outside'}>
       {visible && <>

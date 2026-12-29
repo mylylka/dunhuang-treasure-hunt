@@ -1,0 +1,64 @@
+.world-tutorial-approach,
+.world-task-tutorial,
+.gallery-tutorial-caisson {
+  padding: 8px 12px;
+  border: 1px solid #b8986b;
+  border-radius: 5px;
+  background: #fff6e5f5;
+  color: #604422;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 4px 16px #46331f20;
+}
+
+.world-tutorial-approach {
+  position: absolute;
+  bottom: 105px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 36px);
+}
+
+.world-screen .world-tutorial-approach button {
+  flex: none;
+  min-height: 40px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.world-task-tutorial {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -3.5rem;
+  width: 13rem;
+  z-index: 2;
+}
+
+.gallery-mural-invite .gallery-tutorial-interaction {
+  font-size: 13px;
+  color: #684d2f;
+}
+
+.gallery-tutorial-caisson {
+  position: absolute;
+  bottom: 152px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 65%;
+  text-align: center;
+}
+
+@media (max-height: 540px) {
+  .world-tutorial-approach { bottom: 72px; }
+  .gallery-tutorial-caisson { bottom: 115px; }
+}
+
+@media (max-height: 540px) and (pointer: coarse) {
+  .world-tutorial-approach { bottom: 72px; max-width: max(255px, calc(100% - 305px)); }
+  .world-screen .world-tutorial-approach button { min-height: 44px; }
+}

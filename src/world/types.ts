@@ -25,6 +25,9 @@ export interface WorldSnapshot {
   nearby: DiscoveryId | null;
   location: string;
   moving: boolean;
+  mouseLookActive?: boolean;
+  /** Horizontal camera rotation applied by the player, in radians. */
+  manualCameraTurn?: number;
   overview?: boolean;
   upper?: { surface: string; label: string; height: number };
   stairAssist?: { up: boolean; down: boolean; active: string | null };
